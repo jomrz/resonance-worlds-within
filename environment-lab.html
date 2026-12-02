@@ -1,0 +1,41 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Resonance | Environment Lab 0.1</title><style>
+*{box-sizing:border-box}body{margin:0;background:#142323;color:#ebede1;font:14px system-ui;overflow:hidden}canvas{display:block;width:100vw;height:100dvh;touch-action:none}header{position:fixed;top:env(safe-area-inset-top,0px);left:0;padding:16px;pointer-events:none;text-shadow:0 2px 8px #000}h1{font-size:20px;margin:4px 0}small{color:#b9d1c5}#panel{position:fixed;bottom:max(12px,env(safe-area-inset-bottom));left:12px;right:12px;max-width:600px;margin:auto;padding:12px;background:#122323ee;border:1px solid #60776b;border-radius:12px;display:flex;flex-wrap:wrap;gap:9px;align-items:center}button,input,select{font:inherit;color:inherit;background:#29413e;border:1px solid #6b8176;border-radius:7px;padding:7px;max-width:120px}button{cursor:pointer}#stats{flex-basis:100%;font-size:11px;color:#b6cec1}#error{position:fixed;top:40%;left:10%;right:10%;color:#ffd9ab}</style></head><body><canvas id="view"></canvas><header><small>RESONANCE · WORLD BUILDING</small><h1>Temple Threshold</h1><small>Environment Lab 0.1 · drag to orbit, pinch to zoom</small></header><div id="panel"><label>Seed <input id="seed" type="number" min="0" max="4294967295" value="210"></label><label>Detail <select id="density"><option value="0">Bare</option><option value="1" selected>Standard</option><option value="2">Dense</option></select></label><button id="rebuild">Rebuild</button><button id="next">New seed</button><button id="camera">Ground view</button><button id="save">Export JSON</button><div id="stats"></div></div><div id="error"></div><script type="module">
+import * as T from 'https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js';
+import {generateTemple} from './environment/generator.mjs';
+try{
+const canvas=document.querySelector('#view'), $=id=>document.getElementById(id);
+const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;
+const scene=new T.Scene();scene.background=new T.Color('#203333');scene.fog=new T.FogExp2('#203333',.023);
+scene.add(new T.HemisphereLight(0xcfe0c8,0x233a36,2.15));const sun=new T.DirectionalLight(0xffd9a0,3.0);sun.position.set(-12,17,9);scene.add(sun);
+const camera=new T.PerspectiveCamera(48,1,.08,110), target=new T.Vector3(5,1,0);
+let az=-.95,el=.55,dist=27,ground=false,group=null,manifest;
+function position(){camera.position.set(target.x+dist*Math.cos(el)*Math.sin(az),target.y+dist*Math.sin(el),target.z+dist*Math.cos(el)*Math.cos(az));camera.lookAt(target);render()}
+function render(){renderer.render(scene,camera);if(manifest)$('stats').textContent=manifest.objects.length+' pieces · '+renderer.info.render.calls+' draw calls · '+renderer.info.render.triangles.toLocaleString()+' triangles · art only';}
+function resize(){renderer.setSize(canvas.clientWidth,canvas.clientHeight,false);camera.aspect=canvas.clientWidth/canvas.clientHeight;camera.updateProjectionMatrix();position()}
+function geo(shape){switch(shape){case 'box':return new T.BoxGeometry(1,1,1);case 'column':return new T.CylinderGeometry(.5,.5,1,8);case 'cone':return new T.ConeGeometry(.5,1,5);case 'rock':return new T.IcosahedronGeometry(.5,0);}}
+function rebuild(){
+ if(group){scene.remove(group);const gs=new Set(),ms=new Set();group.traverse(o=>{if(o.geometry)gs.add(o.geometry);if(o.material)ms.add(o.material);if(o.isInstancedMesh)o.dispose()});gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());}
+ manifest=generateTemple(Number($('seed').value),Number($('density').value));group=new T.Group();scene.add(group);
+ const mats=Object.fromEntries(Object.entries(manifest.materials).map(([k,v])=>[k,new T.MeshStandardMaterial({...v,flatShading:true})]));
+ const batches=new Map(), dummy=new T.Object3D();
+ for(const o of manifest.objects){
+  if(o.shape==='ring'){const m=new T.Mesh(new T.TorusGeometry(o.size[0],o.size[1],5,32),mats[o.material]);m.position.fromArray(o.position);if(o.axis==='y')m.rotation.x=-Math.PI/2;else if(o.axis==='x')m.rotation.y=Math.PI/2;group.add(m);continue}
+  const key=o.shape+'|'+o.material;if(!batches.has(key))batches.set(key,[]);batches.get(key).push(o);
+ }
+ for(const [key,items] of batches){const [shape,mat]=key.split('|'),mesh=new T.InstancedMesh(geo(shape),mats[mat],items.length);
+ for(let i=0;i<items.length;i++){const o=items[i];dummy.position.fromArray(o.position);dummy.scale.fromArray(o.size);dummy.rotation.set(0,o.yaw,0);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix)}
+ mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();group.add(mesh)}
+ render();
+}
+const touches=new Map();function gap(){const [a,b]=[...touches.values()];return a&&b?Math.hypot(a.x-b.x,a.y-b.y):0}
+canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture(e.pointerId);touches.set(e.pointerId,{x:e.clientX,y:e.clientY})});
+canvas.addEventListener('pointermove',e=>{const p=touches.get(e.pointerId);if(!p)return;const before=gap();touches.set(e.pointerId,{x:e.clientX,y:e.clientY});if(touches.size===2&&before>0){dist=Math.max(4,Math.min(50,dist*before/Math.max(1,gap())))}else if(touches.size===1){az-=(e.clientX-p.x)*.008;el=Math.max(.025,Math.min(1.35,el+(e.clientY-p.y)*.006))}position()});
+for(const ev of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(ev,e=>touches.delete(e.pointerId));
+canvas.addEventListener('wheel',e=>{e.preventDefault();dist=Math.max(4,Math.min(50,dist*Math.exp(e.deltaY*.001)));position()},{passive:false});
+$('rebuild').onclick=rebuild;$('density').onchange=rebuild;$('next').onclick=()=>{$('seed').value=(Number($('seed').value)+1)>>>0;rebuild()};
+$('camera').onclick=()=>{ground=!ground;target.set(ground?5.6:5,ground?2:1,0);az=ground?-Math.PI/2:-.95;el=ground?.035:.55;dist=ground?10:27;$('camera').textContent=ground?'Orbit view':'Ground view';position()};
+$('save').onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(manifest,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='temple-'+manifest.seed+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
+window.addEventListener('resize',resize);resize();rebuild();
+}catch(e){document.querySelector('#error').textContent='Environment preview could not initialize: '+e.message}
+</script></body></html>
