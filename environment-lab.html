@@ -1,5 +1,5 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Resonance | Environment Lab 0.2</title><style>
-*{box-sizing:border-box}body{margin:0;background:#142323;color:#ebede1;font:14px system-ui;overflow:hidden}canvas{display:block;width:100vw;height:100dvh;touch-action:none}header{position:fixed;top:env(safe-area-inset-top,0px);left:0;padding:16px;pointer-events:none;text-shadow:0 2px 8px #000}h1{font-size:20px;margin:4px 0}small{color:#b9d1c5}#panel{position:fixed;bottom:max(12px,env(safe-area-inset-bottom));left:12px;right:12px;max-width:600px;margin:auto;padding:12px;background:#122323ee;border:1px solid #60776b;border-radius:12px;display:flex;flex-wrap:wrap;gap:9px;align-items:center}button,input,select{font:inherit;color:inherit;background:#29413e;border:1px solid #6b8176;border-radius:7px;padding:7px;max-width:120px}button{cursor:pointer}#stats{flex-basis:100%;font-size:11px;color:#b6cec1}#error{position:fixed;top:40%;left:10%;right:10%;color:#ffd9ab}</style></head><body><canvas id="view"></canvas><header><small>RESONANCE · WORLD BUILDING</small><h1>Temple Threshold</h1><small>Environment Lab 0.2 · drag to orbit, pinch to zoom</small></header><div id="panel"><label>Seed <input id="seed" type="number" min="0" max="4294967295" value="210"></label><label>Detail <select id="density"><option value="0">Bare</option><option value="1" selected>Standard</option><option value="2">Dense</option></select></label><label style="flex-basis:100%">Handcrafted <input id="craft" type="range" min="0" max="100" value="65" style="width:65%;max-width:none;vertical-align:middle"> <span id="craftValue">65%</span></label><button id="rebuild">Rebuild</button><button id="next">New seed</button><button id="camera">Ground view</button><button id="save">Export JSON</button><div id="stats"></div></div><div id="error"></div><script type="module">
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Resonance | Environment Lab 0.3</title><style>
+*{box-sizing:border-box}body{margin:0;background:#142323;color:#ebede1;font:14px system-ui;overflow:hidden}canvas{display:block;width:100vw;height:100dvh;touch-action:none}header{position:fixed;top:env(safe-area-inset-top,0px);left:0;padding:16px;pointer-events:none;text-shadow:0 2px 8px #000}h1{font-size:20px;margin:4px 0}small{color:#b9d1c5}#panel{position:fixed;bottom:max(12px,env(safe-area-inset-bottom));left:12px;right:12px;max-width:600px;margin:auto;padding:12px;background:#122323ee;border:1px solid #60776b;border-radius:12px;display:flex;flex-wrap:wrap;gap:9px;align-items:center}button,input,select{font:inherit;color:inherit;background:#29413e;border:1px solid #6b8176;border-radius:7px;padding:7px;max-width:120px}button{cursor:pointer}#stats{flex-basis:100%;font-size:11px;color:#b6cec1}#error{position:fixed;top:40%;left:10%;right:10%;color:#ffd9ab}</style></head><body><canvas id="view"></canvas><header><small>RESONANCE · WORLD BUILDING</small><h1>Temple Threshold</h1><small>Environment Lab 0.3 · drag to orbit, pinch to zoom</small></header><div id="panel"><label>Seed <input id="seed" type="number" min="0" max="4294967295" value="210"></label><label>Detail <select id="density"><option value="0">Bare</option><option value="1" selected>Standard</option><option value="2">Dense</option></select></label><label style="flex-basis:100%">Handcrafted <input id="craft" type="range" min="0" max="100" value="65" style="width:65%;max-width:none;vertical-align:middle"> <span id="craftValue">65%</span></label><button id="rebuild">Rebuild</button><button id="next">New seed</button><button id="camera">Ground view</button><button id="save">Export JSON</button><div id="stats"></div></div><div id="error"></div><script type="module">
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js';
 import {generateTemple} from './environment/generator.mjs';
 try{
@@ -14,15 +14,33 @@ function position(){camera.position.set(target.x+dist*Math.cos(el)*Math.sin(az),
 function render(){renderer.render(scene,camera);if(manifest)$('stats').textContent=manifest.objects.length+' pieces · '+renderer.info.render.calls+' draw calls · '+renderer.info.render.triangles.toLocaleString()+' triangles · art only';}
 function resize(){renderer.setSize(canvas.clientWidth,canvas.clientHeight,false);camera.aspect=canvas.clientWidth/canvas.clientHeight;camera.updateProjectionMatrix();position()}
 function geo(shape){switch(shape){case 'box':return new T.BoxGeometry(1,1,1);case 'column':return new T.CylinderGeometry(.5,.5,1,8);case 'cone':return new T.ConeGeometry(.5,1,5);case 'rock':return new T.IcosahedronGeometry(.5,0);}}
-// Shared, low-poly stone variants; deformation is deterministic per seed.
-function noise(x,z,k=0){return Math.sin(x*1.73+z*.91+k)*.6+Math.sin(x*.63-z*1.37+k*2)*.4}
-function stoneGeo(shape,variant,a){
+// Stable per-object variation, with bounded deformation by architectural role.
+function hash(s){let h=2166136261;for(const c of String(s))h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0}
+function rnd(k,i){let n=Math.imul(k^(i*374761393),1274126177);n=Math.imul(n^(n>>>13),2246822519);return ((n^(n>>>16))>>>0)/4294967295}
+function profile(o){
+ const [w,h,d]=o.size;
+ if(o.kit==='terrain-detail')return 'rock';
+ if(o.kit==='surface'&&o.material!=='bronze')return 'tile';
+ if(o.kit!=='architecture')return 'fixed';
+ if(o.shape==='column')return 'column';
+ if(o.shape==='cone')return 'cap';
+ if(Math.min(w,h,d)<.15)return 'fixed';
+ if(Math.max(w,d)>2.2)return 'beam';
+ if(h<.4)return 'base';
+ return 'block';
+}
+const limits={tile:[.035,.13,.035],column:[.07,.012,.07],cap:[.045,.025,.045],beam:[.012,.035,.012],base:[.025,.025,.025],block:[.065,.045,.065],rock:[.24,.24,.24]};
+function stoneGeo(shape,variant,a,role){
  const g=shape==='box'?new T.BoxGeometry(1,1,1,2,2,2):geo(shape);
- const p=g.attributes.position;
+ const p=g.attributes.position,k=hash(role+variant),lim=limits[role];
  for(let i=0;i<p.count;i++){
-  const x=p.getX(i),y=p.getY(i),z=p.getZ(i),k=variant*3.17;
-  const taper=1+a*.15*noise(y*3,z,k);
-  p.setXYZ(i,x*taper+a*.075*noise(y*4,z*3,k),y+a*.09*noise(x*4,z*4,k+2),z*taper+a*.075*noise(x*3,y*4,k+4));
+  const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
+  // Coordinate hash makes duplicate face vertices move identically.
+  const q=hash(k+':'+Math.round(x*1000)+':'+Math.round(y*1000)+':'+Math.round(z*1000));
+  const taper=role==='column'?1+a*.12*(rnd(k,1)-.5)*y:1;
+  const corner=Math.abs(x)>.49&&Math.abs(y)>.49&&Math.abs(z)>.49;
+  const chip=corner&&rnd(q,4)>.65?a*.065:0;
+  p.setXYZ(i,x*taper+a*lim[0]*(rnd(q,1)*2-1)-Math.sign(x)*chip,y+a*lim[1]*(rnd(q,2)*2-1)-Math.sign(y)*chip,z*taper+a*lim[2]*(rnd(q,3)*2-1)-Math.sign(z)*chip);
  }
  p.needsUpdate=true;g.computeVertexNormals();g.computeBoundingSphere();return g;
 }
@@ -33,25 +51,27 @@ function rebuild(){
  const batches=new Map(), dummy=new T.Object3D();
  for(const o of manifest.objects){
   if(o.shape==='ring'){const m=new T.Mesh(new T.TorusGeometry(o.size[0],o.size[1],5,32),mats[o.material]);m.position.fromArray(o.position);if(o.axis==='y')m.rotation.x=-Math.PI/2;else if(o.axis==='x')m.rotation.y=Math.PI/2;group.add(m);continue}
-  const handmade=(o.kit==='architecture'||o.kit==='surface'&&o.material!=='bronze'||o.kit==='terrain-detail')&&a>0;
-  const variant=handmade?1+(Math.abs(Math.floor(noise(o.position[0],o.position[2],manifest.seed)*1000))%5):0;
-  const key=o.shape+'|'+o.material+'|'+variant;if(!batches.has(key))batches.set(key,[]);batches.get(key).push(o);
+  const role=profile(o),variant=role!=='fixed'&&a>0?1+hash(manifest.seed+':'+o.id)% (role==='tile'?12:role==='block'?10:6):0;
+  const key=o.shape+'|'+o.material+'|'+role+'|'+variant;if(!batches.has(key))batches.set(key,[]);batches.get(key).push(o);
  }
- for(const [key,items] of batches){const [shape,mat,v]=key.split('|'),mesh=new T.InstancedMesh(Number(v)?stoneGeo(shape,Number(v),a):geo(shape),mats[mat],items.length);
+ for(const [key,items] of batches){const [shape,mat,role,v]=key.split('|'),mesh=new T.InstancedMesh(Number(v)?stoneGeo(shape,Number(v),a,role):geo(shape),mats[mat],items.length);
  for(let i=0;i<items.length;i++){const o=items[i];dummy.position.fromArray(o.position);dummy.scale.fromArray(o.size);dummy.rotation.set(0,o.yaw,0);
  if(Number(v)){
-  const [x,y,z]=o.position,k=manifest.seed, n=noise(x,z,k),m=noise(x,z,k+5);
-  if(o.kit==='architecture'){
-   // Coherent lean: neighboring courses share the same horizontal displacement field.
-   dummy.position.x+=a*y*.075*n;dummy.position.z+=a*y*.075*m;
-   dummy.rotation.x=a*.075*m;dummy.rotation.z=-a*.075*n;
-  }else if(o.kit==='surface'){
-   dummy.position.y+=a*.065*n;dummy.rotation.x=a*.12*m;dummy.rotation.z=a*.12*n;dummy.rotation.y+=a*.065*m;
+  const [x,y,z]=o.position,k=hash(manifest.seed+':'+o.id),n=rnd(k,1)*2-1,m=rnd(k,2)*2-1;
+  if(role==='tile'){
+   dummy.position.y+=a*.035*n;dummy.rotation.x=a*.055*m;dummy.rotation.z=a*.055*n;dummy.rotation.y+=a*.025*m;
+   dummy.scale.x*=1+a*.035*n;dummy.scale.z*=1+a*.035*m;
+  }else if(role==='column'){
+   const lean=a*.045*n;dummy.rotation.z=lean;dummy.rotation.x=a*.035*m;
+   dummy.position.x-=Math.sin(lean)*o.size[1]/2;
+  }else if(role==='block'){
+   dummy.rotation.y+=a*.025*n;dummy.scale.x*=1+a*.025*m;dummy.scale.z*=1+a*.025*n;
+  }else if(role==='rock'){
+   dummy.rotation.set(a*.35*n,o.yaw,a*.35*m);dummy.scale.y*=1+a*.25*n;
   }
-  dummy.scale.x*=1+a*.055*n;dummy.scale.z*=1+a*.055*m;
  }
  dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);
- const tint=1+a*.12*noise(o.position[0]*2,o.position[2]*2,manifest.seed+9);mesh.setColorAt(i,new T.Color(tint,tint,tint))}
+ const tint=Number(v)?1+a*.10*(rnd(hash(manifest.seed+o.id),9)*2-1):1;mesh.setColorAt(i,new T.Color(tint,tint,tint))}
  mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();group.add(mesh)}
  render();
 }
