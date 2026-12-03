@@ -1,5 +1,5 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Resonance | Environment Lab 0.3</title><style>
-*{box-sizing:border-box}body{margin:0;background:#142323;color:#ebede1;font:14px system-ui;overflow:hidden}canvas{display:block;width:100vw;height:100dvh;touch-action:none}header{position:fixed;top:env(safe-area-inset-top,0px);left:0;padding:16px;pointer-events:none;text-shadow:0 2px 8px #000}h1{font-size:20px;margin:4px 0}small{color:#b9d1c5}#panel{position:fixed;bottom:max(12px,env(safe-area-inset-bottom));left:12px;right:12px;max-width:600px;margin:auto;padding:12px;background:#122323ee;border:1px solid #60776b;border-radius:12px;display:flex;flex-wrap:wrap;gap:9px;align-items:center}button,input,select{font:inherit;color:inherit;background:#29413e;border:1px solid #6b8176;border-radius:7px;padding:7px;max-width:120px}button{cursor:pointer}#stats{flex-basis:100%;font-size:11px;color:#b6cec1}#error{position:fixed;top:40%;left:10%;right:10%;color:#ffd9ab}</style></head><body><canvas id="view"></canvas><header><small>RESONANCE · WORLD BUILDING</small><h1>Temple Threshold</h1><small>Environment Lab 0.3 · drag to orbit, pinch to zoom</small></header><div id="panel"><label>Seed <input id="seed" type="number" min="0" max="4294967295" value="210"></label><label>Detail <select id="density"><option value="0">Bare</option><option value="1" selected>Standard</option><option value="2">Dense</option></select></label><label style="flex-basis:100%">Handcrafted <input id="craft" type="range" min="0" max="100" value="65" style="width:65%;max-width:none;vertical-align:middle"> <span id="craftValue">65%</span></label><button id="rebuild">Rebuild</button><button id="next">New seed</button><button id="camera">Ground view</button><button id="save">Export JSON</button><div id="stats"></div></div><div id="error"></div><script type="module">
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Resonance | Environment Lab 0.4</title><style>
+*{box-sizing:border-box}body{margin:0;background:#142323;color:#ebede1;font:14px system-ui;overflow:hidden}canvas{display:block;width:100vw;height:100dvh;touch-action:none}header{position:fixed;top:env(safe-area-inset-top,0px);left:0;padding:16px;pointer-events:none;text-shadow:0 2px 8px #000}h1{font-size:20px;margin:4px 0}small{color:#b9d1c5}#panel{position:fixed;bottom:max(12px,env(safe-area-inset-bottom));left:12px;right:12px;max-width:600px;margin:auto;padding:12px;background:#122323ee;border:1px solid #60776b;border-radius:12px;display:flex;flex-wrap:wrap;gap:9px;align-items:center}button,input,select{font:inherit;color:inherit;background:#29413e;border:1px solid #6b8176;border-radius:7px;padding:7px;max-width:120px}button{cursor:pointer}#stats{flex-basis:100%;font-size:11px;color:#b6cec1}#error{position:fixed;top:40%;left:10%;right:10%;color:#ffd9ab}</style></head><body><canvas id="view"></canvas><header><small>RESONANCE · WORLD BUILDING</small><h1>Temple Threshold</h1><small>Environment Lab 0.4 · drag to orbit, pinch to zoom</small></header><div id="panel"><label>Seed <input id="seed" type="number" min="0" max="4294967295" value="210"></label><label>Detail <select id="density"><option value="0">Bare</option><option value="1" selected>Standard</option><option value="2">Dense</option></select></label><label style="flex-basis:100%">Handcrafted <input id="craft" type="range" min="0" max="100" value="65" style="width:65%;max-width:none;vertical-align:middle"> <span id="craftValue">65%</span></label><label>Age <input id="age" type="range" min="0" max="100" value="65" style="width:85px"> <span id="ageValue">65%</span></label><label>Nature <input id="nature" type="range" min="0" max="100" value="55" style="width:85px"> <span id="natureValue">55%</span></label><button id="rebuild">Rebuild</button><button id="next">New seed</button><button id="camera">Ground view</button><button id="save">Export JSON</button><div id="stats"></div></div><div id="error"></div><script type="module">
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js';
 import {generateTemple} from './environment/generator.mjs';
 try{
@@ -30,31 +30,65 @@ function profile(o){
  return 'block';
 }
 const limits={tile:[.035,.13,.035],column:[.07,.012,.07],cap:[.045,.025,.045],beam:[.012,.035,.012],base:[.025,.025,.025],block:[.065,.045,.065],rock:[.24,.24,.24]};
-function stoneGeo(shape,variant,a,role){
+function stoneGeo(shape,variant,a,role,size){
  const g=shape==='box'?new T.BoxGeometry(1,1,1,2,2,2):geo(shape);
- const p=g.attributes.position,k=hash(role+variant),lim=limits[role];
+ const p=g.attributes.position,k=hash(role+variant),lim=limits[role],short=Math.min(...size),ratio=size.map(v=>Math.min(1,short/v));
  for(let i=0;i<p.count;i++){
   const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
   // Coordinate hash makes duplicate face vertices move identically.
   const q=hash(k+':'+Math.round(x*1000)+':'+Math.round(y*1000)+':'+Math.round(z*1000));
   const taper=role==='column'?1+a*.12*(rnd(k,1)-.5)*y:1;
   const corner=Math.abs(x)>.49&&Math.abs(y)>.49&&Math.abs(z)>.49;
-  const chip=corner&&rnd(q,4)>.65?a*.065:0;
-  p.setXYZ(i,x*taper+a*lim[0]*(rnd(q,1)*2-1)-Math.sign(x)*chip,y+a*lim[1]*(rnd(q,2)*2-1)-Math.sign(y)*chip,z*taper+a*lim[2]*(rnd(q,3)*2-1)-Math.sign(z)*chip);
+  const chip=corner&&rnd(q,4)>.65?a*(role==="beam"||role==="tile"?.018:.045):0;
+  p.setXYZ(i,x*taper+ratio[0]*(a*lim[0]*(rnd(q,1)*2-1)-Math.sign(x)*chip),y+ratio[1]*(a*lim[1]*(rnd(q,2)*2-1)-Math.sign(y)*chip),z*taper+ratio[2]*(a*lim[2]*(rnd(q,3)*2-1)-Math.sign(z)*chip));
  }
  p.needsUpdate=true;g.computeVertexNormals();g.computeBoundingSphere();return g;
 }
+function fields(x,y,z){
+ const moisture=Math.min(1,.18+.65*Math.exp(-Math.pow(Math.max(0,Math.abs(x)-3.5)/2.6,2))+.22*Math.exp(-Math.max(0,y)*1.4));
+ const traffic=Math.exp(-z*z/1.9),exposure=Math.min(1,.25+Math.max(0,y)*.17+Math.abs(z)*.045);
+ return {moisture,traffic,exposure};
+}
+function stoneTexture(seed,age){
+ const c=document.createElement('canvas');c.width=c.height=128;const ctx=c.getContext('2d');ctx.fillStyle='#ffffff';ctx.fillRect(0,0,128,128);
+ for(let i=0;i<2400;i++){const k=hash(seed+':grain:'+i),v= Math.round(255-age*(12+55*rnd(k,3)));ctx.fillStyle='rgb('+v+','+v+','+v+')';ctx.fillRect(rnd(k,1)*128,rnd(k,2)*128,1+rnd(k,4)*3,1+rnd(k,5)*2)}
+ for(let i=0;i<38;i++){const k=hash(seed+':streak:'+i);ctx.fillStyle='rgba(95,88,70,'+(age*.09*rnd(k,3))+')';ctx.fillRect(rnd(k,1)*128,rnd(k,2)*128,1+rnd(k,4)*4,5+rnd(k,5)*24)}
+ const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=2;return t;
+}
 function rebuild(){
- if(group){scene.remove(group);const gs=new Set(),ms=new Set();group.traverse(o=>{if(o.geometry)gs.add(o.geometry);if(o.material)ms.add(o.material);if(o.isInstancedMesh)o.dispose()});gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());}
+ if(group){scene.remove(group);const gs=new Set(),ms=new Set();group.traverse(o=>{if(o.geometry)gs.add(o.geometry);if(o.material)ms.add(o.material);if(o.isInstancedMesh)o.dispose()});gs.forEach(g=>g.dispose());const ts=new Set();ms.forEach(m=>{if(m.map)ts.add(m.map);m.dispose()});ts.forEach(t=>t.dispose());}
  manifest=generateTemple(Number($('seed').value),Number($('density').value));group=new T.Group();scene.add(group);const a=Number($('craft').value)/100;$('craftValue').textContent=Math.round(a*100)+'%';
- const mats=Object.fromEntries(Object.entries(manifest.materials).map(([k,v])=>[k,new T.MeshStandardMaterial({...v,flatShading:true})]));
+ const age=Number($('age').value)/100,nature=Number($('nature').value)/100;
+ $('ageValue').textContent=Math.round(age*100)+'%';$('natureValue').textContent=Math.round(nature*100)+'%';
+ const tex=stoneTexture(manifest.seed,age);
+ const mats=Object.fromEntries(Object.entries(manifest.materials).map(([k,v])=>[k,new T.MeshStandardMaterial({...v,flatShading:true,...(["stone","pale","dark","basalt"].includes(k)?{map:tex}:{})})]));
  const batches=new Map(), dummy=new T.Object3D();
+ // Low-profile growth follows damp joints and avoids the central walking route.
+ const growth=[];
  for(const o of manifest.objects){
+  if(o.kit!=='surface'||o.material==='bronze')continue;
+  const [x,y,z]=o.position,f=fields(x,y,z),k=hash(manifest.seed+':growth:'+o.id);
+  if(rnd(k,1)>nature*age*f.moisture*(1-f.traffic)*.95)continue;
+  for(let j=0;j<3;j++){
+   const q=hash(k+':'+j),edge=rnd(q,1)>.5?1:-1;
+   growth.push({x:x+edge*.45,z:z+(rnd(q,2)-.5)*.83,y:.025+rnd(q,3)*.025,s:.07+rnd(q,4)*.16,k:q});
+  }
+ }
+ if(growth.length){
+  const moss=new T.InstancedMesh(new T.IcosahedronGeometry(1,0),mats.moss,growth.length);
+  growth.forEach((p,i)=>{dummy.position.set(p.x,p.y,p.z);dummy.scale.set(p.s,.025+p.s*.15,p.s*.55);dummy.rotation.set(0,rnd(p.k,5)*6.28,0);dummy.updateMatrix();moss.setMatrixAt(i,dummy.matrix);moss.setColorAt(i,new T.Color().setScalar(.75+rnd(p.k,6)*.4))});moss.computeBoundingSphere();group.add(moss);
+ }
+ const waterRings=new T.Group();
+ if(nature>0){const material=new T.MeshBasicMaterial({color:0x7aa6a1,transparent:true,opacity:nature*.15,depthWrite:false,side:T.DoubleSide});
+ for(let i=0;i<5;i++){const ring=new T.Mesh(new T.RingGeometry(.45+i*.38,.465+i*.38,48),material);ring.rotation.x=-Math.PI/2;ring.position.set(-.5,-.324,1.9);waterRings.add(ring)}group.add(waterRings)}
+
+ for(const o of manifest.objects){
+  if(o.kit==='vegetation'&&rnd(hash(manifest.seed+o.id),7)>nature)continue;
   if(o.shape==='ring'){const m=new T.Mesh(new T.TorusGeometry(o.size[0],o.size[1],5,32),mats[o.material]);m.position.fromArray(o.position);if(o.axis==='y')m.rotation.x=-Math.PI/2;else if(o.axis==='x')m.rotation.y=Math.PI/2;group.add(m);continue}
   const role=profile(o),variant=role!=='fixed'&&a>0?1+hash(manifest.seed+':'+o.id)% (role==='tile'?12:role==='block'?10:6):0;
-  const key=o.shape+'|'+o.material+'|'+role+'|'+variant;if(!batches.has(key))batches.set(key,[]);batches.get(key).push(o);
+  const key=o.shape+'|'+o.material+'|'+role+'|'+variant+'|'+(variant?o.size.map(v=>v.toFixed(2)).join(','):'');if(!batches.has(key))batches.set(key,[]);batches.get(key).push(o);
  }
- for(const [key,items] of batches){const [shape,mat,role,v]=key.split('|'),mesh=new T.InstancedMesh(Number(v)?stoneGeo(shape,Number(v),a,role):geo(shape),mats[mat],items.length);
+ for(const [key,items] of batches){const [shape,mat,role,v,dimensions]=key.split('|'),mesh=new T.InstancedMesh(Number(v)?stoneGeo(shape,Number(v),a,role,dimensions.split(',').map(Number)):geo(shape),mats[mat],items.length);
  for(let i=0;i<items.length;i++){const o=items[i];dummy.position.fromArray(o.position);dummy.scale.fromArray(o.size);dummy.rotation.set(0,o.yaw,0);
  if(Number(v)){
   const [x,y,z]=o.position,k=hash(manifest.seed+':'+o.id),n=rnd(k,1)*2-1,m=rnd(k,2)*2-1;
@@ -71,7 +105,10 @@ function rebuild(){
   }
  }
  dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);
- const tint=Number(v)?1+a*.10*(rnd(hash(manifest.seed+o.id),9)*2-1):1;mesh.setColorAt(i,new T.Color(tint,tint,tint))}
+ const f=fields(...o.position),stone=['stone','pale','dark','basalt'].includes(o.material);
+ const tint=Number(v)?1+a*.10*(rnd(hash(manifest.seed+o.id),9)*2-1):1;
+ const damp=stone?age*f.moisture*(1-f.traffic*.45)*.25:0,wear=stone?age*f.exposure*.07:0;
+ mesh.setColorAt(i,new T.Color(tint*(1-damp+wear),tint*(1-damp*.65+wear),tint*(1-damp*.9)))}
  mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();group.add(mesh)}
  render();
 }
@@ -80,6 +117,7 @@ canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture(e.pointerId);
 canvas.addEventListener('pointermove',e=>{const p=touches.get(e.pointerId);if(!p)return;const before=gap();touches.set(e.pointerId,{x:e.clientX,y:e.clientY});if(touches.size===2&&before>0){dist=Math.max(4,Math.min(50,dist*before/Math.max(1,gap())))}else if(touches.size===1){az-=(e.clientX-p.x)*.008;el=Math.max(.025,Math.min(1.35,el+(e.clientY-p.y)*.006))}position()});
 for(const ev of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(ev,e=>touches.delete(e.pointerId));
 canvas.addEventListener('wheel',e=>{e.preventDefault();dist=Math.max(4,Math.min(50,dist*Math.exp(e.deltaY*.001)));position()},{passive:false});
+for(const id of ['age','nature']){$(id).oninput=()=>{$(id+'Value').textContent=$(id).value+'%'};$(id).onchange=rebuild;}
 $('craft').oninput=()=>{$('craftValue').textContent=$('craft').value+'%'};$('craft').onchange=rebuild;$('rebuild').onclick=rebuild;$('density').onchange=rebuild;$('next').onclick=()=>{$('seed').value=(Number($('seed').value)+1)>>>0;rebuild()};
 $('camera').onclick=()=>{ground=!ground;target.set(ground?5.6:5,ground?2:1,0);az=ground?-Math.PI/2:-.95;el=ground?.035:.55;dist=ground?10:27;$('camera').textContent=ground?'Orbit view':'Ground view';position()};
 $('save').onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(manifest,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='temple-'+manifest.seed+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
