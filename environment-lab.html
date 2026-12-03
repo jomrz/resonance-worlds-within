@@ -1,5 +1,5 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Resonance | Environment Lab 0.5</title><style>
-*{box-sizing:border-box}body{margin:0;background:#142323;color:#ebede1;font:14px system-ui;overflow:hidden}canvas{display:block;width:100vw;height:100dvh;touch-action:none}header{position:fixed;top:env(safe-area-inset-top,0px);left:0;padding:16px;pointer-events:none;text-shadow:0 2px 8px #000}h1{font-size:20px;margin:4px 0}small{color:#b9d1c5}#panel{position:fixed;bottom:max(12px,env(safe-area-inset-bottom));left:12px;right:12px;max-width:600px;margin:auto;padding:12px;background:#122323ee;border:1px solid #60776b;border-radius:12px;display:flex;flex-wrap:wrap;gap:9px;align-items:center}button,input,select{font:inherit;color:inherit;background:#29413e;border:1px solid #6b8176;border-radius:7px;padding:7px;max-width:120px}button{cursor:pointer}#stats{flex-basis:100%;font-size:11px;color:#b6cec1}#error{position:fixed;top:40%;left:10%;right:10%;color:#ffd9ab}</style></head><body><canvas id="view"></canvas><header><small>RESONANCE · WORLD BUILDING</small><h1>Temple Threshold</h1><small>Environment Lab 0.5 · drag to orbit, pinch to zoom</small></header><div id="panel"><label>Seed <input id="seed" type="number" min="0" max="4294967295" value="210"></label><label>Detail <select id="density"><option value="0">Bare</option><option value="1" selected>Standard</option><option value="2">Dense</option></select></label><label style="flex-basis:100%">Handcrafted <input id="craft" type="range" min="0" max="100" value="65" style="width:65%;max-width:none;vertical-align:middle"> <span id="craftValue">65%</span></label><label>Age <input id="age" type="range" min="0" max="100" value="65" style="width:85px"> <span id="ageValue">65%</span></label><label>Nature <input id="nature" type="range" min="0" max="100" value="55" style="width:85px"> <span id="natureValue">55%</span></label><label>Light <select id="light"><option value="mist">Morning mist</option><option value="sun">Golden sun</option><option value="dusk">Twilight</option></select></label><button id="rebuild">Rebuild</button><button id="next">New seed</button><button id="camera">Ground view</button><button id="save">Export JSON</button><div id="stats"></div></div><div id="error"></div><script type="module">
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Resonance | Environment Lab 0.6</title><style>
+*{box-sizing:border-box}body{margin:0;background:#142323;color:#ebede1;font:14px system-ui;overflow:hidden}canvas{display:block;width:100vw;height:100dvh;touch-action:none}header{position:fixed;top:env(safe-area-inset-top,0px);left:0;padding:16px;pointer-events:none;text-shadow:0 2px 8px #000}h1{font-size:20px;margin:4px 0}small{color:#b9d1c5}#panel{position:fixed;bottom:max(12px,env(safe-area-inset-bottom));left:12px;right:12px;max-width:600px;margin:auto;padding:12px;background:#122323ee;border:1px solid #60776b;border-radius:12px;display:flex;flex-wrap:wrap;gap:9px;align-items:center}button,input,select{font:inherit;color:inherit;background:#29413e;border:1px solid #6b8176;border-radius:7px;padding:7px;max-width:120px}button{cursor:pointer}#stats{flex-basis:100%;font-size:11px;color:#b6cec1}#error{position:fixed;top:40%;left:10%;right:10%;color:#ffd9ab}</style></head><body><canvas id="view"></canvas><header><small>RESONANCE · WORLD BUILDING</small><h1>Temple Threshold</h1><small>Environment Lab 0.6 · drag to orbit, pinch to zoom</small></header><div id="panel"><label>Seed <input id="seed" type="number" min="0" max="4294967295" value="210"></label><label>Detail <select id="density"><option value="0">Bare</option><option value="1" selected>Standard</option><option value="2">Dense</option></select></label><label style="flex-basis:100%">Handcrafted <input id="craft" type="range" min="0" max="100" value="65" style="width:65%;max-width:none;vertical-align:middle"> <span id="craftValue">65%</span></label><label>Age <input id="age" type="range" min="0" max="100" value="65" style="width:85px"> <span id="ageValue">65%</span></label><label>Nature <input id="nature" type="range" min="0" max="100" value="55" style="width:85px"> <span id="natureValue">55%</span></label><label>Light <select id="light"><option value="mist">Morning mist</option><option value="sun">Golden sun</option><option value="dusk">Twilight</option></select></label><button id="rebuild">Rebuild</button><button id="next">New seed</button><button id="camera">Ground view</button><button id="save">Export JSON</button><div id="stats"></div></div><div id="error"></div><script type="module">
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js';
 import {generateTemple} from './environment/generator.mjs';
 try{
@@ -9,6 +9,7 @@ renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.outputColorSpace
 const scene=new T.Scene();scene.background=new T.Color('#203333');scene.fog=new T.FogExp2('#203333',.023);
 const hemi=new T.HemisphereLight(0xcfe0c8,0x233a36,2.15);scene.add(hemi);const sun=new T.DirectionalLight(0xffd9a0,3.0);sun.position.set(-12,17,9);scene.add(sun);
 const camera=new T.PerspectiveCamera(48,1,.08,110), target=new T.Vector3(5,1,0);
+let dust=null,glow=null;
 let az=-.95,el=.55,dist=27,ground=false,group=null,manifest;
 function position(){camera.position.set(target.x+dist*Math.cos(el)*Math.sin(az),target.y+dist*Math.sin(el),target.z+dist*Math.cos(el)*Math.cos(az));camera.lookAt(target);render()}
 function render(){renderer.render(scene,camera);if(manifest)$('stats').textContent=manifest.objects.length+' pieces · '+renderer.info.render.calls+' draw calls · '+renderer.info.render.triangles.toLocaleString()+' triangles · art only';}
@@ -79,6 +80,31 @@ function landscape(nature,age,mats){
  plants.forEach((p,i)=>{for(let j=0;j<5;j++){const k=hash(p.k+':'+j),h=.35+rnd(k,1)*.7;d.position.set(p.x,p.y,p.z);d.scale.set(h,h,h);d.rotation.set(.12+rnd(k,2)*.5,j*1.256+rnd(k,3)*.5,0);d.updateMatrix();m.setMatrixAt(i*5+j,d.matrix);m.setColorAt(i*5+j,new T.Color().setScalar(.65+rnd(k,4)*.55))}});m.computeBoundingSphere();group.add(m);
  }
 }
+function spriteAtlas(seed){
+ const c=document.createElement('canvas');c.width=512;c.height=256;const ctx=c.getContext('2d');
+ for(let tile=0;tile<8;tile++){const ox=tile%4*128,oy=Math.floor(tile/4)*128;ctx.save();ctx.translate(ox,oy);ctx.beginPath();ctx.rect(2,2,124,124);ctx.clip();
+ if(tile<4){for(let i=0;i<260;i++){const k=hash(seed+':moss:'+tile+':'+i),a=rnd(k,1)*6.283,r=Math.sqrt(rnd(k,2))*48,x=64+Math.cos(a)*r,y=64+Math.sin(a)*r*.68;ctx.fillStyle=['#344b32','#526a39','#71894b','#9ba365'][Math.floor(rnd(k,3)*4)];ctx.globalAlpha=.45+rnd(k,4)*.5;ctx.beginPath();ctx.ellipse(x,y,2+rnd(k,5)*6,1+rnd(k,6)*4,a,0,6.283);ctx.fill()}}
+ else {for(let j=0;j<7;j++){const k=hash(seed+':fern:'+tile+':'+j),dx=(j-3)*15,dy=20+rnd(k,1)*42;ctx.strokeStyle='#728b4b';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(64,120);ctx.quadraticCurveTo(64+dx*.3,dy+30,64+dx,dy);ctx.stroke();for(let n=1;n<7;n++){const t=n/7,x=64+dx*t*t,y=120+(dy-120)*t;for(const side of [-1,1]){ctx.fillStyle=n%2?'#789552':'#a0ad69';ctx.beginPath();ctx.ellipse(x+side*7*(1-t*.6),y,10*(1-t*.65),3.5,side*-.5,0,6.283);ctx.fill()}}}}
+ ctx.restore();}
+ const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return t;
+}
+function spritePlane(tile){const g=new T.PlaneGeometry(1,1),uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,(tile%4+.025+uv.getX(i)*.95)/4,(1-Math.floor(tile/4)+.025+uv.getY(i)*.95)/2);return g}
+function spriteLayer(nature,age){
+ const atlas=spriteAtlas(manifest.seed),mat=new T.MeshStandardMaterial({map:atlas,alphaTest:.25,side:T.DoubleSide,roughness:1,polygonOffset:true,polygonOffsetFactor:-2});
+ const sets=Array.from({length:8},()=>[]),d=new T.Object3D();
+ for(const o of manifest.objects){const [x,y,z]=o.position,k=hash(manifest.seed+':sprite:'+o.id),f=fields(x,y,z);
+ if(o.kit==='surface'&&o.material!=='bronze'&&rnd(k,1)<nature*age*f.moisture*(1-f.traffic)*1.5){sets[Math.floor(rnd(k,2)*4)].push({x:x+(rnd(k,3)-.5)*.65,y:y+o.size[1]/2+.045,z:z+(rnd(k,4)-.5)*.65,s:.35+rnd(k,5)*.48,a:rnd(k,6)*6.28,flat:true})}
+ if(o.kit==='vegetation'&&rnd(k,1)<nature){const tile=4+Math.floor(rnd(k,2)*4),h=.35+rnd(k,3)*.65;for(let j=0;j<2;j++)sets[tile].push({x,y:h/2,z,s:h,a:j*Math.PI/2+rnd(k,4)*6.28,flat:false})}}
+ sets.forEach((items,tile)=>{if(!items.length)return;const m=new T.InstancedMesh(spritePlane(tile),mat,items.length);items.forEach((p,i)=>{d.position.set(p.x,p.y,p.z);d.rotation.set(p.flat?-Math.PI/2:0,0,0);if(p.flat)d.rotateZ(p.a);else d.rotation.y=p.a;d.scale.set(p.s,p.s,1);d.updateMatrix();m.setMatrixAt(i,d.matrix)});m.computeBoundingSphere();group.add(m)});if(!sets.some(a=>a.length)){mat.dispose();atlas.dispose()}
+}
+function ambience(){
+ const light=new T.PointLight(0xffd49a,7,9,2);light.position.set(5.1,3.25,0);group.add(light);
+ const c=document.createElement('canvas');c.width=c.height=64;const ctx=c.getContext('2d'),g=ctx.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'rgba(255,239,196,1)');g.addColorStop(.2,'rgba(255,215,145,.45)');g.addColorStop(1,'rgba(255,190,100,0)');ctx.fillStyle=g;ctx.fillRect(0,0,64,64);const map=new T.CanvasTexture(c);
+ glow=new T.Sprite(new T.SpriteMaterial({map,transparent:true,depthWrite:false,blending:T.AdditiveBlending,opacity:.6}));glow.position.copy(light.position);glow.scale.set(.65,.65,1);group.add(glow);
+ const pos=new Float32Array(90*3),base=[];for(let i=0;i<90;i++){const k=hash(manifest.seed+':dust:'+i);base.push([2.5+rnd(k,1)*6,.35+rnd(k,2)*4,(rnd(k,3)-.5)*5,rnd(k,4)*6.28]);}
+ const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(pos,3));const points=new T.Points(geo,new T.PointsMaterial({map,color:0xffe1aa,size:.045,transparent:true,opacity:.65,depthWrite:false,blending:T.AdditiveBlending}));points.frustumCulled=false;group.add(points);dust={points,base};
+}
+function animate(t){requestAnimationFrame(animate);if(!dust)return;const p=dust.points.geometry.attributes.position;dust.base.forEach(([x,y,z,k],i)=>p.setXYZ(i,x+.24*Math.sin(t*.00023+k),y+.16*Math.sin(t*.00037+k*2),z+.22*Math.cos(t*.00019+k)));p.needsUpdate=true;renderer.render(scene,camera)}
 function rebuild(){
  if(group){scene.remove(group);const gs=new Set(),ms=new Set();group.traverse(o=>{if(o.geometry)gs.add(o.geometry);if(o.material)ms.add(o.material);if(o.isInstancedMesh)o.dispose()});gs.forEach(g=>g.dispose());const ts=new Set();ms.forEach(m=>{if(m.map)ts.add(m.map);m.dispose()});ts.forEach(t=>t.dispose());}
  manifest=generateTemple(Number($('seed').value),Number($('density').value));group=new T.Group();scene.add(group);const a=Number($('craft').value)/100;$('craftValue').textContent=Math.round(a*100)+'%';
@@ -87,7 +113,7 @@ function rebuild(){
  const tex=stoneTexture(manifest.seed,age);
  const mats=Object.fromEntries(Object.entries(manifest.materials).map(([k,v])=>[k,new T.MeshStandardMaterial({...v,flatShading:true,...(["stone","pale","dark","basalt"].includes(k)?{map:tex}:{})})]));
  const batches=new Map(), dummy=new T.Object3D();
- landscape(nature,age,mats);
+ landscape(nature,age,mats);spriteLayer(nature,age);ambience();
  // Low-profile growth follows damp joints and avoids the central walking route.
  const growth=[];
  for(const o of manifest.objects){
@@ -109,7 +135,7 @@ function rebuild(){
 
  for(const o of manifest.objects){
   if(o.kit==='terrain'&&o.material==='basalt')continue;
-  if(o.kit==='vegetation'&&rnd(hash(manifest.seed+o.id),7)>nature)continue;
+  if(o.kit==='vegetation')continue;
   if(o.shape==='ring'){const m=new T.Mesh(new T.TorusGeometry(o.size[0],o.size[1],5,32),mats[o.material]);m.position.fromArray(o.position);if(o.axis==='y')m.rotation.x=-Math.PI/2;else if(o.axis==='x')m.rotation.y=Math.PI/2;group.add(m);continue}
   const role=profile(o),variant=role!=='fixed'&&a>0?1+hash(manifest.seed+':'+o.id)% (role==='tile'?12:role==='block'?10:6):0;
   const key=o.shape+'|'+o.material+'|'+role+'|'+variant+'|'+(variant?o.size.map(v=>v.toFixed(2)).join(','):'');if(!batches.has(key))batches.set(key,[]);batches.get(key).push(o);
@@ -148,6 +174,6 @@ $('light').onchange=lighting;
 $('craft').oninput=()=>{$('craftValue').textContent=$('craft').value+'%'};$('craft').onchange=rebuild;$('rebuild').onclick=rebuild;$('density').onchange=rebuild;$('next').onclick=()=>{$('seed').value=(Number($('seed').value)+1)>>>0;rebuild()};
 $('camera').onclick=()=>{ground=!ground;target.set(ground?5.6:5,ground?2:1,0);az=ground?-Math.PI/2:-.95;el=ground?.035:.55;dist=ground?10:27;$('camera').textContent=ground?'Orbit view':'Ground view';position()};
 $('save').onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(manifest,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='temple-'+manifest.seed+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
-window.addEventListener('resize',resize);resize();rebuild();lighting();
+window.addEventListener('resize',resize);resize();rebuild();lighting();requestAnimationFrame(animate);
 }catch(e){document.querySelector('#error').textContent='Environment preview could not initialize: '+e.message}
 </script></body></html>
