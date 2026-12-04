@@ -1,0 +1,2 @@
+export function resonator(x,z,hz){return {x,z,hz,q:12,u:0,v:0,energy:0,lift:0}}
+export function advance(o,e){const ix=Math.round((o.x-e.x0)/e.dx),iz=Math.round((o.z-e.z0)/e.dx),i=iz*e.nx+ix,w=2*Math.PI*o.hz,dt=e.dt,p=e.mask[i]?0:e.p[i]||0;o.v+=(w*w*(p-o.u)-w/o.q*o.v)*dt;o.u+=o.v*dt;const energy=(o.u*o.u+(o.v/w)**2)/2;o.energy+=(energy-o.energy)*Math.min(1,dt*12);const target=Math.min(1,Math.max(0,(Math.sqrt(o.energy)-.025)*8));o.lift+=(target-o.lift)*Math.min(1,dt*5)}
