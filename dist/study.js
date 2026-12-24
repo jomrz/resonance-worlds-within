@@ -1,4 +1,5 @@
-import {mansion} from './mansion.js?v=48'
+import {reverie} from './reverie.js?v=49'
+import {mansion} from './mansion.js?v=49'
 import * as T from 'three'
 import {GLTFLoader} from './GLTFLoader.js'
 import {rig} from './poses.js?v=32'
@@ -317,6 +318,10 @@ const house=mansion({T,box,ball,rod,cyl,obj,mat,texture,grit,block,shade,lamp,gl
 const title=document.querySelector('h1')
 for(let [m,gs] of batches){let o=new T.Mesh(mergeGeometries(gs),m);o.receiveShadow=true;o.castShadow=!m.isMeshBasicMaterial;scene.add(o)}
 batches.clear()
+const wing=new T.Group();scene.add(wing)
+const dream=reverie({sun,T,box,ball,rod,cyl,obj,mat,texture,grit,block,shade,glow,aura,oak,walnut,dark,gold,metal,amber,linen,grain,floorTex,carpet,paper,soft,scene,renderer})
+for(let [m,gs] of batches)wing.add(new T.Mesh(mergeGeometries(gs),m))
+batches.clear()
 const dustG=new T.BufferGeometry(),arr=[]
 for(let i=0;i<1350;i++)arr.push(rand()*13-6.5,rand()*7.1,rand()*14-7)
 dustG.setAttribute('position',new T.Float32BufferAttribute(arr,3))
@@ -335,6 +340,7 @@ function reset(){
 function clear(){keys.clear();move.set(0,0);drag=stick=null;$('nub').style.transform=''}
 function nearby(){
  if(viewing)return 'Back'
+ if(p.z>76.12&&abs(p.x)<2.6)return 'Through'
  if(climb)return 'Turn back'
  if(p.x< -10&&p.x> -12.7&&abs(p.z-34)<1.65)return 'Look'
  if(!up&&hypot(p.x-port.x,p.z+6.68)<1.62)return 'Enter'
@@ -347,6 +353,10 @@ function startStairs(auto,v=new T.Vector2(0,-1)){
 }
 function action(){
  const a=nearby()
+ if(a==='Through'){
+  p.set(-11.7,level,34);yaw=PI/2;pitch=.05;blue.rotation.y=PI/2;clear();beat=-6
+  cv.animate([{opacity:.04},{opacity:1}],{duration:620});return
+ }
  if(a==='Back'){viewing=false;[yaw,pitch]=returnLook;clear();return}
  if(a==='Look'){returnLook=[yaw,pitch];viewing=true;yaw=PI/2;pitch=.06;clear();return}
  if(a==='Enter'){location.href='./nook.html?from=study&v=41';return}
@@ -405,6 +415,7 @@ window.addEventListener('pointerout',e=>{
 function hits(x,y,z,a){return colliders.some(([l,r,b,f,top,lo])=>x>l-a&&x<r+a&&z>b-a&&z<f+a&&y<top&&y>=lo)}
 function can(x,z){
  if(!up&&z>7.4){
+  if(z>43.42)return p.y>4&&dream.can(x,z)&&!hits(x,p.y+.15,z,.34)
   if(z<7.5)return abs(x)<.96
   return house.can(x,z,p.y)&&!hits(x,p.y+.15,z,.34)
  }
@@ -479,9 +490,9 @@ function camera(dt=.016){
   cam.position.set(-10.5,6.18,33.76);cam.lookAt(-10.5+sin(yaw)*cos(pitch),6.18-sin(pitch),33.76-cos(yaw)*cos(pitch))
   blue.visible=false;return
  }
- const targetFov=(cam.aspect<.85?74:60)+(climb?20:0)
+ const targetFov=(cam.aspect<.85?74:60)+(climb?20:p.z>40?10:0)
  if(abs(cam.fov-targetFov)>.01){cam.fov+=(targetFov-cam.fov)*.16;cam.updateProjectionMatrix()}
- let eye=p.clone();eye.y+=1.11
+ let eye=p.clone();eye.y+=1.11+T.MathUtils.smoothstep(p.z,39,44)*(.24+max(0,-pitch)*1.4)
  let dir=new V(-sin(yaw)*cos(pitch),sin(pitch),cos(yaw)*cos(pitch))
  if(climb&&!drag&&manual<t){
  // Follow the bend rather than putting the camera outside the railing.
@@ -493,7 +504,7 @@ function camera(dt=.016){
  for(let a=.14;a<=d;a+=.065){
  let q=eye.clone().addScaledVector(dir,a)
  if(!up&&q.z>7.52){
-   if(house.clips(q.x,q.y,q.z)||hits(q.x,q.y,q.z,.19)){d=max(.06,a-.09);break}
+   if((q.z>43.52?(p.y<4||dream.clips(q.x,q.y,q.z)):house.clips(q.x,q.y,q.z))||hits(q.x,q.y,q.z,.19)){d=max(.06,a-.09);break}
    continue
   }
   if(!climb&&hypot(q.x-sx,q.z-sz)<1.56&&q.y<level||abs(q.x)>6.57||q.x>5.88&&abs(q.z)<7.14||q.z< -6.88&&q.x> -3.18||abs(q.z)>7.56||q.y<.21||q.y>7.86||(!climb&&hits(q.x,q.y,q.z,.16))||(q.z< -5.39||q.x>4.37)&&q.y>3.68&&q.y<4.24||climb&&hypot(q.x-sx,q.z-sz)<.22){d=max(.06,a-.09);break}
@@ -514,17 +525,20 @@ function frame(now){
  if(title.textContent!==room)title.textContent=room
  let age=t-beat,k=exp(-age*1.7),a=nearby(),b=climb?'Turn back':a
  if($('action').textContent!==b)$('action').textContent=b
- let msg=climb?(climb.auto?'Spiral staircase':'Forward to continue / Back to reverse'):viewing?'Drag to look around / Move to return':a==='Look'?'Look through the round window':a==='Enter'?'The Round Window / Enter the scribble lab':a!=='Pulse'?'Walk onto the stairs or tap '+a:t<7?help:p.z<7.4&&!up&&t<16?'The Long Hall is behind the starting spot':age<2&&p.z<8?'The instrument answers':up?'Upper gallery':''
+ wing.visible=p.z>24
+ dream.update(t,age,p,ring.position)
+ let msg=a==='Through'?'Step through to the little round window':p.z>55&&age>5?'Pulse to call the pages':climb?(climb.auto?'Spiral staircase':'Forward to continue / Back to reverse'):viewing?'Drag to look around / Move to return':a==='Look'?'Look through the round window':a==='Enter'?'The Round Window / Enter the scribble lab':a!=='Pulse'?'Walk onto the stairs or tap '+a:t<7?help:p.z<7.4&&!up&&t<16?'The Long Hall is behind the starting spot':age<2&&p.z<8?'The instrument answers':up?'Upper gallery':''
  if($('msg').textContent!==msg)$('msg').textContent=msg
  $('msg').hidden=!msg
  needle.rotation.z=.34+.07*sin(t*2)-k*1.25;trace(t,k)
  ring.visible=age<1.7;ring.scale.setScalar(.2+age*4);ring.material.opacity=max(0,1-age/1.7)
  dust.position.y=sin(t*.36)*.16;dust.position.x=sin(t*.17)*.37
  anim(dt,t,speed,0,false,max(0,1-age*2),max(0,1-age*3),0,false,0,0,0,0,0,0)
- shadow.visible=!climb;shadow.position.set(p.x,p.y+.035,p.z)
+ shadow.visible=!climb;shadow.position.set(p.x,p.y+(p.z>71?.055:.035),p.z)
  renderer.render(scene,cam);requestAnimationFrame(frame)
 }
 reset()
+if(location.search.includes('dream')){p.set(7.3,level,42.56);yaw=PI;pitch=.04;blue.rotation.y=0}
 if(location.search.includes('hall')){p.set(0,0,11.75);yaw=PI;blue.rotation.y=0}
 if(location.search.includes('window')){p.set(-12,level,34);yaw=PI/2;blue.rotation.y=PI/2}
 if(location.search.includes('return')){p.set(.05,0,-6.21);yaw=PI;blue.rotation.y=0}

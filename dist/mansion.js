@@ -65,7 +65,13 @@ export function mansion({T,box,ball,rod,cyl,obj,mat,texture,grit,block,shade,lam
  }
  // Three-storey central volume and upper walk
  box(0,-.15,35,18,.3,18,floorMat)
- solid(0,6.25,44,18,12.5,.2,silk)
+ solid(0,6.25,44,11.96,12.5,.2,silk)
+ for(let s of [-1,1]){
+  solid(8.83*s,6.25,44,.34,12.5,.2,silk)
+  solid(7.32*s,2.05,44,2.68,4.1,.2,silk)
+  solid(7.32*s,10,44,2.68,5,.2,silk)
+  arch(7.3*s,L,43.87,2.61,3.42)
+ }
  for(let s of [-1,1]){
   solid(s*6.38,6.25,26,5.24,12.5,.2,plaster)
   box(s*7.56,L-.16,32.5,2.88,.32,13,walnut)
@@ -225,6 +231,7 @@ export function mansion({T,box,ball,rod,cyl,obj,mat,texture,grit,block,shade,lam
 
  const fill=lamp(0,3,12,0xffc080,12,8)
  function height(x,z,y){
+  if(z>43.42)return L
   if(x< -9)return ramp(z)
   if(z<26)return 0
   if(abs(x)<=2.21&&z>=30&&z<=39)return L*(z-30)/9
@@ -259,13 +266,15 @@ export function mansion({T,box,ball,rod,cyl,obj,mat,texture,grit,block,shade,lam
  function zone(p){
   let {x,z,y}=p
   fill.position.set(x,Math.min(y+2.57,Math.max(2.6,z<26?6.7:9)),z+.6)
-  fill.intensity=z<7?0:x< -3&&z<27?5:z>=26?11:8
+  fill.intensity=z>56?15:z<7?0:x< -3&&z<27?5:z>=26?11:8
+  if(z>44)return z<56?(x>0?'The Growing Hall':'The Diminishing Hall'):z<71?'The Drowned Library':'The Other Side of the Window'
   return z<8?'The Green Study':x< -9&&z>30?'The Round Window':x< -2.71&&z<26||x< -9?'Between the Walls':z<26?'The Long Hall':y>=4?'The Upper Landing':'The Grand Stair Hall'
  }
  function jamb(p,axis,amount){
   // Door plane, opening centre, approach depth and lateral reach.
   const doors=axis==='z'?[[8,0,.84,1.37],[26,0,.68,1.82],[30,0,.63,2.12]]:
    [[-2.8,14,.7,1.38],[-9,28.8,.65,1.3]]
+  if(p.y>3.5&&axis==='z'&&abs(p.z-44)<.85&&abs(abs(p.x)-7.3)<1.36&&(44-p.z)*amount>0)return Math.sign(p.x)*7.3
   if(p.y>3.5&&axis==='z'||p.y<3.5&&axis==='x'&&p.z>26)return null
   for(const [plane,center,depth,width] of doors){
    const along=plane-p[axis],cross=p[axis==='x'?'z':'x']-center
