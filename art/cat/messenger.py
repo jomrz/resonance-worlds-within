@@ -48,6 +48,39 @@ def panel(m,b,v):
  add(m,b,v,[tuple(range(len(v)))])
 def weights(a,b,t):return {a:1-t,b:t}
 F='Velvet';C='Charcoal';L='Facing';G='Brass';S='Stitch';H='Head';B='Chest';P='Pelvis';W='Spine'
+# Swept instep, splayed toe fan, two recessed clefts and a tucked heel.
+def paw(b,s,front):
+ rows=[]
+ for h,rx,heel,toe,groove in [
+  (.004,.077,.055,-.199,.55),(.012,.106,.077,-.23,.85),
+  (.039,.123,.086,-.247,1),(.069,.126,.084,-.246,1),
+  (.103,.116,.078,-.223,.85),(.129,.098,.074,-.187,.5),
+  (.148,.079,.071,-.134,.12),(.174,.066,.068,-.081,0),
+  (.209,.061,.066,-.048,0),(.238,.058,.063,-.04,0)]:
+  ring=[]
+  for j in range(36):
+   a=tau*j/36;u=sin(a);v=cos(a)
+   slot=exp(-((abs(u)-.342)/.104)**2)*max(v,0)*groove
+   x=rx*u*(1+.24*v)+.009*v*groove
+   y=heel+(toe-heel)*(.5+.5*v)+.031*slot-.017*groove*exp(-((abs(u)-.617)/.20)**2)*max(v,0)
+   z=h-.014*slot*min(1,h/.05)
+   if front:
+    p=Q((0,1,0),-.34*s)@Q((1,0,0),.99)@V((x*.84,(y-.014)*.90,(z-.25)*1.03))
+    ring.append(V(wrist)+p)
+   else:ring.append((s*(.157+x-.08*y),y,z))
+  rows.append(ring)
+ if front:
+  for t,r in [(.45,.055),(1,.061)]:
+   p=V(wrist).lerp(V((s*.698,-.028,1.94)),t)
+   rows.append([p+V((s*r*sin(tau*j/36),-r*cos(tau*j/36),.36*r*sin(tau*j/36))) for j in range(36)])
+  loft(F,b,rows)
+ else:
+  # Continue the hind paw surface into the leg and blend across the ankle.
+  wt=[b]*(36*7)+[weights(b,shin,t) for t in [.32,.74,1] for _ in range(36)]
+  for p,r,binding in [((.155,.035,.327),.052,shin),((.14,.013,.67),.075,shin),((.133,-.034,.885),.079,weights(thigh,shin,.5)),((.134,-.026,1.16),.091,thigh),((.127,0,1.59),.119,thigh)]:
+   rows.append([(s*(p[0]+r*sin(tau*j/36)),p[1]-r*cos(tau*j/36),p[2]) for j in range(36)])
+   wt.extend([binding]*36)
+  loft(F,wt,rows)
 # muzzle and face
 form(F,H,[(0,-.04,2.98,.064,.07),(0,-.047,3.02,.137,.13),(0,-.026,3.10,.206,.177),(0,-.012,3.185,.248,.196),(0,0,3.272,.222,.178),(0,.008,3.337,.168,.132),(0,0,3.373,.089,.076),(0,0,3.384,.03,.027)],32)
 form(F,[B]*14+[weights(B,H,.45)]*14+[H]*14,[(0,0,2.65,.124,.12),(0,0,2.88,.078,.08),(0,0,3.09,.121,.105)],14)
@@ -111,16 +144,11 @@ for s in [-1,1]:
  orb(G,e,(s*.696,-.153,1.957),(.023,.013,.023))
  rope(C,a,[(s*.21,0,2.735),(s*.263,0,2.675),(s*.39,0,2.482)],[.085,.14,.155],14)
  orb(G,a,(s*.263,-.074,2.771),(.03,.024,.019))
- rope(F,w,[wrist,(s*.783,-.053,1.754),(s*.804,-.064,1.676)],[.053,.071,.057],12)
- for j in [-1,0,1]:
-  y=-.066+j*.044;rope(F,w,[(s*.81,y,1.7),(s*.814,y,1.633),(s*.792,y,1.594+abs(j)*.01)],[.031,.028,.015])
- rope(F,w,[(s*.767,-.074,1.751),(s*.725,-.09,1.718),(s*.72,-.09,1.665)],[.03,.032,.014])
+ paw(w,s,True)
  thigh='Thigh'+str(s);shin='Shin'+str(s);foot='Foot'+str(s)
  hip=(s*.127,0,1.59);knee=(s*.133,-.034,.885);ankle=(s*.157,.012,.155)
  bone(thigh,hip,knee,P);bone(shin,knee,ankle,thigh);bone(foot,ankle,(s*.157,-.187,.072),shin)
- rope(F,[thigh]*24+[weights(thigh,shin,.5)]*12+[shin]*36,[hip,(s*.134,-.026,1.16),knee,(s*.14,.013,.67),(s*.155,.035,.327),ankle],[.119,.091,.079,.075,.052,.071],12)
- orb(F,foot,(s*.16,-.054,.095),(.102,.147,.092))
- for j in [-1,0,1]:orb(F,foot,(s*.165+j*.056,-.159,.065),(.06,.095-abs(j)*.012,.061))
+ paw(foot,s,False)
  # separate cloth leaves
  leaf='Coat'+str(s);bone(leaf,hip,(s*.292,0,.68),P)
  panels=[];ww=[]
@@ -138,13 +166,26 @@ rope(G,'Key',[(-.09,-.184,2.14),(-.155,-.19,2),(-.205,-.205,1.866)],.005)
 rope(G,'Key',[(-.205+.037*cos(tau*j/16),-.208,1.83+.037*sin(tau*j/16))for j in range(17)],.007)
 rope(G,'Key',[(-.205,-.21,1.8),(-.205,-.21,1.654)],.011)
 for z in (1.666,1.699):rope(G,'Key',[(-.205,-.21,z),(-.24,-.21,z)],.008)
-tail=[(0,.172,1.66),(0,.32,1.53),(-.045,.5,1.208),(-.124,.699,.978),(-.278,.91,.846),(-.526,1.068,.872),(-.691,1.099,1.08),(-.677,1.074,1.28),(-.57,1.015,1.398)]
+tail=[(0,.172,1.66),(0,.32,1.53),(-.045,.5,1.208),(-.124,.699,.978),(-.278,.91,.846),(-.526,1.068,.872),(-.763,1.099,1.08),(-.759,1.074,1.31),(-.62,1.015,1.435)]
 ww=[]
 for j in range(8):
  bone('Tail'+str(j),tail[j],tail[j+1],P if not j else 'Tail'+str(j-1))
-for j in range(9):
- ww+=[weights('Tail'+str(max(0,j-1)),'Tail'+str(min(7,j)),.5)]*12
-rope(F,ww,tail,[.066,.061,.059,.063,.069,.073,.069,.058,.025],12)
+# Cubic centerline and continuous skin weights across each tail joint.
+curve=[];widths=[]
+radius=[.077,.065,.062,.067,.076,.083,.079,.066,.045]
+def spline(k,t):
+ a,b,c,d=[V((*tail[i],radius[i])) for i in [max(0,k-1),k,k+1,min(8,k+2)]]
+ return b+.5*t*((c-a)+t*((2*a-5*b+4*c-d)+t*(3*(b-c)+d-a)))
+def sample(p,t):
+ curve.append(V(p[:3]));widths.append(p[3])
+ u=max(0,min(7,t-.5));i=min(int(u),6)
+ ww.extend([weights('Tail'+str(i),'Tail'+str(i+1),u-i)]*12)
+for k in range(8):
+ for j in range(5):sample(spline(k,j/5),k+j/5)
+sample(spline(7,1),8)
+end=curve[-1];direction=(end-curve[-2]).normalized()
+for d,r in [(.017,.04),(.031,.029),(.039,.014),(.041,.005)]:sample((*tuple(end+direction*d),r),8)
+rope(F,ww,curve,widths,12)
 bpy.ops.object.mode_set(mode='OBJECT')
 colors={'Velvet':'211e29','Muzzle':'34303a','Nose':'724845','Onyx':'0a0810','Honey':'ffb846','Glint':'fffdd1','Silver':'a79586','Rose':'945e52','Brass':'c68c46','Charcoal':'393339','Facing':'494148','Stitch':'786654','Belt':'29252c'}
 for m,(v,f,weights_) in parts.items():
@@ -181,14 +222,14 @@ def pose(frame,bend):
  for s in [-1,1]:
   rotate('Arm'+str(s),-a+.24*bend,.465*s*bend)
   rotate('Elbow'+str(s),-.54*bend,s*.084*bend)
-  rotate('Wrist'+str(s),.19*bend)
+  rotate('Wrist'+str(s),-.91*bend,-.18*s*bend,.12*s*bend)
   rotate('Thigh'+str(s),-a-.72*bend)
   rotate('Shin'+str(s),1.545*bend)
   rotate('Foot'+str(s),-.825*bend)
   rotate('Coat'+str(s),.085*bend,-s*.28*bend)
   rotate('Ear'+str(s),.32*bend)
  rotate('Tail0',-.22*bend)
- for j in range(1,8):rotate('Tail'+str(j),-.027*bend,0,.04*bend)
+ for j in range(1,8):rotate('Tail'+str(j),-.027*bend,0,-.087*bend)
 for i in range(31):pose(i+1,i/30)
 rig.animation_data.action.name='Fold'
 sc.frame_start=1;sc.frame_end=31;sc.render.fps=30;sc.frame_set(1)
