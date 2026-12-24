@@ -1,3 +1,4 @@
+import {mansion} from './mansion.js?v=47'
 import * as T from 'three'
 import {GLTFLoader} from './GLTFLoader.js'
 import {rig} from './poses.js?v=32'
@@ -65,11 +66,12 @@ Object.assign(sun.shadow.camera,{left:-11,right:11,top:10,bottom:-10,near:.1,far
 box(0,-.09,0,14,.18,16,mat(0xe2cbad,floorTex,18));box(0,8.3,0,14,.2,16,dark)
 box(-.5,.012,1,6.6,.022,8.8,mat(0xffffff,carpet))
 for(let side of [-1,1]){
- box(0,4.1,8.1*side,14,.8+7.4,.2,wall)
+ if(side<0)box(0,4.1,-8.1,14,8.2,.2,wall)
+ else {for(let s of [-1,1])box(s*4.18,4.1,8.1,5.64,8.2,.2,wall);box(0,5.88,8.1,2.72,4.64,.2,wall)}
  if(side>0)box(7.1,4.1,0,.2,8.2,16,wall)
  for(let [y,h,a,m] of [[.7,1.4,.08,walnut],[.13,.26,.17,dark],[1.44,.11,.19,oak],[1.54,.035,.17,gold],[7.86,.16,.2,oak],[8.07,.26,.36,walnut]]){
- box(0,y,side*(8-a/2),14,h,a,m);box(side*(7-a/2),y,0,a,h,16,m)}
- for(let i=-7;i<=7;i++){box(side*6.89,.77,i,.09,1.14,.07,dark);box(i,.77,side*7.89,.07,1.14,.09,dark)}
+ if(side<0||y>4)box(0,y,side*(8-a/2),14,h,a,m);else for(let s of [-1,1])box(s*4.18,y,side*(8-a/2),5.64,h,a,m);box(side*(7-a/2),y,0,a,h,16,m)}
+ for(let i=-7;i<=7;i++){box(side*6.89,.77,i,.09,1.14,.07,dark);if(side<0||abs(i)>1)box(i,.77,side*7.89,.07,1.14,.09,dark)}
 }
 box(-7.1,4.1,-5.4,.2,8.2,5.2,wall);box(-7.1,4.1,5.6,.2,8.2,4.8,wall)
 box(-7.1,7.75,.2,.2,.9,6,wall);box(-7.1,.75,.2,.2,1.5,6,wall)
@@ -311,9 +313,8 @@ for(let j=0;j<22;j++){
  let m=leaf[(j+k)%3];m.side=T.DoubleSide;obj(g,m,0,0,0)
  }
 }
-box(0,1.68,7.81,2.22,3.36,.2,oak)
-for(let x of [-.52,.52])for(let y of [.89,2.45])box(x,y,7.69,.87,1.35,.09,walnut)
-ball(.81,1.51,7.55,.08,.08,.08,gold)
+const house=mansion({T,box,ball,rod,cyl,obj,mat,texture,grit,block,shade,lamp,glow,aura,oak,walnut,dark,gold,metal,amber,linen,grain,floorTex,carpet,paper,soft,scene})
+const title=document.querySelector('h1')
 for(let [m,gs] of batches){let o=new T.Mesh(mergeGeometries(gs),m);o.receiveShadow=true;o.castShadow=!m.isMeshBasicMaterial;scene.add(o)}
 batches.clear()
 const dustG=new T.BufferGeometry(),arr=[]
@@ -324,15 +325,18 @@ const blue=new T.Group(),p=blue.position,shadow=shade(0,.036,0,1.42,.86)
 scene.add(blue)
 const poolLight=shade(-3.6,.037,1,9,10);poolLight.material.color.setHex(0xffcc71);poolLight.material.blending=T.AdditiveBlending;poolLight.material.opacity=.27
 const ring=new T.Mesh(new T.RingGeometry(.97,1,96),new T.MeshBasicMaterial({transparent:true,color:0xffec98,side:T.DoubleSide,depthWrite:false}));ring.rotation.x=-PI/2;scene.add(ring)
+let viewing=false,returnLook
 let yaw=0,pitch=.14,t=0,beat=-5,up=false,climb=null,drag=null,stick=null,anim,manual=0,speed=0
 const keys=new Set(),move=new T.Vector2(),joy=$('joy')
 const touch=navigator.maxTouchPoints>0,help=touch?'Left thumb to walk / Drag to look / Tap Pulse':'WASD to walk / Drag to look / Space to pulse'
 function reset(){
- up=false;climb=null;p.set(.76,0,3.86);yaw=-.187;pitch=.095;blue.rotation.y=PI-yaw;manual=0;beat=-6;clear()
+ viewing=false;up=false;climb=null;p.set(.76,0,3.86);yaw=-.187;pitch=.095;blue.rotation.y=PI-yaw;manual=0;beat=-6;clear()
 }
 function clear(){keys.clear();move.set(0,0);drag=stick=null;$('nub').style.transform=''}
 function nearby(){
+ if(viewing)return 'Back'
  if(climb)return 'Turn back'
+ if(p.x< -10&&p.x> -12.7&&abs(p.z-34)<1.65)return 'Look'
  if(!up&&hypot(p.x-port.x,p.z+6.68)<1.62)return 'Enter'
  if(abs(p.x-entryX)<1.04&&(up?p.z< -5.85&&p.z> -7.25:p.z>sz&&p.z<sz+1.95))return up?'Descend':'Climb'
  return 'Pulse'
@@ -343,6 +347,8 @@ function startStairs(auto,v=new T.Vector2(0,-1)){
 }
 function action(){
  const a=nearby()
+ if(a==='Back'){viewing=false;[yaw,pitch]=returnLook;clear();return}
+ if(a==='Look'){returnLook=[yaw,pitch];viewing=true;yaw=PI/2;pitch=.06;clear();return}
  if(a==='Enter'){location.href='./nook.html?from=study&v=41';return}
  if(climb){climb.dir*=-1;climb.auto=true;climb.axis.set(0,-1);return}
  if(a!=='Pulse'){clear();startStairs(true);return}
@@ -365,6 +371,10 @@ window.onpointermove=e=>{
 for(let ev of ['pointerup','pointercancel','lostpointercapture'])window.addEventListener(ev,e=>{if(drag?.id===e.pointerId)drag=null;if(stick===e.pointerId){stick=null;move.set(0,0);$('nub').style.transform=''}},true)
 function hits(x,y,z,a){return colliders.some(([l,r,b,f,top,lo])=>x>l-a&&x<r+a&&z>b-a&&z<f+a&&y<top&&y>=lo)}
 function can(x,z){
+ if(!up&&z>7.4){
+  if(z<7.5)return abs(x)<.96
+  return house.can(x,z,p.y)&&!hits(x,p.y+.15,z,.34)
+ }
  if(x>5.59&&abs(z)<7.3||z< -6.62&&x> -3.4||abs(x)>6.46||abs(z)>7.44||hits(x,p.y+.1,z,.34))return false
  if(!up&&hypot(x-sx,z-sz)<radius+.27&&!(abs(x-entryX)<.66&&z>=sz+.49))return false
  if(up)return (z< -5.91&&x> -5.46)||x>4.89
@@ -376,6 +386,7 @@ function walk(dt){
  let v=new T.Vector2(key('KeyD')-key('KeyA')+key('ArrowRight')-key('ArrowLeft'),key('KeyS')-key('KeyW')+key('ArrowDown')-key('ArrowUp'))
  if(!v.lengthSq())v.copy(move)
  v.clampLength(0,1)
+ if(viewing&&v.lengthSq()>.025){viewing=false;[yaw,pitch]=returnLook}
  // Walk into either mouth. Keep the entry direction as the forward input
  // so holding a diagonal or a thumbstick doesn't reverse at the first bend.
  const world=v.clone().rotateAround(new T.Vector2(),yaw)
@@ -411,10 +422,16 @@ function walk(dt){
  v.multiplyScalar(dt*(key('ShiftLeft')||stick!==null&&move.length()>.93?4.4:2.52))
  if(can(p.x+v.x,p.z))p.x+=v.x
  if(can(p.x,p.z+v.y))p.z+=v.y
+ if(!up&&p.z>=7.4)p.y=house.height(p.x,p.z,p.y)
  speed=p.distanceTo(start)/max(.0001,dt)
  if(speed>.05)blue.rotation.y+=delta(Math.atan2(v.x,v.y)-blue.rotation.y)*min(1,13*dt)
 }
 function camera(){
+ if(viewing){
+  yaw=clamp(yaw,.63,2.51);pitch=clamp(pitch,-.78,.91)
+  cam.position.set(-10.5,6.18,33.76);cam.lookAt(-10.5+sin(yaw)*cos(pitch),6.18-sin(pitch),33.76-cos(yaw)*cos(pitch))
+  blue.visible=false;return
+ }
  const targetFov=(cam.aspect<.85?74:60)+(climb?20:0)
  if(abs(cam.fov-targetFov)>.01){cam.fov+=(targetFov-cam.fov)*.16;cam.updateProjectionMatrix()}
  let eye=p.clone();eye.y+=1.11
@@ -428,7 +445,11 @@ function camera(){
  let d=climb?1.58:3.55
  for(let a=.14;a<=d;a+=.065){
  let q=eye.clone().addScaledVector(dir,a)
- if(!climb&&hypot(q.x-sx,q.z-sz)<1.56&&q.y<level||abs(q.x)>6.57||q.x>5.88&&abs(q.z)<7.14||q.z< -6.88&&q.x> -3.18||abs(q.z)>7.56||q.y<.21||q.y>7.86||(!climb&&hits(q.x,q.y,q.z,.16))||(q.z< -5.39||q.x>4.37)&&q.y>3.68&&q.y<4.24||climb&&hypot(q.x-sx,q.z-sz)<.22){d=max(.06,a-.09);break}
+ if(!up&&q.z>7.52){
+   if(house.clips(q.x,q.y,q.z)||hits(q.x,q.y,q.z,.19)){d=max(.06,a-.09);break}
+   continue
+  }
+  if(!climb&&hypot(q.x-sx,q.z-sz)<1.56&&q.y<level||abs(q.x)>6.57||q.x>5.88&&abs(q.z)<7.14||q.z< -6.88&&q.x> -3.18||abs(q.z)>7.56||q.y<.21||q.y>7.86||(!climb&&hits(q.x,q.y,q.z,.16))||(q.z< -5.39||q.x>4.37)&&q.y>3.68&&q.y<4.24||climb&&hypot(q.x-sx,q.z-sz)<.22){d=max(.06,a-.09);break}
  }
  if(d<=1.26&&up&&!climb){eye.y+=.59;d=.065}
  cam.position.copy(eye).addScaledVector(dir,d);blue.visible=d>1.26;cam.lookAt(eye.x-dir.x,eye.y-dir.y-.075,eye.z-dir.z)
@@ -437,9 +458,11 @@ let last=0
 function frame(now){
  let dt=min(.05,(now-last)*.001);last=now;t+=dt
  walk(dt);camera()
+ let room=house.zone(p)
+ if(title.textContent!==room)title.textContent=room
  let age=t-beat,k=exp(-age*1.7),a=nearby(),b=climb?'Turn back':a
  if($('action').textContent!==b)$('action').textContent=b
- let msg=climb?(climb.auto?'Spiral staircase':'Forward to continue / Back to reverse'):a==='Enter'?'The Round Window / Enter the scribble lab':a!=='Pulse'?'Walk onto the stairs or tap '+a:t<7?help:age<2?'The instrument answers':up?'Upper gallery':''
+ let msg=climb?(climb.auto?'Spiral staircase':'Forward to continue / Back to reverse'):viewing?'Drag to look around / Move to return':a==='Look'?'Look through the round window':a==='Enter'?'The Round Window / Enter the scribble lab':a!=='Pulse'?'Walk onto the stairs or tap '+a:t<7?help:p.z<7.4&&!up&&t<16?'The Long Hall is behind the starting spot':age<2&&p.z<8?'The instrument answers':up?'Upper gallery':''
  if($('msg').textContent!==msg)$('msg').textContent=msg
  $('msg').hidden=!msg
  needle.rotation.z=.34+.07*sin(t*2)-k*1.25;trace(t,k)
@@ -450,6 +473,8 @@ function frame(now){
  renderer.render(scene,cam);requestAnimationFrame(frame)
 }
 reset()
+if(location.search.includes('hall')){p.set(0,0,9.4);yaw=PI;blue.rotation.y=0}
+if(location.search.includes('window')){p.set(-12,level,34);yaw=PI/2;blue.rotation.y=PI/2}
 if(location.search.includes('return')){p.set(.05,0,-6.21);yaw=PI;blue.rotation.y=0}
 Promise.all([new GLTFLoader().loadAsync('./blue.glb'),fittings]).then(([model])=>{
  model.scene.scale.setScalar(.49);blue.add(model.scene);anim=rig(model);$('load').remove();requestAnimationFrame(frame)
