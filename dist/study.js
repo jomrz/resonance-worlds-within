@@ -186,10 +186,17 @@ obj(new T.TorusGeometry(.31,.047,8,40),gold,port.x,port.y,port.z)
 box(port.x,port.y,-7.06,.025,.58,.027);box(port.x,port.y,-7.06,.58,.025,.027)
 lamp(.05,.6,-6.78,0xffad44,1.15,2.6);aura(.05,.56,-6.96,1.6,0xffbd51,.5)
 function desk(){
- box(3.28,1.18,.83,4.1,.16,1.86,oak);box(3.28,1.06,.83,4,.13,1.76,dark)
+ box(3.28,1.18,.83,4.1,.16,1.86,oak);box(3.28,1.095,.83,4.14,.045,1.9,walnut)
+ box(3.28,1.061,.83,4.09,.023,1.87,gold)
+ box(3.28,1.06,.83,4,.13,1.76,dark)
  for(let x of [1.85,4.71]){
  box(x,.52,.83,.95,1.04,1.62)
- for(let y of [.21,.53,.85]){box(x,y,1.66,.84,.27,.07,oak);ball(x,y,1.74,.07,.045,.05,gold)}
+ for(let y of [.21,.53,.85]){box(x,y,1.66,.84,.27,.07,oak);box(x,y,1.706,.75,.20,.035,walnut)
+ for(let side of [-1,1])rod([x+side*.114,y+.04,1.715],[x+side*.114,y+.04,1.78],.025,gold)
+ for(let k=0;k<8;k++){
+ const handle=i=>[x+.114*cos(i*PI/8),y+.04-.09*sin(i*PI/8),1.781]
+ rod(handle(k),handle(k+1),.012,gold)
+ }}
  }
  block(3.28,.83,4.1,1.86,1.28);shade(3.28,.028,.83,6,3)
  box(3.16,.37,2.38,.9,.15,.85);box(3.16,1.26,2.77,1,.15,.13,oak)
@@ -197,26 +204,47 @@ function desk(){
  for(let i=0;i<6;i++)rod([2.77+i*.156,.4,2.73],[2.77+i*.156,1.25,2.77],.034,walnut)
  block(3.16,2.38,1,.9,1.34)
  let x=2.43,z=.42
- cyl(x,1.3,z,.32,.1,gold,.37);cyl(x,1.86,z,.04,1.13,gold)
- for(let y of [1.39,1.51,2.12,2.29])ball(x,y,z,.093,.095,.093,gold)
- ball(x,2.38,z,.64,.232,.33,green);ball(x,2.27,z,.625,.066,.315,gold);ball(x,2.235,z,.61,.063,.303,amber)
+
  lamp(x,2.01,z,0xffb950,3.6,4.9);aura(x,2.17,z+.2,1.5,0xffb53c,.26)
- for(let i=0;i<4;i++)box(2.72+i*.06,1.267+i*.009,1.23,.97,.008,.66,linen,i*.06)
- rod([2.54,1.325,1.45],[3.04,1.325,1.25],.018,ink)
- // Brass microscope
- cyl(1.7,1.32,.85,.233,.1,metal);rod([1.63,1.32,.85],[1.55,1.84,.85],.038,gold)
- rod([1.74,1.62,.85],[1.52,2.04,.85],.077,gold)
- rod([1.55,1.98,.85],[1.45,2.16,.85],.048,ink);ball(1.61,1.8,.94,.075,.075,.034,gold)
- box(1.72,1.52,.85,.36,.04,.24,metal)
+ const page=texture(512,320,(c,w,h)=>{
+ c.fillStyle='#D3B880';c.fillRect(0,0,w,h);grit(c,w,h,9000)
+ for(let x of [30,284])for(let j=0;j<14;j++){
+ let y=30+j*20;if(x>50&&j<10)continue
+ c.strokeStyle='#553423';c.lineWidth=1.6;c.beginPath()
+ for(let i=0;i<175;i+=2)c.lineTo(x+i,y+4*sin(i*.83)+rand()*4-4)
+ c.stroke()}
+ for(let j=0;j<8;j++){c.beginPath();c.ellipse(373,107,79,32,j*PI/8,0,tau);c.stroke()}
+ c.fillStyle='#46261b40';c.fillRect(252,0,8,h)
+ })
+ box(2.7,1.285,1.22,1.02,.045,.72,dark)
+ box(2.7,1.331,1.22,.98,.054,.68,linen)
+ obj(new T.PlaneGeometry(.98,.68),mat(0xffffff,page),2.7,1.36,1.22,-PI/2)
+ rod([2.24,1.384,1.44],[2.65,1.384,1.28],.019,ink)
+ rod([2.63,1.384,1.29],[2.72,1.384,1.25],.014,gold)
+ for(let [a,b,w,h] of [[1.7,.87,.9,.74],[2.43,.42,1.26,1.15],[4,.62,2.65,1.62],[2.68,1.22,1.72,1.13]])shade(a,1.264,b,w,h)
+
 }
 desk()
+const env=texture(512,256,(c,w,h)=>{
+ let g=c.createLinearGradient(0,0,0,h);['#372419','#89704a','#221b14','#734321','#231714'].forEach((col,i)=>g.addColorStop(i/4,col))
+ c.fillStyle=g;c.fillRect(0,0,w,h)
+ for(let x of [15,241,412])for(let i=0;i<4;i++)for(let j=0;j<5;j++){c.fillStyle=x===241?'#ffdf99':'#fffbec';c.fillRect(x+i*13,44+j*19,11,17)}
+},1,1)
+env.mapping=T.EquirectangularReflectionMapping
+const bulb=new T.MeshPhongMaterial({color:0x979082,envMap:env,combine:T.AddOperation,reflectivity:.94,transparent:true,opacity:.31,depthWrite:false})
 const unit=mat(0x29211b,null,24)
 box(4.03,1.69,.59,1.83,.84,.92,unit)
 for(let x of [3.32,3.64,3.96]){
- disc(x,1.45,1.07,.098,gold);disc(x,1.45,1.08,.084,ink)
- ball(x,2.36,.54,.087,.27,.087,amber);cyl(x,2.14,.54,.11,.14,metal);aura(x,2.36,.59,.78,0xff892e,.4)
+ const glassShell=new T.Mesh(new T.CapsuleGeometry(.082,.26,5,16),bulb)
+ glassShell.position.set(x,2.396,.54);scene.add(glassShell)
+ cyl(x,2.345,.54,.049,.155,metal)
+ for(let side of [-1,1]){
+ rod([x+side*.029,2.22,.56],[x+side*.029,2.51,.56],.005,gold)
+ rod([x+side*.029,2.51,.56],[x,2.36,.599],.006,amber)}
+ aura(x,2.43,.59,.58,0xff8324,.45)
+
 }
-let meter=texture(256,128,c=>{c.fillStyle='#f7d497';c.fillRect(0,0,256,128);c.translate(128,120);c.strokeStyle='#423120';for(let i=-10;i<=10;i++){c.save();c.rotate(i*.11);c.lineWidth=i%5?2:5;c.beginPath();c.moveTo(0,-95);c.lineTo(0,-83);c.stroke();c.restore()}})
+let meter=texture(256,128,c=>{c.fillStyle='#f7d497';c.fillRect(0,0,256,128);c.translate(128,120);c.strokeStyle='#423120';for(let i=-10;i<=10;i++){c.save();c.rotate(i*.11);if(i%5===0){c.fillStyle='#423120';c.font='bold 14px Georgia';c.textAlign='center';c.fillText(String((i+10)*5),0,-61)}c.lineWidth=i%5?2:5;c.beginPath();c.moveTo(0,-95);c.lineTo(0,-83);c.stroke();c.restore()}})
 let mm=glow(0xe4ca9e);mm.map=meter
 obj(new T.PlaneGeometry(.76,.36),mm,3.63,1.84,1.061)
 const needle=new T.Mesh(new T.BoxGeometry(.012,.266,.012).translate(0,.133,0),ink);scene.add(needle);needle.position.set(3.63,1.68,1.072)
@@ -232,18 +260,56 @@ function trace(t,k){
 }
 
 // Reading corner
-const hide=mat(0x60351f,null,14)
-box(-5.61,.42,3.8,1.5,.56,1.88,hide)
-ball(-5.56,.74,3.8,.86,.21,.83,hide);ball(-6.25,1.03,3.8,.33,.98,.96,hide)
-for(let z of [3.02,4.58]){ball(-5.64,.93,z,.85,.27,.21,hide);for(let x of [-6,-5.1])cyl(x,.15,z,.075,.3,dark)}
+const leather=texture(256,256,(c,w,h)=>{
+ c.fillStyle='#bd9270';c.fillRect(0,0,w,h);grit(c,w,h,46000)
+ for(let j=0;j<450;j++){let x=rand()*w,y=rand()*h;c.strokeStyle='#ffe3bf40';c.beginPath();c.moveTo(x,y);c.lineTo(x+rand()*10,y+rand()*3);c.stroke()}
+},3,3)
+const finish={
+ Hide:mat(0x9b5737,leather,24),Oxblood:mat(0x73371f,leather,20),Welt:mat(0x522317),Rosewood:dark,
+ Brass:mat(0xbf8339,null,47),Black:mat(0x201d17,null,28),Jade:mat(0x104519,null,58),Opal:amber
+}
+for(let [name,refl] of Object.entries({Hide:.013,Oxblood:.009,Brass:.39,Jade:.24,Black:.09})){
+ Object.assign(finish[name],{envMap:env,combine:T.AddOperation,reflectivity:refl})
+}
+finish.Hide.specular.setHex(0x211208)
+const fittings=new GLTFLoader().loadAsync('./fittings.glb').then(({scene:pieces})=>{
+ pieces.traverse(o=>{
+ if(!o.isMesh)return
+ o.material=finish[o.name]
+ if(!o.material)throw Error(o.name)
+ if(o.material.map){
+ const g=o.geometry,v=g.attributes.position,uv=[]
+ for(let i=0;i<v.count;i++)uv.push(v.getX(i)*.74+v.getZ(i),v.getY(i)+.51*v.getX(i))
+ g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+ }
+ o.receiveShadow=true;o.castShadow=o.name!=='Opal'
+ })
+ scene.add(pieces);renderer.shadowMap.needsUpdate=true
+})
+
+for(let x of [-6.22,-5.06])for(let z of [3.05,4.55])shade(x,.009,z,.66,.58)
+shade(-5.77,.011,1.55,1.97,1.89)
+shade(-5.77,1.176,1.55,.94,.93)
 block(-5.7,3.8,1.9,2,2);shade(-5.6,.032,3.8,4,3.6)
 cyl(-5.77,1.12,1.55,.74,.1,oak);cyl(-5.77,.54,1.55,.1,1.1,walnut);cyl(-5.77,.08,1.55,.51,.15,walnut)
 block(-5.77,1.55,1.4,1.4,1.75)
-cyl(-5.77,1.35,1.55,.33,.4,green,.22)
-for(let j=0;j<25;j++){
- let a=rand()*tau,h=.3+rand()*.72
- for(let k=0;k<10;k++){let u=k/10,x=-5.77+cos(a)*u*.7,y=1.48+h*(1.7*u-u*u),z=1.55+sin(a)*u*.7
- ball(x,y,z,.11*(1-u*.65),.026,.086,bindings[2])}
+cyl(-5.77,1.35,1.55,.278,.4,green,.18,28)
+cyl(-5.77,1.54,1.55,.297,.056,green,.297,28)
+cyl(-5.77,1.571,1.55,.267,.01,dark)
+const leaf=[mat(0x456824),mat(0x668339),mat(0x244e21)]
+for(let j=0;j<22;j++){
+ const a=j*2.4,h=.48+rand()*.67,l=1.18-h*.68
+ function stem(u){return new V(-5.77+cos(a)*u*l,1.55+h*(1.85*u-1.54*u*u),1.55+sin(a)*u*l)}
+ for(let k=0;k<6;k++)rod(stem(k/6).toArray(),stem((k+1)/6).toArray(),.006,leaf[1],4)
+ for(let k=2;k<15;k++)for(let side of [-1,1]){
+ let u=k/15,p=stem(u),d=.15*sin(PI*u),q=stem(u+.09).add(new V(-sin(a)*side*d,.016,cos(a)*side*d))
+ let mid=p.clone().lerp(q,.46);mid.y+=.022
+ const v=new V(cos(a)*.029,-.015,sin(a)*.029)
+ let points=[p,mid.clone().add(v),q,p,q,mid.clone().sub(v)]
+ let g=new T.BufferGeometry().setFromPoints(points)
+ g.setAttribute('uv',new T.Float32BufferAttribute(new Float32Array(12),2));g.computeVertexNormals()
+ let m=leaf[(j+k)%3];m.side=T.DoubleSide;obj(g,m,0,0,0)
+ }
 }
 box(0,1.68,7.81,2.22,3.36,.2,oak)
 for(let x of [-.52,.52])for(let y of [.89,2.45])box(x,y,7.69,.87,1.35,.09,walnut)
@@ -385,6 +451,6 @@ function frame(now){
 }
 reset()
 if(location.search.includes('return')){p.set(.05,0,-6.21);yaw=PI;blue.rotation.y=0}
-new GLTFLoader().load('./blue.glb',model=>{
+Promise.all([new GLTFLoader().loadAsync('./blue.glb'),fittings]).then(([model])=>{
  model.scene.scale.setScalar(.49);blue.add(model.scene);anim=rig(model);$('load').remove();requestAnimationFrame(frame)
-},undefined,()=>{$('load').textContent='Could not load Blue. Refresh to try again.'})
+}).catch(e=>{console.error(e);$('load').textContent='Could not load the study. Refresh to try again.'})
