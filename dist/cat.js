@@ -52,7 +52,7 @@ function frame(now){let dt=Math.min(.05,(now-last)/1000);last=now
  if(playing){phase+=dt*1.4;$('fold').value=50-50*cos(phase)}
  if(turn)az+=dt*.6
  pose();renderer.render(scene,cam);requestAnimationFrame(frame)}
-new GLTFLoader().load('./messenger.glb',r=>{
+new GLTFLoader().load('./messenger.glb?v=45',r=>{
  cat=r.scene;scene.add(cat);clip=r.animations[0];mixer=new T.AnimationMixer(cat)
  let action=mixer.clipAction(clip);action.setLoop(T.LoopOnce,1);action.clampWhenFinished=true;action.play()
  cat.traverse(o=>{if(o.isMesh){o.frustumCulled=false;o.material.side=T.DoubleSide;mats.add(o.material);if(o.material.name==='Honey')o.material.emissive.setHex(0x884207)}})

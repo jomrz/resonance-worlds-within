@@ -89,7 +89,17 @@ for s in [-1,1]:
  panel(L,B,flap);rope(S,B,flap,.004)
  collar=[(s*.075,-.122,2.692),(s*.276,-.118,2.847),(s*.162,-.066,2.984),(s*.10,-.01,2.991)]
  panel(C,B,collar);rope(S,B,collar,.005)
- panel(L,B,[collar[1],collar[2],(s*.13,.151,2.986),(s*.24,.143,2.79)])
+# Continuous turned collar from left point around the nape to right point.
+top=[];base=[];edge=[]
+for j in range(17):
+ a=pi*j/16
+ top.append((-.162*cos(a),-.066+.247*sin(a),2.984+.027*sin(a)))
+ base.append((-.276*cos(a),-.118+.322*sin(a),2.847-.132*sin(a)))
+ edge.append((-.248*cos(a),-.114+.226*sin(a),2.787-.102*sin(a)))
+loft(L,B,[base,top],False,False)
+loft(C,B,[edge,base],False,False)
+rope(S,B,top,.005)
+rope(S,B,base,.004)
 
 for s in [-1,1]:
  a='Arm'+str(s);e='Elbow'+str(s);w='Wrist'+str(s)
