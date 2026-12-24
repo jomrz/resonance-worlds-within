@@ -234,6 +234,6 @@ if(new URLSearchParams(location.search).get('from')==='study'){
  const back=document.createElement('button')
  back.textContent='Back to study'
  back.style.cssText='position:fixed;left:4%;top:max(84px,calc(env(safe-area-inset-top) + 62px));z-index:3;font-size:12px;min-height:36px;padding:6px 13px'
- back.onclick=()=>location.href='./study.html?return=1&v=41'
+ back.onclick=()=>location.href='./study.html?return=1&v=42'
  document.body.append(back)
 }

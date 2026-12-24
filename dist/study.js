@@ -110,7 +110,63 @@ for(let y of [0,4.1]){
  for(let j=0;j<7;j++)shelf(6.53,-6+j*2,y,true)
 }
 block(1,-7.52,10,.9,8);block(6.52,0,1,14,8)
-const sx=-4.38,sz=-4.08,radius=1.42,span=PI*3,level=4.1
+const sx=-4.15,sz=-4.02,radius=1.52,span=tau,level=4.1
+const turns=24,count=30,rise=level/count,run=.97,entryX=sx+run,arc=span*run
+const lead=.74,exit=2.12,length=lead+arc+exit
+// Shared centerline for tread boundaries, the handrail and Blue's walk.
+function route(s,r=run){
+ const a=clamp((s-lead)/run,0,span)
+ return new V(sx+r*cos(a),0,sz-r*sin(a)+max(0,lead-s)-max(0,s-lead-arc))
+}
+function station(j,r=run){
+ const p=route(lead+(j<=turns?arc*j/turns:arc+(j-turns)*1.48/(count-turns)),r)
+ p.y=j*rise
+ return p
+}
+function buildSteps(){
+ // Six faces on each annular wedge, including both radial ends and the underside.
+ for(let j=0;j<count;j++){
+ const pts=[],n=j<turns?4:1,y=(j+1)*rise
+ function corner(k,r,h){
+ const p=station(j+k/n,r)
+ return [p.x,h,p.z]
+ }
+ function quad(a,b,c,d){pts.push(...a,...b,...c,...a,...c,...d)}
+ for(let k=0;k<n;k++){
+ let a=corner(k,.105,y),b=corner(k,radius,y),c=corner(k+1,radius,y),d=corner(k+1,.105,y)
+ let A=corner(k,.105,y-rise),B=corner(k,radius,y-rise),C=corner(k+1,radius,y-rise),D=corner(k+1,.105,y-rise)
+ quad(a,b,c,d);quad(A,D,C,B);quad(b,B,C,c);quad(a,d,D,A)
+ if(!k)quad(a,A,B,b)
+ if(k===n-1)quad(c,C,D,d)
+ }
+ let g=new T.BufferGeometry()
+ g.setAttribute('position',new T.Float32BufferAttribute(pts,3))
+ let uv=[]
+ for(let i=0;i<pts.length;i+=3)uv.push(pts[i]*.85,pts[i+2]*.85+pts[i+1])
+ g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.computeVertexNormals();obj(g,walnut,0,0,0)
+ const at=(r,dy)=>{let v=station(j,r);v.y=y+dy;return v.toArray()}
+ rod(at(.11,-.018),at(radius,-.018),.022,oak)
+ rod(at(.15,-.055),at(radius,-.055),.009,gold,6)
+ }
+ cyl(sx,level/2+.55,sz,.118,level+1.1,metal);ball(sx,level+1.13,sz,.155,.155,.155,gold)
+ for(let j=0;j<=turns;j+=3)cyl(sx,j*rise+.04,sz,.145,.075,gold)
+ for(const r of [radius-.035,.13]){
+ const start=r<1?turns:0
+ for(let j=start;j<=count;j++){
+ const v=station(j,r),top=v.clone();top.y+=1.06
+ rod(v.toArray(),top.toArray(),.027,metal)
+ cyl(v.x,v.y+.74,v.z,.047,.084,gold)
+ if(j===start||j===count)ball(v.x,top.y,v.z,.084,.084,.084,gold)
+ if(j>start){
+ const a=station(j-1,r);a.y+=1.06
+ rod(a.toArray(),top.toArray(),.054,oak)
+ }
+ }
+ }
+}
+buildSteps()
+
+
 box(.58,3.97,-6.75,12.84,.26,2.5);box(5.75,3.97,1.25,2.5,.26,13.5)
 function post(x,y,z){cyl(x,y+.5,z,.036,1,walnut);for(let k of [.15,.75])cyl(x,y+k,z,.066,.085,oak);cyl(x,y+.48,z,.061,.42,walnut,.035)}
 function rail(x,z,x2,z2){
@@ -119,19 +175,8 @@ function rail(x,z,x2,z2){
  rod([x,5.12,z],[x2,5.12,z2],.078,oak)
  rod([x,3.93,z],[x2,3.93,z2],.04,gold)
 }
-rail(-3.28,-5.51,4.5,-5.51);rail(4.5,-5.51,4.5,7.9);rail(-5.83,-7.9,-5.83,-5.51)
-function spiral(u,r=radius){let a=PI/2-span*u;return [sx+r*cos(a),level*u,sz+r*sin(a)]}
-cyl(sx,2.65,sz,.095,5.3,metal);ball(sx,5.32,sz,.15,.15,.15,gold)
-for(let j=0;j<=32;j++){
- let u=j/32,[x,y,z]=spiral(u),a=PI/2-span*u
- let g=new T.CylinderGeometry(1.52,1.52,.095,7,1,false,PI/2-a-span/64,span/32+.012)
- obj(g,dark,sx,y-.049,sz)
- rod([sx,y-.26,sz],[x,y-.06,z],.032,metal)
- rod([x,y,z],[x,y+1.05,z],.029,metal)
- cyl(x,y+.73,z,.055,.074,gold)
- if(j){let q=spiral((j-1)/32);q[1]+=1.05;rod(q,[x,y+1.05,z],.055,oak)}
-}
-block(sx,sz,2.58,2.58,4.1)
+rail(sx+radius,-5.51,4.5,-5.51);rail(4.5,-5.51,4.5,7.9);rail(-5.83,-7.9,-5.83,-5.51);rail(-5.83,-5.51,sx+.13,-5.51)
+
 for(let i of [0,1]){let x=-4.4+i*2.75
  box(x,1.28,-7.84,1.42,2.56,.16,walnut);for(let y of [.65,1.86])box(x,y,-7.72,1.12,1,.12,dark)
 }
@@ -223,14 +268,18 @@ function clear(){keys.clear();move.set(0,0);drag=stick=null;$('nub').style.trans
 function nearby(){
  if(climb)return 'Turn back'
  if(!up&&hypot(p.x-port.x,p.z+6.68)<1.62)return 'Enter'
- if(hypot(p.x-sx,p.z-(up?-6.17:-2.21))<1.78)return up?'Descend':'Climb'
+ if(abs(p.x-entryX)<1.04&&(up?p.z< -5.85&&p.z> -7.25:p.z>sz&&p.z<sz+1.95))return up?'Descend':'Climb'
  return 'Pulse'
+}
+function startStairs(auto,v=new T.Vector2(0,-1)){
+ climb={dir:up?-1:1,s:up?length:0,auto,axis:v.clone().normalize()}
+ manual=0
 }
 function action(){
  const a=nearby()
  if(a==='Enter'){location.href='./nook.html?from=study&v=41';return}
- if(climb){climb.dir*=-1;return}
- if(a!=='Pulse'){climb={u:up?1:0,dir:up?-1:1};clear();return}
+ if(climb){climb.dir*=-1;climb.auto=true;climb.axis.set(0,-1);return}
+ if(a!=='Pulse'){clear();startStairs(true);return}
  beat=t;ring.position.copy(p);ring.position.y+=.05
 }
 $('action').onclick=action;$('home').onclick=reset
@@ -251,6 +300,7 @@ for(let ev of ['pointerup','pointercancel','lostpointercapture'])window.addEvent
 function hits(x,y,z,a){return colliders.some(([l,r,b,f,top,lo])=>x>l-a&&x<r+a&&z>b-a&&z<f+a&&y<top&&y>=lo)}
 function can(x,z){
  if(x>5.59&&abs(z)<7.3||z< -6.62&&x> -3.4||abs(x)>6.46||abs(z)>7.44||hits(x,p.y+.1,z,.34))return false
+ if(!up&&hypot(x-sx,z-sz)<radius+.27&&!(abs(x-entryX)<.66&&z>=sz+.49))return false
  if(up)return (z< -5.91&&x> -5.46)||x>4.89
  return true
 }
@@ -260,14 +310,37 @@ function walk(dt){
  let v=new T.Vector2(key('KeyD')-key('KeyA')+key('ArrowRight')-key('ArrowLeft'),key('KeyS')-key('KeyW')+key('ArrowDown')-key('ArrowUp'))
  if(!v.lengthSq())v.copy(move)
  v.clampLength(0,1)
+ // Walk into either mouth. Keep the entry direction as the forward input
+ // so holding a diagonal or a thumbstick doesn't reverse at the first bend.
+ const world=v.clone().rotateAround(new T.Vector2(),yaw)
+ if(!climb&&abs(p.x-entryX)<.66&&
+    (up?p.z>=-6.23&&world.y>.15:p.z<=sz+lead+.14&&p.z>sz&&world.y<-.15)){
+   startStairs(false,v)
+ }
  if(climb){
- let a=climb;a.u=clamp(a.u+dt*a.dir*.19,0,1);p.set(...spiral(a.u,1.035));p.y+=.05
- let theta=PI/2-span*a.u,heading=theta+(a.dir>0?0:PI)
- blue.rotation.y=PI-heading;speed=2.45
- if(!drag&&manual<t){yaw+=delta(heading-yaw)*dt*5;pitch+=dt*5*(.29-pitch)}
- if(a.u===0||a.u===1){up=a.u===1;p.set(sx,up?level:0,up?-6.21:-2.15);climb=null;yaw=up?PI/2:PI;blue.rotation.y=PI-yaw;pitch=.16;clear()}
+ const a=climb
+ if(v.lengthSq()>.015)a.auto=false
+ let intent=a.auto?1:v.dot(a.axis)
+ if(abs(intent)<.08)intent=0
+ const vel=intent*a.dir*(key('ShiftLeft')?3.05:2.1)
+ a.s=clamp(a.s+dt*vel,0,length)
+ let u=clamp((a.s-lead)/arc,0,1)
+ let step=clamp(u*turns+max(0,a.s-lead-arc)*(count-turns)/1.48,0,count)
+ let frac=step%1
+ p.copy(route(a.s));p.y=rise*(Math.floor(step)+T.MathUtils.smoothstep(frac,0,.65))
+ const facing=-span*u+(a.dir<0?PI:0)
+ if(vel)blue.rotation.y+=delta(PI-facing+(intent<0?PI:0)-blue.rotation.y)*min(1,dt*15)
+ speed=abs(vel)
+ if(!drag&&manual<t){yaw+=delta(facing-yaw)*min(1,dt*10);pitch+=(.23-pitch)*min(1,dt*5)}
+ if((a.s===0&&vel<0)||(a.s===length&&vel>0)){
+ up=a.s===length;climb=null;pitch=.14
+ // Leave facing out of the staircase, preserving held forward/backward motion.
+ yaw=(up?0:PI)+(intent<0?PI:0)-Math.atan2(a.axis.x,-a.axis.y)
+ }
  return
  }
+
+
  v.rotateAround(new T.Vector2(),yaw);let start=p.clone()
  v.multiplyScalar(dt*(key('ShiftLeft')||stick!==null&&move.length()>.93?4.4:2.52))
  if(can(p.x+v.x,p.z))p.x+=v.x
@@ -276,12 +349,20 @@ function walk(dt){
  if(speed>.05)blue.rotation.y+=delta(Math.atan2(v.x,v.y)-blue.rotation.y)*min(1,13*dt)
 }
 function camera(){
+ const targetFov=(cam.aspect<.85?74:60)+(climb?20:0)
+ if(abs(cam.fov-targetFov)>.01){cam.fov+=(targetFov-cam.fov)*.16;cam.updateProjectionMatrix()}
  let eye=p.clone();eye.y+=1.11
  let dir=new V(-sin(yaw)*cos(pitch),sin(pitch),cos(yaw)*cos(pitch))
+ if(climb&&!drag&&manual<t){
+ // Follow the bend rather than putting the camera outside the railing.
+ const a=climb,behind=route(a.s-a.dir*1.43,1.19)
+ behind.y=p.y+1.98
+ cam.position.copy(behind);cam.lookAt(p.x,p.y+.9,p.z);blue.visible=true;return
+ }
  let d=climb?1.58:3.55
  for(let a=.14;a<=d;a+=.065){
  let q=eye.clone().addScaledVector(dir,a)
- if(abs(q.x)>6.57||q.x>5.88&&abs(q.z)<7.14||q.z< -6.88&&q.x> -3.18||abs(q.z)>7.56||q.y<.21||q.y>7.86||(!climb&&hits(q.x,q.y,q.z,.16))||(q.z< -5.39||q.x>4.37)&&q.y>3.68&&q.y<4.24||climb&&hypot(q.x-sx,q.z-sz)<.22){d=max(.06,a-.09);break}
+ if(!climb&&hypot(q.x-sx,q.z-sz)<1.56&&q.y<level||abs(q.x)>6.57||q.x>5.88&&abs(q.z)<7.14||q.z< -6.88&&q.x> -3.18||abs(q.z)>7.56||q.y<.21||q.y>7.86||(!climb&&hits(q.x,q.y,q.z,.16))||(q.z< -5.39||q.x>4.37)&&q.y>3.68&&q.y<4.24||climb&&hypot(q.x-sx,q.z-sz)<.22){d=max(.06,a-.09);break}
  }
  if(d<=1.26&&up&&!climb){eye.y+=.59;d=.065}
  cam.position.copy(eye).addScaledVector(dir,d);blue.visible=d>1.26;cam.lookAt(eye.x-dir.x,eye.y-dir.y-.075,eye.z-dir.z)
@@ -292,7 +373,7 @@ function frame(now){
  walk(dt);camera()
  let age=t-beat,k=exp(-age*1.7),a=nearby(),b=climb?'Turn back':a
  if($('action').textContent!==b)$('action').textContent=b
- let msg=climb?'Spiral staircase':a==='Enter'?'The Round Window / Enter the scribble lab':a!=='Pulse'?a+' the spiral stairs':t<7?help:age<2?'The instrument answers':up?'Upper gallery':''
+ let msg=climb?(climb.auto?'Spiral staircase':'Forward to continue / Back to reverse'):a==='Enter'?'The Round Window / Enter the scribble lab':a!=='Pulse'?'Walk onto the stairs or tap '+a:t<7?help:age<2?'The instrument answers':up?'Upper gallery':''
  if($('msg').textContent!==msg)$('msg').textContent=msg
  $('msg').hidden=!msg
  needle.rotation.z=.34+.07*sin(t*2)-k*1.25;trace(t,k)
@@ -307,4 +388,3 @@ if(location.search.includes('return')){p.set(.05,0,-6.21);yaw=PI;blue.rotation.y
 new GLTFLoader().load('./blue.glb',model=>{
  model.scene.scale.setScalar(.49);blue.add(model.scene);anim=rig(model);$('load').remove();requestAnimationFrame(frame)
 },undefined,()=>{$('load').textContent='Could not load Blue. Refresh to try again.'})
-
