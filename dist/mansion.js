@@ -262,5 +262,16 @@ export function mansion({T,box,ball,rod,cyl,obj,mat,texture,grit,block,shade,lam
   fill.intensity=z<7?0:x< -3&&z<27?5:z>=26?11:8
   return z<8?'The Green Study':x< -9&&z>30?'The Round Window':x< -2.71&&z<26||x< -9?'Between the Walls':z<26?'The Long Hall':y>=4?'The Upper Landing':'The Grand Stair Hall'
  }
- return {can,height,clips,zone}
+ function jamb(p,axis,amount){
+  // Door plane, opening centre, approach depth and lateral reach.
+  const doors=axis==='z'?[[8,0,.84,1.37],[26,0,.68,1.82],[30,0,.63,2.12]]:
+   [[-2.8,14,.7,1.38],[-9,28.8,.65,1.3]]
+  if(p.y>3.5&&axis==='z'||p.y<3.5&&axis==='x'&&p.z>26)return null
+  for(const [plane,center,depth,width] of doors){
+   const along=plane-p[axis],cross=p[axis==='x'?'z':'x']-center
+   if(along*amount>0&&abs(along)<depth&&abs(cross)<width)return center
+  }
+  return null
+ }
+ return {can,height,clips,zone,jamb}
 }

@@ -1,4 +1,4 @@
-import {mansion} from './mansion.js?v=47'
+import {mansion} from './mansion.js?v=48'
 import * as T from 'three'
 import {GLTFLoader} from './GLTFLoader.js'
 import {rig} from './poses.js?v=32'
@@ -360,15 +360,48 @@ window.onkeydown=e=>{keys.add(e.code);if(['KeyE','Space','KeyF'].includes(e.code
 window.onkeyup=e=>keys.delete(e.code);window.onblur=clear
 document.onvisibilitychange=clear
 function steer(e){let b=joy.getBoundingClientRect();move.set(e.clientX-b.left-b.width/2,e.clientY-b.top-b.height/2);move.setLength(clamp((move.length()-5)/29,0,1));$('nub').style.transform='translate('+move.x*27+'px,'+move.y*27+'px)'}
-joy.onpointerdown=e=>{if(stick!==null)return;stick=e.pointerId;joy.setPointerCapture(stick);steer(e)}
-cv.onpointerdown=e=>{if(drag)return;drag={id:e.pointerId,x:e.clientX,y:e.clientY};cv.setPointerCapture(e.pointerId)}
-window.onpointermove=e=>{
+// Each control has one owner. A fresh press can reclaim it if the
+// browser or an overlay swallowed an earlier release.
+function release(id){
+ if(drag?.id===id)drag=null
+ if(stick===id){
+  stick=null;move.set(0,0);$('nub').style.transform=''
+ }
+}
+function begin(e){
+ if(e.pointerType==='mouse'&&e.button!==0)return
+ const el=e.currentTarget,id=e.pointerId
+ e.preventDefault()
+ release(id)
+ if(el===joy){
+  if(stick!==null)release(stick)
+  stick=id;steer(e)
+ }else{
+  drag={id,x:e.clientX,y:e.clientY}
+ }
+ // Window listeners still receive gestures on browsers without capture.
+ try{el.setPointerCapture(id)}catch{}
+}
+for(const el of [cv,joy]){
+ el.addEventListener('pointerdown',begin)
+ el.addEventListener('contextmenu',e=>e.preventDefault())
+ el.addEventListener('lostpointercapture',e=>{
+  if(!el.hasPointerCapture(e.pointerId))release(e.pointerId)
+ })
+}
+window.addEventListener('pointermove',e=>{
+ if(e.pointerType==='mouse'&&!(e.buttons&1)){release(e.pointerId);return}
  if(stick===e.pointerId)steer(e)
  if(drag?.id!==e.pointerId)return
  yaw+=(e.clientX-drag.x)*.006;pitch=clamp(pitch+(e.clientY-drag.y)*.005,-1.18,1.14);manual=t+2
  drag.x=e.clientX;drag.y=e.clientY
-}
-for(let ev of ['pointerup','pointercancel','lostpointercapture'])window.addEventListener(ev,e=>{if(drag?.id===e.pointerId)drag=null;if(stick===e.pointerId){stick=null;move.set(0,0);$('nub').style.transform=''}},true)
+},true)
+for(const name of ['pointerup','pointercancel'])window.addEventListener(name,e=>release(e.pointerId),true)
+window.addEventListener('pagehide',clear)
+window.addEventListener('pageshow',clear)
+window.addEventListener('pointerout',e=>{
+ if(!e.relatedTarget&&e.pointerType==='mouse'&&!(e.buttons&1))release(e.pointerId)
+})
 function hits(x,y,z,a){return colliders.some(([l,r,b,f,top,lo])=>x>l-a&&x<r+a&&z>b-a&&z<f+a&&y<top&&y>=lo)}
 function can(x,z){
  if(!up&&z>7.4){
@@ -420,13 +453,27 @@ function walk(dt){
 
  v.rotateAround(new T.Vector2(),yaw);let start=p.clone()
  v.multiplyScalar(dt*(key('ShiftLeft')||stick!==null&&move.length()>.93?4.4:2.52))
- if(can(p.x+v.x,p.z))p.x+=v.x
- if(can(p.x,p.z+v.y))p.z+=v.y
+ // Slide along walls, and guide near misses around the lip of an open door.
+ // Only help when pressing into a jamb, never through a closed wall.
+ function advance(axis,other,amount){
+  if(!amount)return
+  const pass=(a,b)=>axis==='x'?can(a,b):can(b,a)
+  const next=p[axis]+amount
+  if(pass(next,p[other])){p[axis]=next;return}
+  if(up||abs(v[other])>abs(v[axis])*.52)return
+  const opening=house.jamb(p,axis,amount)
+  if(opening===null)return
+  const nudge=clamp(opening-p[other],-abs(amount)*.9,abs(amount)*.9)
+  if(pass(p[axis],p[other]+nudge))p[other]+=nudge
+ }
+ advance('x','z',v.x)
+ advance('z','x',v.y)
  if(!up&&p.z>=7.4)p.y=house.height(p.x,p.z,p.y)
  speed=p.distanceTo(start)/max(.0001,dt)
  if(speed>.05)blue.rotation.y+=delta(Math.atan2(v.x,v.y)-blue.rotation.y)*min(1,13*dt)
 }
-function camera(){
+let boom=3.55
+function camera(dt=.016){
  if(viewing){
   yaw=clamp(yaw,.63,2.51);pitch=clamp(pitch,-.78,.91)
   cam.position.set(-10.5,6.18,33.76);cam.lookAt(-10.5+sin(yaw)*cos(pitch),6.18-sin(pitch),33.76-cos(yaw)*cos(pitch))
@@ -451,13 +498,18 @@ function camera(){
   }
   if(!climb&&hypot(q.x-sx,q.z-sz)<1.56&&q.y<level||abs(q.x)>6.57||q.x>5.88&&abs(q.z)<7.14||q.z< -6.88&&q.x> -3.18||abs(q.z)>7.56||q.y<.21||q.y>7.86||(!climb&&hits(q.x,q.y,q.z,.16))||(q.z< -5.39||q.x>4.37)&&q.y>3.68&&q.y<4.24||climb&&hypot(q.x-sx,q.z-sz)<.22){d=max(.06,a-.09);break}
  }
+ // Retract before contact, ease back out as the doorframe clears.
+ if(!climb){
+  boom=min(d,boom+(d-boom)*(1-exp(-11*dt)))
+  d=boom
+ }
  if(d<=1.26&&up&&!climb){eye.y+=.59;d=.065}
- cam.position.copy(eye).addScaledVector(dir,d);blue.visible=d>1.26;cam.lookAt(eye.x-dir.x,eye.y-dir.y-.075,eye.z-dir.z)
+ cam.position.copy(eye).addScaledVector(dir,d);blue.visible=d>(blue.visible?1.16:1.39);cam.lookAt(eye.x-dir.x,eye.y-dir.y-.075,eye.z-dir.z)
 }
 let last=0
 function frame(now){
  let dt=min(.05,(now-last)*.001);last=now;t+=dt
- walk(dt);camera()
+ walk(dt);camera(dt)
  let room=house.zone(p)
  if(title.textContent!==room)title.textContent=room
  let age=t-beat,k=exp(-age*1.7),a=nearby(),b=climb?'Turn back':a
@@ -473,7 +525,7 @@ function frame(now){
  renderer.render(scene,cam);requestAnimationFrame(frame)
 }
 reset()
-if(location.search.includes('hall')){p.set(0,0,9.4);yaw=PI;blue.rotation.y=0}
+if(location.search.includes('hall')){p.set(0,0,11.75);yaw=PI;blue.rotation.y=0}
 if(location.search.includes('window')){p.set(-12,level,34);yaw=PI/2;blue.rotation.y=PI/2}
 if(location.search.includes('return')){p.set(.05,0,-6.21);yaw=PI;blue.rotation.y=0}
 Promise.all([new GLTFLoader().loadAsync('./blue.glb'),fittings]).then(([model])=>{
