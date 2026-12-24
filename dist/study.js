@@ -1,3 +1,4 @@
+import {sightings} from './messenger.js?v=50'
 import {reverie} from './reverie.js?v=49'
 import {mansion} from './mansion.js?v=49'
 import * as T from 'three'
@@ -330,12 +331,15 @@ const blue=new T.Group(),p=blue.position,shadow=shade(0,.036,0,1.42,.86)
 scene.add(blue)
 const poolLight=shade(-3.6,.037,1,9,10);poolLight.material.color.setHex(0xffcc71);poolLight.material.blending=T.AdditiveBlending;poolLight.material.opacity=.27
 const ring=new T.Mesh(new T.RingGeometry(.97,1,96),new T.MeshBasicMaterial({transparent:true,color:0xffec98,side:T.DoubleSide,depthWrite:false}));ring.rotation.x=-PI/2;scene.add(ring)
+const messenger=sightings(scene,shade)
 let viewing=false,returnLook
 let yaw=0,pitch=.14,t=0,beat=-5,up=false,climb=null,drag=null,stick=null,anim,manual=0,speed=0
 const keys=new Set(),move=new T.Vector2(),joy=$('joy')
 const touch=navigator.maxTouchPoints>0,help=touch?'Left thumb to walk / Drag to look / Tap Pulse':'WASD to walk / Drag to look / Space to pulse'
 function reset(){
+ messenger.reset()
  viewing=false;up=false;climb=null;p.set(.76,0,3.86);yaw=-.187;pitch=.095;blue.rotation.y=PI-yaw;manual=0;beat=-6;clear()
+ if(new URLSearchParams(location.search).has('cat')){p.set(-.91,0,20.05);yaw=PI-.08;pitch=.235;blue.rotation.y=0}
 }
 function clear(){keys.clear();move.set(0,0);drag=stick=null;$('nub').style.transform=''}
 function nearby(){
@@ -527,6 +531,7 @@ function frame(now){
  if($('action').textContent!==b)$('action').textContent=b
  wing.visible=p.z>24
  dream.update(t,age,p,ring.position)
+ messenger.update(dt,t,p,cam,age)
  let msg=a==='Through'?'Step through to the little round window':p.z>55&&age>5?'Pulse to call the pages':climb?(climb.auto?'Spiral staircase':'Forward to continue / Back to reverse'):viewing?'Drag to look around / Move to return':a==='Look'?'Look through the round window':a==='Enter'?'The Round Window / Enter the scribble lab':a!=='Pulse'?'Walk onto the stairs or tap '+a:t<7?help:p.z<7.4&&!up&&t<16?'The Long Hall is behind the starting spot':age<2&&p.z<8?'The instrument answers':up?'Upper gallery':''
  if($('msg').textContent!==msg)$('msg').textContent=msg
  $('msg').hidden=!msg
@@ -538,6 +543,7 @@ function frame(now){
  renderer.render(scene,cam);requestAnimationFrame(frame)
 }
 reset()
+
 if(location.search.includes('dream')){p.set(7.3,level,42.56);yaw=PI;pitch=.04;blue.rotation.y=0}
 if(location.search.includes('hall')){p.set(0,0,11.75);yaw=PI;blue.rotation.y=0}
 if(location.search.includes('window')){p.set(-12,level,34);yaw=PI/2;blue.rotation.y=PI/2}
