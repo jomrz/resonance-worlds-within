@@ -1,1 +1,26 @@
-# resonance-worlds-within
+# Resonance: Worlds Within
+
+The current browser game lives in `dist/` on the `development` branch. The root HTML pages and `environment/` preserve the earlier prototypes. The root `index.html` launches the older game.
+
+## Play
+
+| World | Live game | Local path |
+| --- | --- | --- |
+| Sunken Baths | [Explore](https://resonance-baths.etherealfrond3.chatgpt.site/?world=baths&seed=221332) | `/?world=baths&seed=221332` |
+| Mall World | [Explore](https://resonance-baths.etherealfrond3.chatgpt.site/?world=mall&seed=221332) | `/?world=mall&seed=221332` |
+| The Green Study | [Explore](https://resonance-baths.etherealfrond3.chatgpt.site/study.html) | `/study.html` |
+| The Round Window | [Try the scribble lab](https://resonance-baths.etherealfrond3.chatgpt.site/nook.html) | `/nook.html` |
+
+Run a static HTTP server from the repository root with Python 3.
+
+```sh
+python -m http.server 8080 --bind 127.0.0.1 --directory dist
+```
+
+Open [the study](http://127.0.0.1:8080/study.html) or [the Baths](http://127.0.0.1:8080/). No build step is needed. The 3D scenes use WebGL. Serving over HTTP allows the browser to load modules and the character model.
+
+## Development
+
+Start changes from GitHub's `development` branch. Edit the files in `dist/`, test the affected scenes, then commit and push. Publish the same tested files to the Resonance Baths site in a separate deployment step. There is no automatic deployment from this branch.
+
+The initial import mirrors the complete public game directory from Sites version 41, source commit `a7b8ead5252220a84adc03afd6d2c5fc3a5675c2`. The separate floor-plan editor is outside this game snapshot.

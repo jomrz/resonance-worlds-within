@@ -1,0 +1,12 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Resonance | Crystal Mall</title>
+<style>
+body{max-width:976px;margin:auto;padding:5vw 4vw 10vw;background:#111c24;color:#ffefd6;font:16px/1.5 system-ui}header,footer{display:flex;justify-content:space-between;align-items:center;gap:16px}small{color:#a5d7d3;letter-spacing:.22em;font-size:11px}h1,h2{font:normal clamp(30px,5vw,52px) Georgia;margin:10px 0}h2{font-size:28px;margin-top:46px}a,button{background:#f6d69d;border:0;color:#262024;font:bold 14px system-ui;text-decoration:none;border-radius:30px;display:inline-block;padding:12px 19px;cursor:pointer}img{width:100%;display:block;border-radius:8px}section{position:relative}section img+img{position:absolute;inset:0;clip-path:inset(0 0 0 var(--cut,42%))}i{position:absolute;left:var(--cut,42%);top:0;bottom:0;border-left:2px solid #fff}input{width:100%;accent-color:#ffdc97;margin:16px 0;cursor:ew-resize}p{color:#c4d2d3}footer{margin-top:20px}
+</style>
+<header><div><small>RESONANCE / 16</small><h1>Crystal Mall</h1></div><a href="./?world=mall&v=16&seed=221332">Enter mall</a></header>
+<p>Slide to compare v15 on the left with v16 on the right.</p>
+<section id="comparison"><img src="light.png" alt="Version 15 entrance"><img src="entry.png" alt="Version 16 with hanging banners and polished tile"><i></i></section>
+<input type="range" aria-label="Original image width" value="42" oninput="document.getElementById('comparison').style.setProperty('--cut',this.value+'%')">
+<h2>Try to read it</h2><p>Switch between two views of the pool entrance. Watch the lettering above Blue.</p>
+<img id="letters" src="storeclear16.png" alt="The pool entrance"><footer><button onclick="let a=document.getElementById('letters');a.src=a.src.includes('clear')?'storefocus16.png':'storeclear16.png';this.textContent=a.src.includes('clear')?'Focus':'Look again'">Focus</button><small>TIDAL CLUB</small></footer>
+<h2>Inside the Tidal Club</h2><img src="portfinal.png" alt="Blue in the pool under brass arches"><h2>Observer</h2><img src="observe16.png" alt="Resonance traces around Blue in the same atrium">
+<footer><small>IN-GAME VIEWS / 221332</small><a href="./?world=mall&v=16&seed=221332">Play this dream</a></footer></html>

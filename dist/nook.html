@@ -1,0 +1,26 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><title>The Round Window · Resonance</title>
+<style>
+*{box-sizing:border-box}body{margin:0;overflow:hidden;background:#10251f;color:#fff1d2;font:14px system-ui;user-select:none}canvas{position:fixed;inset:0;touch-action:none;cursor:grab}header,aside,footer{position:fixed}header{top:max(24px,env(safe-area-inset-top));left:4%;pointer-events:none;text-shadow:0 2px 10px #102521}small{font:600 10px system-ui;letter-spacing:3px;color:#efc991}h1{font:normal clamp(24px,3.1vw,46px) Georgia;margin:6px 0}aside{right:4%;top:max(24px,env(safe-area-inset-top));display:flex;gap:6px}button,select{font:inherit;color:inherit;cursor:pointer;background:#132824eb;border:1px solid #f4d29950;border-radius:22px;padding:10px 15px;min-height:42px}button:hover,select:hover{border-color:#ffdf9c}button[aria-pressed=true],.on{background:#f4d9a5;color:#24251c}footer{bottom:max(20px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(94%,730px);text-align:center}#bar,#controls{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;background:#0b201eee;border:1px solid #ffd89155;box-shadow:0 6px 30px #0005;padding:9px;border-radius:26px}#bar button,select{background-color:#ffffff0a}#bar button[aria-pressed=true]{background:#f4d9a5}#controls{margin:0 auto 8px;padding:15px}#controls[hidden]{display:none}label{display:flex;flex-direction:column;gap:5px;align-items:center}input{width:115px;accent-color:#e9bd75}p{margin:0 0 10px;text-shadow:0 1px 5px black,0 1px 8px black;font-size:13px}option{background:#132824}#who{color:#ffdc9b}button,select{touch-action:manipulation}
+@media(max-width:620px){header{top:max(16px,env(safe-area-inset-top))}small{font-size:8px;letter-spacing:2px}aside{top:max(16px,env(safe-area-inset-top))}button,select{font-size:13px;padding:8px 11px}#bar{gap:5px}input{width:90px}label{font-size:12px}footer{bottom:max(12px,env(safe-area-inset-bottom))}}
+@media(max-height:510px){header,aside{top:7px}h1{font-size:20px}footer{bottom:4px}p{display:none}#bar{padding:3px}#controls{padding:5px}}
+
+footer{width:min(96%,690px);bottom:max(10px,env(safe-area-inset-bottom))}
+#bar{gap:5px;background:#0a211ff5;border-radius:20px;padding:7px}
+#bar button,#bar select{min-height:37px;padding:6px 13px;font-size:13px}
+#keys{display:grid;width:100%;grid-template-columns:repeat(6,1fr);gap:4px}
+#keys button{border-radius:10px;border-color:#c2efdc25;padding:4px;position:relative;overflow:hidden}
+#keys button:after{content:"";position:absolute;bottom:0;height:3px;left:0;width:var(--level,0%);background:#ffcd78}
+#keys button:last-child{color:#a7cbbf}
+#bar #story{color:#f3d198;border-color:#f3d19888}
+#controls{position:fixed;top:80px;right:3%;max-width:310px;z-index:4}
+#tip{font-size:13px;margin:0 auto 6px;width:fit-content;background:#0a1b19c9;border-radius:12px;padding:5px 12px}
+@media(max-width:600px){#keys{grid-template-columns:repeat(4,1fr)}#bar button,#bar select{padding:4px 7px;font-size:12px;min-height:36px}#keys button{padding:3px}#tip{font-size:11px}#bar{gap:3px;padding:5px}#who{width:85px}h1{font-size:21px}}
+@media(max-width:355px){#bar button,#bar select{padding:2px 4px;font-size:11px}#who{width:68px}}
+@media(max-height:540px) and (orientation:landscape){#bar{position:fixed;right:1%;top:56px;width:210px;max-height:calc(100dvh - 60px);overflow:auto}footer{position:static;transform:none}#keys{grid-template-columns:repeat(3,1fr)}#bar button,#bar select{font-size:11px;padding:3px;min-height:31px}#controls{right:225px;top:40px}#tip{display:block;position:fixed;bottom:0;left:2%;max-width:60%;font-size:11px}}
+</style>
+<canvas></canvas><header><small>RESONANCE &nbsp; / &nbsp; THE MANSION</small><h1>The Round Window</h1></header><aside><button id=pause aria-label="Pause motion">Ⅱ</button><button id=tune aria-expanded=false>Tune</button></aside>
+<div id=controls hidden><label>Order<input id=order type=range value=55></label><label>Speed<input id=rate type=range value=45></label><label>Aura<input id=halo type=range value=60></label><select id=mood aria-label=Expression><option>Calm</option><option>Curious</option><option>Excited</option><option>Confused</option><option>Frustrated</option><option>Frightened</option><option>Determined</option><option>Amused</option><option>Concentrating</option></select><button id=reset>Reset</button></div><footer>
+<p id=tip aria-live=polite>Choose a friend, then layer gestures. Drag friends closer to share a feeling.</p>
+<div id=bar><select aria-label=Friend id=who><option>All four</option><option>Blue</option><option>Green</option><option>Maroon I</option><option>Maroon II</option></select>
+
+<button id=together aria-pressed=false>Sync twins</button><button id=play>Pulse</button><button id=story>▶ The test</button><div id=keys></div></div></footer><script src="nook.js?v=41"></script></html>
