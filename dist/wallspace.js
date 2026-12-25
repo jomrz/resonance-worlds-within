@@ -39,7 +39,7 @@ export function wallspace({T,scene,box,obj,rod,mat,texture,glow,soft,block,grit,
   })
  }
  const plank=timber(false),upright=timber(true)
- const raw=mat(0xa79783,plank),post=mat(0x847969,upright),bleached=mat(0xd1bc9c,plank),joist=mat(0x73685a,upright)
+ const raw=mat(0x978779,plank),post=mat(0x706559,upright),bleached=mat(0xd1bc9c,plank),joist=mat(0x594f46,upright)
  const iron=mat(0x312725),cord=mat(0x221d1b),rust=mat(0x614132),black=mat(0x100f13)
  const plaster=mat(0xa39985,texture(512,512,(c,w,h)=>{
   c.fillStyle='#887d69';c.fillRect(0,0,w,h)
@@ -48,7 +48,7 @@ export function wallspace({T,scene,box,obj,rod,mat,texture,glow,soft,block,grit,
   }
   grit(c,w,h,74000)
  },2,2))
- const chalk=mat(0x928372),ash=mat(0x5c5041),gap=glow(0xffefca),cool=glow(0xaac8cf)
+ const chalk=mat(0x928372),ash=mat(0x5c5041)
  function wall(x,z,w,d,top,bottom=-.1,m=post){
   box(x,(top+bottom)/2,z,w,top-bottom,d,m);block(x,z,w,d,top,bottom)
  }
@@ -96,7 +96,48 @@ export function wallspace({T,scene,box,obj,rod,mat,texture,glow,soft,block,grit,
  // West cavity. The two edges are passable, the centre falls away.
  box(-18.54,8.56,21.4,9.26,.24,18.3,joist)
  box(-18.54,-6.68,21.4,9.26,.25,18.3,black)
- wall(-23.1,21.5,.2,18,8.6,-7,black)
+ // A room just beyond the broken lath. Leave a deep reveal at both holes.
+ block(-23.1,21.5,.2,18,8.6,-7)
+ for(const [lo,hi] of [[-7,1.48],[4.12,4.42],[6.93,8.6]])box(-23.1,(hi+lo)/2,21.5,.2,hi-lo,18,black)
+ for(const [lo,hi,y,h] of [[12.5,16.7,2.8,2.64],[19.58,30.5,2.8,2.64],[12.5,23,5.675,2.51],[25.86,30.5,5.675,2.51]])
+  box(-23.1,y,(lo+hi)/2,.2,h,hi-lo,black)
+ const velvet=mat(0x23473e),brass=mat(0xa57941,plank,24)
+ const sky=glow(0xd4f1fc),shade=glow(0xffbe69)
+ box(-27,4,21.5,.2,8.6,18,velvet)
+ for(let z of [12.57,30.4])box(-25,4,z,4,8.6,.15,black)
+ for(let y of [.06,8.25])box(-25,y,21.5,4,.2,18,post)
+ box(-26.84,3.38,18.2,.06,5.22,4.5,sky)
+ for(let z of [15.92,17.45,18.94,20.48])box(-26.71,3.38,z,.16,5.42,.094,post)
+ for(let y of [.72,2.19,3.5,4.78,6.04])box(-26.67,y,18.2,.1,.085,4.65,raw)
+ for(let s of [-1,1])for(let j=0;j<7;j++){
+  const z=18.2+s*(1.57+j*.16)
+  rod([-26.3+.13*sin(j*2),.3,z+s*.51],[-26.32+.13*sin(j*2),6.28,z],.15,j%2?velvet:joist,9)
+ }
+ box(-25.35,4.44,24.31,2.84,.22,5.46,raw)
+ rod([-25,4.5,24.52],[-25,5.8,24.52],.062,brass)
+ for(let [y,r,h] of [[5.11,.39,.11],[5.21,.24,.13],[5.8,.13,.14],[6.78,.066,.14]])
+  obj(new T.CylinderGeometry(r*.83,r,h,22),brass,-25,y-.5,24.52)
+ obj(new T.CylinderGeometry(.34,.78,.71,28),shade,-25,5.84,24.52)
+ for(let y of [6,6.68])obj(new T.TorusGeometry(y===6?.78:.34,.029,6,28),brass,-25,y-.5,24.52,PI/2)
+ for(let j=0;j<5;j++){
+  box(-24.76,4.66+j*.215,23.21,1.06,.208,1.38,j%2?rust:velvet,j*.07)
+  box(-24.22,4.66+j*.215,23.21,.024,.135,1.17-j*.022,chalk,j*.07)
+ }
+ // A silhouette crosses the far side of the window, never entering the passage.
+ const visitor=new T.Group()
+ for(let [y,r,h] of [[3.54,.31,.41],[3.15,.205,.36],[2.65,.55,.39]]){
+  const shape=new T.Mesh(new T.SphereGeometry(1,14,10),black)
+  shape.scale.set(r,h,r);shape.position.y=y;visitor.add(shape)
+ }
+ for(let [y,r,h] of [[3.77,.58,.055],[3.91,.35,.26]]){
+  const hat=new T.Mesh(new T.CylinderGeometry(r*.89,r,h,24),black)
+  hat.position.y=y;hat.rotation.x=-.09;visitor.add(hat)
+ }
+ const coat=new T.Mesh(new T.CylinderGeometry(.53,.71,2.53,18),black)
+ coat.position.y=1.38;visitor.add(coat);scene.add(visitor)
+ const spill=new T.PointLight(0xffc17a,0,4.8,1.6)
+ scene.add(spill)
+
  wall(-18.57,30.45,9.2,.21,8.6,-7,plaster)
  box(-18.52,-3.24,15.42,9,.17+6.4,.18,joist)
  box(-18.53,-3.23,27.05,9.01,6.3,.16,joist)
@@ -117,14 +158,14 @@ export function wallspace({T,scene,box,obj,rod,mat,texture,glow,soft,block,grit,
  // Old lath: a few broken ends reveal the light behind the plaster.
  for(let j=0;j<29;j++){
   const y=-2.62+j*.388
-  const split=(j>=11&&j<=17)||(j>=21&&j<=24)
-  const middle=j<19?18.14:24.43,missing=split?.18+rnd()**2*2.76:0
+  const split=(j>=11&&j<=17)||(j>=19&&j<=24)
+  const middle=j<19?18.14:24.43,missing=split?.54+1.18*sin(PI*(j<19?(j-11)/6:(j-19)/5))+.86*rnd():0
   const a=middle-missing*.49,b=middle+missing*.51
   for(const [l,r] of [[12.6,a],[b,30.35]]){
    if(r-l>.1)box(-22.88,y,(l+r)/2,.14,.313+rnd()*.058,r-l,rnd()>.44?raw:joist)
   }
-  if(split)box(-22.983,y,middle,.018,.366,missing+.02,j<19?cool:gap)
-  if(j%4===0)box(-22.97,y-.181,21,.02,.052,14.2,plaster)
+
+  if(!split&&j%4===0)box(-22.97,y-.181,21,.02,.052,14.2,plaster)
  }
  for(let z of [13.2,15.48,19.61,22.52,26.29,29.73]){
   box(-22.65,.96,z,.38,15.07,.43,post)
@@ -187,9 +228,53 @@ export function wallspace({T,scene,box,obj,rod,mat,texture,glow,soft,block,grit,
  lines.setAttribute('position',new T.Float32BufferAttribute(threads,3))
  const webs=new T.LineSegments(lines,new T.LineBasicMaterial({color:0xc0bcaa,transparent:true,opacity:.18,depthWrite:false}))
  scene.add(webs)
+ // Occlusion along the sills and in the stray piles of plaster.
+ const occlusion=new T.MeshBasicMaterial({map:soft,color:0x0d0705,transparent:true,depthWrite:false,opacity:.69})
+ function contact(x,z,w,d,y=0,slope=0){
+  obj(new T.PlaneGeometry(w,d),occlusion,x,y+.014,z,-PI/2-slope)
+ }
+ for(let i=0;i<18;i++){
+  const z=15.88+i*.54
+  contact(-14.58,z,1.47,1.66)
+  contact(-22.36,z,1.18,1.85,rise(z),pitch)
+ }
+ for(const x of [-4.1,-6.82,-10.34,-12.1,-15.8])contact(x,13.12,3.6,1.46)
+ for(let x=-13.5;x< -7;x+=1.2)contact(x,23.31,3.3,.98)
+ // A lost four-hole coat button with its thread still attached.
+ const enamel=mat(0x4f6560,null,28),floss=mat(0xc9ab83)
+ const bx=-16.3,bz=14.9
+ contact(bx,bz,1.68,1.46)
+ obj(new T.CylinderGeometry(.447,.426,.087,36),enamel,bx,.049,bz)
+ obj(new T.TorusGeometry(.392,.044,8,36),enamel,bx,.099,bz,PI/2)
+ for(let u of [-1,1])for(let v of [-1,1])
+  obj(new T.CircleGeometry(.055,12),black,bx+u*.105,.095,bz+v*.105,-PI/2)
+ const strand=points=>obj(new T.TubeGeometry(new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p))),42,.014,5,false),floss,0,0,0)
+ strand([[bx-.105,.096,bz-.105],[bx,.13,bz],[bx+.105,.096,bz+.105]])
+ strand([[bx-.105,.096,bz+.105],[bx,.146,bz],[bx+.105,.096,bz-.105],[bx+.34,.15,bz-.23],[-15.55,.025,14.19],[-15.18,.023,14.42],[-15.66,.022,14.52],[-15.82,.022,13.96],[-15.28,.021,13.61]])
+ for(let [x,z] of [[-14.74,20.42],[-8.21,23.48],[-11.72,13.06]]){
+  contact(x,z,1.25,.72)
+  rod([x,.005,z],[x,.081,z],.123,rust,12)
+  rod([x,.082,z],[x,.103,z],.099,brass,12)
+  box(x,.105,z,.18,.01,.023,iron,.68)
+ }
+ // Oblique shafts terminate on the board. Fade out at both ends.
+ const veil=texture(128,128,(c,w,h)=>{
+  for(let j=0;j<h;j++){
+   let g=c.createLinearGradient(0,0,w,0)
+   for(let k of [0,.22,.48,.8,1])g.addColorStop(k,'rgba(255,255,255,'+(sin(PI*k)*sin(PI*j/h)**.6)+')')
+   c.fillStyle=g;c.fillRect(0,j,w,1)
+  }
+ })
  // Slits of light, projected onto the pitched board only.
  const beamMat=(color,opacity)=>new T.MeshBasicMaterial({map:soft,color,opacity,transparent:true,blending:T.AdditiveBlending,depthWrite:false})
  for(let [z,color] of [[18.14,0xb2d9f4],[24.43,0xffd085]]){
+  const ray=beamMat(color,.145);ray.map=veil;ray.side=T.DoubleSide
+  const g=new T.PlaneGeometry(1,1),pos=g.attributes.position
+  for(let i=0;i<4;i++){
+   const front=i<2,a=z+(i%2?1:-1)*(front?.54:.91)+(front?0:.27)
+   pos.setXYZ(i,front?-22.78:-20.46,rise(a)+(front?1.87:.045),a)
+  }
+  scene.add(new T.Mesh(g,ray))
   for(let i=-2;i<=2;i++){
    const a=z+i*.206,w=1.4+rnd()*.92
    let spot=new T.Mesh(new T.PlaneGeometry(w,.14+rnd()*.29),beamMat(color,.39))
@@ -208,6 +293,13 @@ export function wallspace({T,scene,box,obj,rod,mat,texture,glow,soft,block,grit,
  const motes=new T.Points(geo,new T.PointsMaterial({size:.042,transparent:true,opacity:.57,map:soft,color:0xefd6ad,depthWrite:false}))
  scene.add(motes)
  function tick(t,p){
+  const phase=(t+1)%19
+  visitor.visible=p.x< -7&&phase<4.8
+  visitor.position.set(-26.06,.07*sin(t*6),15.13+phase*1.29)
+  const warm=p.z>21.3
+  spill.position.set(-22.48,warm?5.19:2.58,warm?24.43:18.14)
+  spill.color.setHex(warm?0xffb855:0xb4dfff)
+  spill.intensity=6.2*T.MathUtils.smoothstep(-p.x,15,20)*min(1,abs(p.z-21.3)*.65)*(warm?1+.034*sin(t*4):1)
   motes.visible=webs.visible=p.x< -2
   motes.position.set(.18*sin(t*.24),.28*sin(t*.16),.19*cos(t*.34))
  }

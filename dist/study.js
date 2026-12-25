@@ -1,7 +1,7 @@
 import {joinery} from './joinery.js?v=51'
 import {sightings} from './messenger.js?v=51'
 import {reverie} from './reverie.js?v=51'
-import {mansion} from './mansion.js?v=52'
+import {mansion} from './mansion.js?v=53'
 import * as T from 'three'
 import {GLTFLoader} from './GLTFLoader.js'
 import {rig} from './poses.js?v=32'
@@ -491,16 +491,17 @@ function walk(dt){
  speed=p.distanceTo(start)/max(.0001,dt)
  if(speed>.05)blue.rotation.y+=delta(Math.atan2(v.x,v.y)-blue.rotation.y)*min(1,13*dt)
 }
-let boom=3.55
+let boom=3.55,passage=0
 function camera(dt=.016){
  if(viewing){
   yaw=clamp(yaw,.63,2.51);pitch=clamp(pitch,-.78,.91)
   cam.position.set(-10.5,6.18,33.76);cam.lookAt(-10.5+sin(yaw)*cos(pitch),6.18-sin(pitch),33.76-cos(yaw)*cos(pitch))
   blue.visible=false;return
  }
- const targetFov=(cam.aspect<.85?74:60)+(climb?20:p.x<-9&&p.z<30?13:p.z>40?10:0)
+ passage+=((!up&&p.z<30&&p.z>11?T.MathUtils.smoothstep(-p.x,6,11):0)-passage)*(1-exp(-7*dt))
+ const targetFov=(cam.aspect<.85?74:60)+(climb?20:p.z>40?10:17*passage)
  if(abs(cam.fov-targetFov)>.01){cam.fov+=(targetFov-cam.fov)*.16;cam.updateProjectionMatrix()}
- let eye=p.clone();eye.y+=1.11+T.MathUtils.smoothstep(p.z,39,44)*(.24+max(0,-pitch)*1.4)
+ let eye=p.clone();eye.y+=1.11+.35*passage+T.MathUtils.smoothstep(p.z,39,44)*(.24+max(0,-pitch)*1.4)
  let dir=new V(-sin(yaw)*cos(pitch),sin(pitch),cos(yaw)*cos(pitch))
  if(climb&&!drag&&manual<t){
  // Follow the bend rather than putting the camera outside the railing.
@@ -508,7 +509,8 @@ function camera(dt=.016){
  behind.y=p.y+1.98
  cam.position.copy(behind);cam.lookAt(p.x,p.y+.9,p.z);blue.visible=true;return
  }
- let d=climb?1.58:3.55
+ const peek=p.x< -21.1&&dir.x>.66&&min(abs(p.z-18.14),abs(p.z-24.43))<1.15
+ let d=peek?.08:climb?1.58:3.55
  for(let a=.14;a<=d;a+=.065){
  let q=eye.clone().addScaledVector(dir,a)
  if(!up&&q.z>7.52){
@@ -523,7 +525,7 @@ function camera(dt=.016){
   d=boom
  }
  if(d<=1.26&&up&&!climb){eye.y+=.59;d=.065}
- cam.position.copy(eye).addScaledVector(dir,d);blue.visible=d>(blue.visible?1.16:1.39);cam.lookAt(eye.x-dir.x,eye.y-dir.y-.075,eye.z-dir.z)
+ cam.position.copy(eye).addScaledVector(dir,d);blue.visible=d>(blue.visible?1.16:1.39);cam.lookAt(eye.x-dir.x,eye.y-dir.y-.075+.08*passage,eye.z-dir.z)
 }
 let last=0
 function frame(now){
@@ -543,7 +545,7 @@ function frame(now){
  ring.visible=age<1.7;ring.scale.setScalar(.2+age*4);ring.material.opacity=max(0,1-age/1.7)
  dust.position.y=sin(t*.36)*.16;dust.position.x=sin(t*.17)*.37
  anim(dt,t,speed,0,false,max(0,1-age*2),max(0,1-age*3),0,false,0,0,0,0,0,0)
- shadow.visible=!climb;shadow.position.set(p.x,p.y+(p.z>71?.055:.035),p.z)
+ shadow.rotation.x=-PI/2-(p.z>15.35&&p.z<27&&(p.x< -20||p.x< -10.7&&p.x> -14&&p.y>.01)?Math.atan2(4.1,11.65):0);shadow.visible=!climb;shadow.position.set(p.x,p.y+(p.z>71?.055:.035),p.z)
  renderer.render(scene,cam);requestAnimationFrame(frame)
 }
 reset()

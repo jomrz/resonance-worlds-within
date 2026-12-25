@@ -1,4 +1,4 @@
-import {wallspace} from './wallspace.js?v=52'
+import {wallspace} from './wallspace.js?v=53'
 // The west wall of the stair hall doubles as the inside of the mouse room.
 export function mansion({T,box,ball,rod,cyl,obj,mat,texture,grit,block,shade,lamp,glow,aura,oak,walnut,dark,gold,metal,amber,linen,grain,floorTex,carpet,paper,soft,scene}){
  const {PI,sin,cos,abs,min,max,floor}=Math,L=4.1,tau=2*PI,clamp=T.MathUtils.clamp
