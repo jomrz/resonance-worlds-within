@@ -1,4 +1,4 @@
-import {messengerRig} from './messenger.js?v=50'
+import {messengerRig} from './messenger.js?v=51'
 import * as T from 'three'
 import {GLTFLoader} from './GLTFLoader.js'
 const $=id=>document.getElementById(id),{sin,cos,PI}=Math,clamp=T.MathUtils.clamp

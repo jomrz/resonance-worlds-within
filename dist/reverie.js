@@ -30,9 +30,9 @@ export function reverie({sun,T,box,ball,rod,cyl,obj,mat,texture,grit,block,shade
  // Objects keep changing scale while the runner stays the same width.
  for(let s of [-1,1]){
   let x=7.3*s
-  box(x,D-.16,50,6.2,.32,12,boards)
+  box(x,D-.16,50.05,6.2,.32,11.9,boards)
   box(x,11.2,50,6.2,.25,12,dark)
-  box(x,D+.012,50,2.26,.024,12,runner)
+  box(x,D+.012,50.05,2.26,.024,11.9,runner)
   for(let side of [-1,1]){
    let u=x+side*3
    box(u,7.6,50,.24,7.2,12,print)
@@ -181,7 +181,7 @@ export function reverie({sun,T,box,ball,rod,cyl,obj,mat,texture,grit,block,shade
  const saved=lights.map(o=>[o.position.clone(),o.color.clone(),o.intensity,o.distance])
  let ready=false,clock=0,moved=false
  function update(t,age,p,origin){
-  const near=p.z>39
+  const near=p.z>29
   const blend=T.MathUtils.smoothstep(p.z,49,59)
   sun.color.lerpColors(warm,moon,blend);sun.intensity=3.6-1.97*blend
   scene.fog.color.lerpColors(tea,mist,blend);scene.fog.density=.027+.013*blend
@@ -207,7 +207,7 @@ export function reverie({sun,T,box,ball,rod,cyl,obj,mat,texture,grit,block,shade
    const a=j*2.4+clock+wave*1.7,b=j*.71+clock
    const r=5+2.2*sin(j*1.78),h=7.8+4.97*cos(b)
    tmp.position.set(cos(a)*r*(1-wave)+wave*5.8*sin(a),h*(1-wave)+wave*(8.94+5.8*cos(a)),66+sin(a)*6+wave*(12-6*sin(a)))
-   tmp.rotation.set(.3+cos(b),a,.4*sin(a*3)+wave*(a%tau))
+   tmp.rotation.set(.3+cos(b),a,.4*sin(a*3)+wave*((j*2.4)%tau))
    tmp.updateMatrix();leaves.setMatrixAt(j,tmp.matrix)
   }
   leaves.instanceMatrix.needsUpdate=true

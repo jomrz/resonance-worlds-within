@@ -34,33 +34,59 @@ export function messengerRig(model){
    if(/^(Foot|Wrist)/.test(b.name))samples.push(i)
   }
  }
+ // Solve the two leg segments in the sagittal plane. Keep the exported
+ // lateral stance and preserve the paw's pitch during ground contact.
+ const a=new T.Vector3(),b=new T.Vector3(),c=new T.Vector3(),inv=new T.Matrix4()
+ function leg(s,front,phase,weight,drop){
+  const top=(front?'Arm':'Thigh')+s,mid=(front?'Elbow':'Shin')+s,end=(front?'Wrist':'Foot')+s
+  bones[top].getWorldPosition(a).applyMatrix4(inv)
+  bones[mid].getWorldPosition(b).applyMatrix4(inv)
+  bones[end].getWorldPosition(c).applyMatrix4(inv)
+  const len1=Math.hypot(a.y-b.y,a.z-b.z),len2=Math.hypot(b.y-c.y,b.z-c.z)
+  const step=2*PI/(2.42*.79),stance=front?.256:.31
+  const t=((phase/(2*PI)+stance/2)%1+1)%1
+  const swing=max(0,(t-stance)/(1-stance))
+  const flex=sin(PI*swing)**2
+  const offset=step*(stance/2-t+smooth(swing,0,1))
+  const z=(front?1.11:-.24-.32*flex)+offset
+  const y=(front?.275:.154)+flex*(front?.34:.24)+drop
+  const reach=T.MathUtils.clamp(Math.hypot(z-a.z,a.y-y),abs(len1-len2)+.001,len1+len2-.002)
+  const angle=Math.atan2(a.z-z,a.y-y)
+  const bend=front?1:-1
+  const upper=angle+bend*Math.acos(T.MathUtils.clamp((len1*len1+reach*reach-len2*len2)/(2*len1*reach),-1,1))
+  const lower=angle-bend*Math.acos(T.MathUtils.clamp((len2*len2+reach*reach-len1*len1)/(2*len2*reach),-1,1))
+  const da=upper-Math.atan2(a.z-b.z,a.y-b.y),db=lower-Math.atan2(b.z-c.z,b.y-c.y)
+  turn(top,da*weight,0,0)
+  turn(mid,(db-da)*weight,0,0)
+  turn(end,(-db+flex*.51*cos(swing*PI))*weight,0,0)
+ }
  return function pose(fold,time,lean=0,run=0,stride=0,look=0){
   for(const [b,r,p] of base){b.quaternion.copy(r);b.position.copy(p)}
   mixer.setTime(fold*(clip.duration-.00001))
   for(const [b,r,p] of base){r.copy(b.quaternion);p.copy(b.position)}
   root.getWorldQuaternion(world).invert()
-  root.position.y=0
-  const upright=1-fold,gather=sin(stride),lift=max(0,-cos(stride))
-  turn('Spine',.06*run*gather,.045*sin(time*3),-.28*lean)
-  turn('Chest',-.092*run*gather,.1*lean,-.18*lean)
-  turn('Head',.06*upright+.055*sin(time*3.6),look+.08*sin(time*2),.27*lean)
-  turn('Key',.21*run*sin(stride-.8),0,.19*lean+.11*sin(4*time))
+  root.position.y=0;root.updateMatrixWorld(true)
+  const upright=1-fold,weight=run*smooth(fold,.9,1)
+  const compress=cos(2*stride-.35),drop=.128+.05*compress
+  const alert=sin(time*2.7)*.021*upright
+  turn('Spine',.108*weight*sin(stride-.56)+alert,.04*sin(time*2.2),-.28*lean)
+  turn('Chest',-.15*weight*sin(stride-.83),.105*lean,-.18*lean)
+  turn('Head',.08*upright+.036*sin(time*3.6)-.06*weight*cos(stride),look+.06*sin(time*2),.31*lean)
+  turn('Key',.24*weight*sin(stride-1),0,.19*lean+.09*sin(4*time))
+  inv.copy(root.matrixWorld).invert()
   for(const s of [-1,1]){
    const flick=max(0,cos(time*4+s*.5))**14
-   turn('Ear'+s,.21*flick+.37*run,0,-s*.12*flick)
-   const f=stride+s*.65,h=stride+PI+s*.62
-   const front=sin(f),rear=sin(h)
-   const tuck=max(0,-cos(f)),kick=max(0,-cos(h))
-   turn('Arm'+s,-.53*front*run-.09*upright,0,-s*.42*upright+.29*lean)
-   turn('Elbow'+s,(-.23*front+.63*tuck)*run-.24*upright,0,.11*lean)
-   turn('Wrist'+s,(.49*front-.32*tuck)*run,0,0)
-   turn('Thigh'+s,(-.7*rear-.29*kick)*run,0,0)
-   turn('Shin'+s,(.46*kick+.12*rear)*run,0,0)
-   turn('Foot'+s,(.46*rear-.44*kick)*run,0,0)
-   turn('Coat'+s,.12*run*(1+sin(f-.61)),.09*run*s,.06*lean)
+   turn('Ear'+s,.21*flick+.43*run,0,-s*.12*flick)
+   turn('Arm'+s,-.09*upright,0,-s*.42*upright+.29*lean)
+   turn('Elbow'+s,-.24*upright,0,.11*lean)
+   if(weight){
+    leg(s,true,stride+s*.44,weight,drop)
+    leg(s,false,stride+PI+s*.36,weight,drop)
+   }
+   turn('Coat'+s,.095*run*(1+sin(stride-.8+s*.37)),.061*run*s,.06*lean)
   }
   for(let j=0;j<8;j++){
-   turn('Tail'+j,.095*run*sin(stride-.47*j),.108*sin(time*3.1-j*.43),.042*cos(time*3-j*.6))
+   turn('Tail'+j,.078*run*sin(stride-.43*j),.085*sin(time*3.1-j*.43),.035*cos(time*3-j*.6))
   }
   root.updateMatrixWorld(true)
   if(samples.length){
@@ -69,7 +95,8 @@ export function messengerRig(model){
     body.getVertexPosition(i,point);point.applyMatrix4(body.matrixWorld)
     low=min(low,point.y)
    }
-   root.position.y=(root.parent.position.y-low)/root.parent.scale.y+.095*run*lift
+   const grounded=(root.parent.position.y-low)/root.parent.scale.y
+   root.position.y=T.MathUtils.lerp(grounded,-drop,weight)
    root.updateMatrixWorld(true)
   }
  }
@@ -118,9 +145,9 @@ export function sightings(scene,shade){
   const u=a.time,near=s.z-p.z
   if(a.escape<0&&(near<(s.turn?3.2:4.55)||age<.32||u>3.25||abs(p.x-s.x)>3.6))a.escape=max(.66,u)
   const r=a.escape<0?0:max(0,u-a.escape)
-  const peek=smooth(u,0,.47)-.27*smooth(u,.94,1.14)+.27*smooth(u,1.2,1.53)
-  const fold=smooth(r,0,.39),run=smooth(r,.18,.44),dash=max(0,r-.24)
-  const distance=5.65*dash*smooth(dash,0,.26)
+  const peek=smooth(u,0,.56)-.24*smooth(u,.96,1.24)+.24*smooth(u,1.28,1.73)-.13*sin(PI*min(1,r/.22))
+  const fold=smooth(r,.045,.4),run=smooth(r,.3,.56),dash=max(0,r-.31)
+  const distance=5.65*(dash<.22?dash*dash/.44:dash-.11)
   const start=s.edge+.84-peek*(s.turn?1.04:1.23)
   const bend=s.turn?smooth(distance,.05,1.4):0
   let x=s.x+d*(start-(s.turn?min(distance,.95):distance)),z=s.z+max(0,distance-.75)*bend
@@ -130,11 +157,11 @@ export function sightings(scene,shade){
   if(hidden||near<-.5||abs(p.y-s.y)>1.2){
    active=null;cooldown=2.8;actor.visible=shadow.visible=false;return
   }
-  actor.position.set(x,s.y+.035,z);actor.rotation.y=facing
+  actor.position.set(x,s.y+(s.turn?.026:.002),z);actor.rotation.y=facing
   actor.visible=shadow.visible=true
   const fade=s.turn?1-smooth(distance,6,9):1-smooth(distance,s.edge+start+.82,s.edge+start+2.16)
   pose(fold,u,d*peek*(1-fold),run,distance*2.42,(1-fold)*T.MathUtils.clamp((x-p.x)/max(near,1),-.62,.62))
-  shadow.position.set(x,s.y+.042,z);shadow.rotation.z=facing
+  shadow.position.set(x,s.y+(s.turn?.033:.009),z);shadow.rotation.z=facing
   shadow.scale.set(1.7,.92+fold*2.33,1)
   shadow.material.opacity=.81*fade
   if(actor.userData.fade!==fade){

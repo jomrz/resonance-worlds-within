@@ -1,12 +1,13 @@
-import {sightings} from './messenger.js?v=50'
-import {reverie} from './reverie.js?v=49'
-import {mansion} from './mansion.js?v=49'
+import {joinery} from './joinery.js?v=51'
+import {sightings} from './messenger.js?v=51'
+import {reverie} from './reverie.js?v=51'
+import {mansion} from './mansion.js?v=51'
 import * as T from 'three'
 import {GLTFLoader} from './GLTFLoader.js'
 import {rig} from './poses.js?v=32'
 import {mergeGeometries} from './BufferGeometryUtils.js'
 const {PI,exp,sin,cos,abs,hypot,max,min}=Math,tau=PI*2,V=T.Vector3,$=id=>document.getElementById(id),clamp=T.MathUtils.clamp
-const scene=new T.Scene(),cam=new T.PerspectiveCamera(60,1,.04,55),renderer=new T.WebGLRenderer({antialias:true}),cv=renderer.domElement
+const scene=new T.Scene(),cam=new T.PerspectiveCamera(60,1,.08,55),renderer=new T.WebGLRenderer({antialias:true}),cv=renderer.domElement
 document.body.prepend(cv);scene.background=new T.Color(0x221d14);scene.fog=new T.FogExp2(0x52402c,.027)
 renderer.setPixelRatio(min(1.65,devicePixelRatio));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true
 function resize(){renderer.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.fov=cam.aspect<.85?74:60;cam.updateProjectionMatrix()}
@@ -15,7 +16,7 @@ let seed=199
 function rand(){return (seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296}
 function texture(w,h,paint,rx=1,ry=1){
  const a=document.createElement('canvas');a.width=w;a.height=h;let c=a.getContext('2d');paint(c,w,h)
- let m=new T.CanvasTexture(a);m.colorSpace=T.SRGBColorSpace;m.wrapS=m.wrapT=T.RepeatWrapping;m.repeat.set(rx,ry);m.anisotropy=4;return m
+ let m=new T.CanvasTexture(a);m.colorSpace=T.SRGBColorSpace;m.wrapS=m.wrapT=T.RepeatWrapping;m.repeat.set(rx,ry);m.anisotropy=min(8,renderer.capabilities.getMaxAnisotropy());return m
 }
 function grit(c,w,h,n=32000){for(let i=0;i<n;i++){c.fillStyle=rand()<.5?'#fff2b11a':'#120b0644';c.fillRect(rand()*w,rand()*h,1+rand()*2,1+rand())}}
 function wood(c,w,h){
@@ -52,7 +53,8 @@ function obj(g,m,x,y,z,rx=0,ry=0,rz=0){
  g.applyMatrix4(new T.Matrix4().makeRotationFromEuler(new T.Euler(rx,ry,rz)));g.translate(x,y,z)
  if(!batches.has(m))batches.set(m,[]);batches.get(m).push(g)
 }
-function box(x,y,z,w,h,d,m=walnut,ry=0){obj(new T.BoxGeometry(w,h,d),m,x,y,z,0,ry)}
+const panels=joinery(T,batches)
+function box(x,y,z,w,h,d,m=walnut,ry=0){if(!ry)return panels.add(x,y,z,w,h,d,m);obj(new T.BoxGeometry(w,h,d),m,x,y,z,0,ry)}
 function cyl(x,y,z,r,h,m,r2=r,N=16){obj(new T.CylinderGeometry(r,r2,h,N),m,x,y,z)}
 function ball(x,y,z,a,b,d,m){obj(new T.SphereGeometry(1,20,12).scale(a,b,d),m,x,y,z)}
 function rod(a,b,r,m,N=8){let v=new V(...a),u=new V(...b).sub(v),g=new T.CylinderGeometry(r,r,u.length(),N);v.addScaledVector(u,.5);g.applyQuaternion(new T.Quaternion().setFromUnitVectors(new V(0,1,0),u.normalize()));obj(g,m,v.x,v.y,v.z)}
@@ -317,10 +319,12 @@ for(let j=0;j<22;j++){
 }
 const house=mansion({T,box,ball,rod,cyl,obj,mat,texture,grit,block,shade,lamp,glow,aura,oak,walnut,dark,gold,metal,amber,linen,grain,floorTex,carpet,paper,soft,scene})
 const title=document.querySelector('h1')
+panels.flush()
 for(let [m,gs] of batches){let o=new T.Mesh(mergeGeometries(gs),m);o.receiveShadow=true;o.castShadow=!m.isMeshBasicMaterial;scene.add(o)}
 batches.clear()
 const wing=new T.Group();scene.add(wing)
 const dream=reverie({sun,T,box,ball,rod,cyl,obj,mat,texture,grit,block,shade,glow,aura,oak,walnut,dark,gold,metal,amber,linen,grain,floorTex,carpet,paper,soft,scene,renderer})
+panels.flush()
 for(let [m,gs] of batches)wing.add(new T.Mesh(mergeGeometries(gs),m))
 batches.clear()
 const dustG=new T.BufferGeometry(),arr=[]

@@ -70,7 +70,7 @@ export function mansion({T,box,ball,rod,cyl,obj,mat,texture,grit,block,shade,lam
   solid(8.83*s,6.25,44,.34,12.5,.2,silk)
   solid(7.32*s,2.05,44,2.68,4.1,.2,silk)
   solid(7.32*s,10,44,2.68,5,.2,silk)
-  arch(7.3*s,L,43.87,2.61,3.42)
+  box(7.3*s,L+.013,43.99,2.72,.026,.31,oak);arch(7.3*s,L,43.87,2.61,3.42)
  }
  for(let s of [-1,1]){
   solid(s*6.38,6.25,26,5.24,12.5,.2,plaster)
@@ -84,7 +84,7 @@ export function mansion({T,box,ball,rod,cyl,obj,mat,texture,grit,block,shade,lam
   }
   for(let y of [3.88,8.05,12.12]){
    box(s*6.26,y,35,.42,.39,18,walnut);box(s*6.26,y-.2,35,.5,.056,18,gold)
-   box(0,y,43.63,18,.36,.54,oak)
+   if(s===1)box(0,y,43.63,18,.36,.54,oak)
   }
  }
  solid(0,8.63,26,7.55,7.34,.21,plaster)
@@ -112,9 +112,9 @@ export function mansion({T,box,ball,rod,cyl,obj,mat,texture,grit,block,shade,lam
  }
  for(let j=0;j<27;j++){
   let z=30+(j+.5)/3,y=(j+1)*L/27
-  box(0,y/2,z,4.42,y,1/3,oak);box(0,y-.026,z,4.49,.052,.37,walnut)
-  box(0,y+.013,z,2.51,.026,.342,wine)
-  for(let s of [-1,1])box(1.14*s,y+.028,z,.036,.008,.34,gold)
+  box(0,(y-.052)/2,z,4.42,y-.052,1/3,oak);box(0,y-.026,z,4.49,.052,.37,walnut)
+  box(0,y+.013,z,2.51,.026,.342,wine);box(0,y-L/54,z-.17,2.51,L/27,.022,wine)
+  for(let s of [-1,1])box(1.14*s,y+.03,z,.036,.008,.34,gold)
   rod([-1.31,y+.031,z+.137],[1.31,y+.031,z+.137],.023,gold)
  }
 
@@ -266,7 +266,9 @@ export function mansion({T,box,ball,rod,cyl,obj,mat,texture,grit,block,shade,lam
  function zone(p){
   let {x,z,y}=p
   fill.position.set(x,Math.min(y+2.57,Math.max(2.6,z<26?6.7:9)),z+.6)
-  fill.intensity=z>56?15:z<7?0:x< -3&&z<27?5:z>=26?11:8
+  const rampLight=T.MathUtils.smoothstep
+  const hidden=rampLight(-x,2,4)*(1-rampLight(z,25,28))
+  fill.intensity=rampLight(z,6,9)*(8+3*rampLight(z,24,28)+4*rampLight(z,54,58)-3*hidden)
   if(z>44)return z<56?(x>0?'The Growing Hall':'The Diminishing Hall'):z<71?'The Drowned Library':'The Other Side of the Window'
   return z<8?'The Green Study':x< -9&&z>30?'The Round Window':x< -2.71&&z<26||x< -9?'Between the Walls':z<26?'The Long Hall':y>=4?'The Upper Landing':'The Grand Stair Hall'
  }
