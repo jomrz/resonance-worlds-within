@@ -1,7 +1,7 @@
 import {joinery} from './joinery.js?v=51'
 import {sightings} from './messenger.js?v=51'
 import {reverie} from './reverie.js?v=51'
-import {mansion} from './mansion.js?v=51'
+import {mansion} from './mansion.js?v=52'
 import * as T from 'three'
 import {GLTFLoader} from './GLTFLoader.js'
 import {rig} from './poses.js?v=32'
@@ -498,7 +498,7 @@ function camera(dt=.016){
   cam.position.set(-10.5,6.18,33.76);cam.lookAt(-10.5+sin(yaw)*cos(pitch),6.18-sin(pitch),33.76-cos(yaw)*cos(pitch))
   blue.visible=false;return
  }
- const targetFov=(cam.aspect<.85?74:60)+(climb?20:p.z>40?10:0)
+ const targetFov=(cam.aspect<.85?74:60)+(climb?20:p.x<-9&&p.z<30?13:p.z>40?10:0)
  if(abs(cam.fov-targetFov)>.01){cam.fov+=(targetFov-cam.fov)*.16;cam.updateProjectionMatrix()}
  let eye=p.clone();eye.y+=1.11+T.MathUtils.smoothstep(p.z,39,44)*(.24+max(0,-pitch)*1.4)
  let dir=new V(-sin(yaw)*cos(pitch),sin(pitch),cos(yaw)*cos(pitch))
@@ -529,7 +529,7 @@ let last=0
 function frame(now){
  let dt=min(.05,(now-last)*.001);last=now;t+=dt
  walk(dt);camera(dt)
- let room=house.zone(p)
+ let room=house.zone(p,t)
  if(title.textContent!==room)title.textContent=room
  let age=t-beat,k=exp(-age*1.7),a=nearby(),b=climb?'Turn back':a
  if($('action').textContent!==b)$('action').textContent=b
@@ -548,6 +548,7 @@ function frame(now){
 }
 reset()
 
+if(new URLSearchParams(location.search).has('walls')){p.set(-11.87,0,14);yaw=-PI/2;pitch=.08;blue.rotation.y=-PI/2}
 if(location.search.includes('dream')){p.set(7.3,level,42.56);yaw=PI;pitch=.04;blue.rotation.y=0}
 if(location.search.includes('hall')){p.set(0,0,11.75);yaw=PI;blue.rotation.y=0}
 if(location.search.includes('window')){p.set(-12,level,34);yaw=PI/2;blue.rotation.y=PI/2}

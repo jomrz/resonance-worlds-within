@@ -1,3 +1,4 @@
+import {wallspace} from './wallspace.js?v=52'
 // The west wall of the stair hall doubles as the inside of the mouse room.
 export function mansion({T,box,ball,rod,cyl,obj,mat,texture,grit,block,shade,lamp,glow,aura,oak,walnut,dark,gold,metal,amber,linen,grain,floorTex,carpet,paper,soft,scene}){
  const {PI,sin,cos,abs,min,max,floor}=Math,L=4.1,tau=2*PI,clamp=T.MathUtils.clamp
@@ -73,7 +74,14 @@ export function mansion({T,box,ball,rod,cyl,obj,mat,texture,grit,block,shade,lam
   box(7.3*s,L+.013,43.99,2.72,.026,.31,oak);arch(7.3*s,L,43.87,2.61,3.42)
  }
  for(let s of [-1,1]){
-  solid(s*6.38,6.25,26,5.24,12.5,.2,plaster)
+  if(s>0)solid(s*6.38,6.25,26,5.24,12.5,.2,plaster)
+  else{
+   solid(-5.12,6.25,26,2.72,12.5,.2,plaster)
+   solid(-7.74,7.45,26,2.52,10.1,.2,plaster)
+   box(-7.74,2.37,26,2.53,.16,.31,walnut)
+   for(let x of [-8.92,-6.56])box(x,1.15,26,.15,2.3,.3,dark)
+   box(-7.74,-.11,25.8,2.52,.22,.4,walnut)
+  }
   box(s*7.56,L-.16,32.5,2.88,.32,13,walnut)
   for(let z of [27,31,37,42.8]){
    let x=s*6.24
@@ -161,41 +169,11 @@ export function mansion({T,box,ball,rod,cyl,obj,mat,texture,grit,block,shade,lam
  }
  lamp(0,7.04,34,0xffcf82,51,14);lamp(0,8,42.7,0xffdda0,31,10)
  for(let z of [11,18,24])glowPool(0,.052,z,6,6,0xff9947,.29)
- // Through the joinery. A rising plank path connects the two floors.
- box(-8.34,-.11,14,11.33,.22,2.74,pine)
- solid(-8.31,1.75,12.55,11.42,3.5,.2,walnut)
- solid(-6.8,1.75,15.45,8,3.5,.2,walnut)
- box(-8.36,3.32,14,11.29,.23,3.02,dark)
- solid(-14.08,4,19.75,.2,8,14.5,walnut)
- solid(-10.78,4,21.22,.22,8,11.65,pine)
  const ramp=z=>L*clamp((z-15.35)/11.65,0,1)
- const angle=Math.atan2(L,11.65)
- for(let i=0;i<4;i++)obj(new T.BoxGeometry(.81,.17,Math.hypot(11.65,L)+.08),i%2?oak:pine,-13.6+.81*i,L/2-.087,21.175,-angle)
- obj(new T.BoxGeometry(3.5,.23,12.7),dark,-12.4,L/2+3.24,21.175,-angle)
- function screw(x,y,z){
-  obj(new T.CylinderGeometry(.19,.19,.067,16),gold,x,y,z,0,0,PI/2)
-  rod([x+.04,y-.1,z-.11],[x+.04,y+.1,z+.11],.023,dark)
- }
- for(let i=0;i<6;i++){
-  let z=16+i*1.95,y=ramp(z)
-  for(let s of [-1,1])box(-12.39+s*1.49,y+1.52,z,.22,3.38,.32,oak)
-  box(-12.39,y+2.96,z,3.24,.33,.35,oak)
-  screw(-13.74,y+1.54,z)
-  if(i%2===0){box(-10.89,y+1.75,z+.5,.04,2.28,.085,amber);aura(-11,y+1.75,z+.5,2,0xffae47,.47)}
-  for(let j=0;j<2;j++){
-   let a=t=>[-13.39+j*.23,ramp(16+(i+t)*1.95)+2.69-.35*sin(PI*t),16+(i+t)*1.95]
-   for(let k=0;k<8;k++)rod(a(k/8),a((k+1)/8),.044,j?metal:wine)
-  }
- }
- for(let i=0;i<4;i++){
-  let x=-4.1-i*2.45
-  box(x,1.5,12.76,.23,3.2,.23,oak);box(x,3,14,.24,.27,2.9,oak)
-  box(x+.68,1.73,12.68,.092,2.31,.03,amber);aura(x+.68,1.73,12.78,1.7,0xffbd61,.38)
- }
- lantern(-12.38,2.22,12.92);lamp(-12.32,2.28,13.37,0xffb451,7,6)
+ const voids=wallspace({T,scene,box,obj,rod,mat,texture,glow,soft,block,grit,L})
  // A real circular aperture, lined with oak and brass.
  box(-11.53,L-.12,32,5.06,.24,10,floorMat)
- solid(-14.07,6.22,32,.2,4.38,10.2,walnut)
+ solid(-14.07,6.22,33.75,.2,4.38,6.7,walnut)
  solid(-11.51,6.22,37.1,5.12,4.38,.2,silk)
  solid(-9.93,6.22,26.94,1.9,4.38,.18,oak)
  box(-11.53,8.31,32,5.06,.22,10,dark)
@@ -231,6 +209,7 @@ export function mansion({T,box,ball,rod,cyl,obj,mat,texture,grit,block,shade,lam
 
  const fill=lamp(0,3,12,0xffc080,12,8)
  function height(x,z,y){
+  const f=voids.floor(x,z,y);if(f!==null)return f
   if(z>43.42)return L
   if(x< -9)return ramp(z)
   if(z<26)return 0
@@ -238,6 +217,7 @@ export function mansion({T,box,ball,rod,cyl,obj,mat,texture,grit,block,shade,lam
   return y>3.98?L:0
  }
  function can(x,z,y){
+  const allowed=voids.contains(x,z,y,.34);if(allowed!==null)return allowed
   if(z>43.44||x>8.48||x< -13.58||z<7.5)return false
   if(z<8.64)return abs(x)<.96
   if(x< -9){
@@ -257,24 +237,31 @@ export function mansion({T,box,ball,rod,cyl,obj,mat,texture,grit,block,shade,lam
   return true
  }
  function clips(x,y,z){
+  const stop=voids.clips(x,y,z);if(stop!==null)return stop
   if(y<.16||z>43.59||x< -13.7||x>8.55)return true
   if(z<8.42)return abs(x)>1.16||y>3.34
   if(x< -9)return y<ramp(z)+.15||y>ramp(z)+(z<27?2.96:4)||z>36.77
   if(z<26)return y>(x< -2.78?3:4.7)
   return y>12.15||((abs(x)>6||z>38.9)&&y>3.54&&y<4.3)||abs(x)<2.35&&z>30&&z<39&&y<height(x,z,y)+.17
  }
- function zone(p){
+ function zone(p,t){
+  voids.tick(t,p)
   let {x,z,y}=p
   fill.position.set(x,Math.min(y+2.57,Math.max(2.6,z<26?6.7:9)),z+.6)
   const rampLight=T.MathUtils.smoothstep
   const hidden=rampLight(-x,2,4)*(1-rampLight(z,25,28))
   fill.intensity=rampLight(z,6,9)*(8+3*rampLight(z,24,28)+4*rampLight(z,54,58)-3*hidden)
+  const cavity=rampLight(-x,4,12)*(1-rampLight(z,27,31)*rampLight(x,-17,-13))
+  fill.color.setRGB(1-.32*cavity,.53+.12*cavity,.22+.34*cavity)
+  fill.intensity*=1-.43*cavity
+  if(voids.below(x,z,y))return 'Under the Floorboards'
+  if(x< -14)return x< -19?'The Sloping Beam':'The Wall Cavity'
   if(z>44)return z<56?(x>0?'The Growing Hall':'The Diminishing Hall'):z<71?'The Drowned Library':'The Other Side of the Window'
   return z<8?'The Green Study':x< -9&&z>30?'The Round Window':x< -2.71&&z<26||x< -9?'Between the Walls':z<26?'The Long Hall':y>=4?'The Upper Landing':'The Grand Stair Hall'
  }
  function jamb(p,axis,amount){
   // Door plane, opening centre, approach depth and lateral reach.
-  const doors=axis==='z'?[[8,0,.84,1.37],[26,0,.68,1.82],[30,0,.63,2.12]]:
+  const doors=axis==='z'?[[26,-7.73,.86,1.33],[8,0,.84,1.37],[26,0,.68,1.82],[30,0,.63,2.12]]:
    [[-2.8,14,.7,1.38],[-9,28.8,.65,1.3]]
   if(p.y>3.5&&axis==='z'&&abs(p.z-44)<.85&&abs(abs(p.x)-7.3)<1.36&&(44-p.z)*amount>0)return Math.sign(p.x)*7.3
   if(p.y>3.5&&axis==='z'||p.y<3.5&&axis==='x'&&p.z>26)return null
