@@ -1,4 +1,4 @@
-import {wallspace} from './wallspace.js?v=53'
+import {wallspace} from './wallspace.js?v=54'
 // The west wall of the stair hall doubles as the inside of the mouse room.
 export function mansion({T,box,ball,rod,cyl,obj,mat,texture,grit,block,shade,lamp,glow,aura,oak,walnut,dark,gold,metal,amber,linen,grain,floorTex,carpet,paper,soft,scene}){
  const {PI,sin,cos,abs,min,max,floor}=Math,L=4.1,tau=2*PI,clamp=T.MathUtils.clamp
@@ -260,6 +260,17 @@ export function mansion({T,box,ball,rod,cyl,obj,mat,texture,grit,block,shade,lam
   return z<8?'The Green Study':x< -9&&z>30?'The Round Window':x< -2.71&&z<26||x< -9?'Between the Walls':z<26?'The Long Hall':y>=4?'The Upper Landing':'The Grand Stair Hall'
  }
  function jamb(p,axis,amount){
+  // Catch the lip of a beam even when the player aims just outside it.
+  if(p.x< -9.25&&p.z<31.6){
+   if(axis==='z'&&amount>0&&abs(p.z-15.35)<.69){
+    for(const x of [-15.74,-21.39,-12.42])if(abs(p.x-x)<2.25)return x
+   }
+   if(axis==='x'){
+    if(abs(p.z-14)<2.21&&p.y<.49)return 14
+    if(abs(p.z-24.3)<2.06&&p.y<1)return 24.3
+    if(abs(p.z-28.8)<2.35&&p.y>3.4)return 28.8
+   }
+  }
   // Door plane, opening centre, approach depth and lateral reach.
   const doors=axis==='z'?[[26,-7.73,.86,1.33],[8,0,.84,1.37],[26,0,.68,1.82],[30,0,.63,2.12]]:
    [[-2.8,14,.7,1.38],[-9,28.8,.65,1.3]]

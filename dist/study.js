@@ -1,7 +1,7 @@
 import {joinery} from './joinery.js?v=51'
 import {sightings} from './messenger.js?v=51'
 import {reverie} from './reverie.js?v=51'
-import {mansion} from './mansion.js?v=53'
+import {mansion} from './mansion.js?v=54'
 import * as T from 'three'
 import {GLTFLoader} from './GLTFLoader.js'
 import {rig} from './poses.js?v=32'
@@ -479,7 +479,7 @@ function walk(dt){
   const pass=(a,b)=>axis==='x'?can(a,b):can(b,a)
   const next=p[axis]+amount
   if(pass(next,p[other])){p[axis]=next;return}
-  if(up||abs(v[other])>abs(v[axis])*.52)return
+  if(up||abs(axis==="x"?v.y:v.x)>abs(amount)*.52)return
   const opening=house.jamb(p,axis,amount)
   if(opening===null)return
   const nudge=clamp(opening-p[other],-abs(amount)*.9,abs(amount)*.9)
