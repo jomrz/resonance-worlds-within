@@ -1,3 +1,4 @@
+import {atelier,characterDetail} from './atelier.js?v=59'
 import {wandering} from './wandering.js?v=57'
 import {joinery} from './joinery.js?v=51'
 import {sightings} from './messenger.js?v=51'
@@ -8,9 +9,48 @@ import {GLTFLoader} from './GLTFLoader.js'
 import {rig} from './poses.js?v=32'
 import {mergeGeometries} from './BufferGeometryUtils.js'
 const {PI,exp,sin,cos,abs,hypot,max,min}=Math,tau=PI*2,V=T.Vector3,$=id=>document.getElementById(id),clamp=T.MathUtils.clamp
-const scene=new T.Scene(),cam=new T.PerspectiveCamera(60,1,.08,55),renderer=new T.WebGLRenderer({antialias:true}),cv=renderer.domElement
+const modes=['light','balanced','fine']
+const portable=matchMedia('(pointer:coarse)').matches
+const requested=new URLSearchParams(location.search).get('quality')
+let tier=modes.includes(requested)?modes.indexOf(requested):portable?1:2
+$('quality').textContent=['Light','Balanced','Fine'][tier]
+$('quality').onclick=()=>{
+ setQuality((tier+1)%3)
+}
+const finishes=new Map(),polished=[]
+function physicalFinish(o){
+ const m=o.material
+ if(![gold,metal,unit,finish.Brass,finish.Jade].includes(m))return
+ const brass=m===gold||m===finish.Brass
+ const polishedMetal=new T.MeshStandardMaterial({
+  color:brass?0xefbb68:m===metal?0x534439:m.color,metalness:brass?.78:m===finish.Jade?.08:.42,
+  roughness:brass?.41:m===finish.Jade?.23:.58,roughnessMap:m.specularMap||null,
+  envMap:env,envMapIntensity:brass?1.55:.82
+ })
+ polished.push([o,m,polishedMetal])
+}
+function setQuality(q){
+ for(const [o,original,pbr] of polished)o.material=q===2?pbr:original
+ tier=q
+ $('quality').textContent=['Light','Balanced','Fine'][tier]
+ renderer.setPixelRatio(min([1,1.35,1.9][tier],devicePixelRatio))
+ const size=[1024,1536,2048][tier]
+ if(size!==sun.shadow.mapSize.x){
+  sun.shadow.mapSize.setScalar(size)
+  sun.shadow.map?.dispose();sun.shadow.map=null;renderer.shadowMap.needsUpdate=true
+ }
+ scene.traverse(o=>{
+  const m=o.material
+  if(!m?.isMeshPhongMaterial||m.transparent)return
+  if(!finishes.has(m)&&(m.bumpMap||m.specularMap))finishes.set(m,[m.bumpMap,m.specularMap,m.envMap])
+ })
+ for(const [m,[b,s,e]] of finishes){
+  m.bumpMap=q?b:null;m.specularMap=q?s:null;m.envMap=q?e:null;m.needsUpdate=true
+ }
+}
+const scene=new T.Scene(),cam=new T.PerspectiveCamera(60,1,.08,55),renderer=new T.WebGLRenderer({antialias:tier!==0}),cv=renderer.domElement
 document.body.prepend(cv);scene.background=new T.Color(0x221d14);scene.fog=new T.FogExp2(0x52402c,.027)
-renderer.setPixelRatio(min(1.65,devicePixelRatio));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true
+renderer.setPixelRatio(min([1,1.35,1.9][tier],devicePixelRatio));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true
 function resize(){renderer.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.fov=cam.aspect<.85?74:60;cam.updateProjectionMatrix()}
 window.onresize=resize;resize()
 let seed=199
@@ -67,9 +107,9 @@ function shade(x,y,z,w,d){let o=new T.Mesh(new T.PlaneGeometry(w,d),new T.MeshBa
 function lamp(x,y,z,col,strength,range){let o=new T.PointLight(col,strength,range,1.7);o.position.set(x,y,z);scene.add(o);return o}
 scene.add(new T.HemisphereLight(0xb6cfe3,0x806758,.78))
 const sun=new T.DirectionalLight(0xffe2ac,3.6);sun.position.set(-12,10,-5);sun.target.position.set(0,0,1);scene.add(sun,sun.target);sun.castShadow=true
-Object.assign(sun.shadow.camera,{left:-11,right:11,top:10,bottom:-10,near:.1,far:36});sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.018;sun.shadow.bias=-.00016
-box(0,-.09,0,14,.18,16,mat(0xe2cbad,floorTex,18));box(0,8.3,0,14,.2,16,dark)
-box(-.5,.012,1,6.6,.022,8.8,mat(0xffffff,carpet))
+Object.assign(sun.shadow.camera,{left:-11,right:11,top:10,bottom:-10,near:.1,far:36});sun.shadow.mapSize.setScalar([1024,1536,2048][tier]);sun.shadow.normalBias=.018;sun.shadow.bias=-.00016
+box(0,8.3,0,14,.2,16,dark)
+
 for(let side of [-1,1]){
  if(side<0)box(0,4.1,-8.1,14,8.2,.2,wall)
  else {for(let s of [-1,1])box(s*4.18,4.1,8.1,5.64,8.2,.2,wall);box(0,5.88,8.1,2.72,4.64,.2,wall)}
@@ -87,10 +127,11 @@ for(let i=0;i<=12;i++)box(-6.99,4.4,-2.8+i*.5,.16,5.9,i%4?.038:.15,walnut)
 for(let j=0;j<=8;j++)box(-6.97,1.52+j*.72,.2,.18,j%4?.045:.14,6.1,oak)
 box(-6.82,1.52,.2,.55,.14,6.4,oak)
 lamp(-5.8,3,.1,0xa4d5ff,25,10);aura(-6.75,4,0,10,0xa6d3ff,.27)
+const drapes=[]
 for(let side of [-1,1]){
  let curtain=new T.PlaneGeometry(1,1,64,40),p=curtain.attributes.position
  for(let i=0;i<p.count;i++){let a=p.getX(i),b=p.getY(i),u=abs(b+.17),w=.37+1.92*u;p.setXYZ(i,-6.45+.15*cos(a*40)*w,b*7.63+3.94,.2+side*(2.83-.59*u)+a*w)}
- curtain.computeVertexNormals();let velvet=mat(0x465023);velvet.side=T.DoubleSide;obj(curtain,velvet,0,0,0)
+ curtain.computeVertexNormals();let velvet=mat(0x465023);velvet.side=T.DoubleSide;const cloth=new T.Mesh(curtain,velvet);cloth.receiveShadow=true;scene.add(cloth);drapes.push([cloth,side])
  ball(-6.44,2.63,.2+side*2.83,.16,.07,.29,gold)
 }
 
@@ -225,10 +266,17 @@ function desk(){
  })
  box(2.7,1.285,1.22,1.02,.045,.72,dark)
  box(2.7,1.331,1.22,.98,.054,.68,linen)
- obj(new T.PlaneGeometry(.98,.68),mat(0xffffff,page),2.7,1.36,1.22,-PI/2)
- rod([2.24,1.384,1.44],[2.65,1.384,1.28],.019,ink)
- rod([2.63,1.384,1.29],[2.72,1.384,1.25],.014,gold)
- for(let [a,b,w,h] of [[1.7,.87,.9,.74],[2.43,.42,1.26,1.15],[4,.62,2.65,1.62],[2.68,1.22,1.72,1.13]])shade(a,1.264,b,w,h)
+ const sheets=new T.PlaneGeometry(.99,.684,44,10),pv=sheets.attributes.position
+ for(let i=0;i<pv.count;i++){
+  const x=pv.getX(i),v=pv.getY(i),u=abs(x)*2
+  pv.setZ(i,.052*sin(PI*u)**.63+.011*u+.01*v*sin(11*x))
+ }
+ sheets.computeVertexNormals()
+ obj(sheets,mat(0xffedcf,page),2.7,1.361,1.22,-PI/2)
+ for(let i=0;i<6;i++)box(2.7,1.309+i*.009,1.56,.975,.002,.003,oak)
+ rod([2.24,1.434,1.44],[2.65,1.434,1.28],.019,ink)
+ rod([2.63,1.434,1.29],[2.72,1.434,1.25],.014,gold)
+ for(let [a,b,w,h] of [[1.7,.87,.9,.74],[2.43,.42,1.26,1.15],[4,.62,2.65,1.62],[2.68,1.22,1.72,1.13]])shade(a,1.269,b,w,h)
 
 }
 desk()
@@ -289,7 +337,7 @@ const fittings=new GLTFLoader().loadAsync('./fittings.glb').then(({scene:pieces}
  for(let i=0;i<v.count;i++)uv.push(v.getX(i)*.74+v.getZ(i),v.getY(i)+.51*v.getX(i))
  g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
  }
- o.receiveShadow=true;o.castShadow=o.name!=='Opal'
+ physicalFinish(o);o.receiveShadow=true;o.castShadow=o.name!=='Opal'
  })
  scene.add(pieces);renderer.shadowMap.needsUpdate=true
 })
@@ -318,10 +366,11 @@ for(let j=0;j<22;j++){
  let m=leaf[(j+k)%3];m.side=T.DoubleSide;obj(g,m,0,0,0)
  }
 }
+const studyLight=atelier({T,scene,renderer,texture,grain,paper,carpet,floorTex,env,mat,box,rod,obj,cyl,ball,shade,walnut,oak,dark,gold,metal,green,wall,ink,linen,finish,unit,glass,soft,tier})
 const house=mansion({T,box,ball,rod,cyl,obj,mat,texture,grit,block,shade,lamp,glow,aura,oak,walnut,dark,gold,metal,amber,linen,grain,floorTex,carpet,paper,soft,scene})
 const title=document.querySelector('h1')
 panels.flush()
-for(let [m,gs] of batches){let o=new T.Mesh(mergeGeometries(gs),m);o.receiveShadow=true;o.castShadow=!m.isMeshBasicMaterial;scene.add(o)}
+for(let [m,gs] of batches){let o=new T.Mesh(mergeGeometries(gs),m);physicalFinish(o);o.receiveShadow=true;o.castShadow=!m.isMeshBasicMaterial;scene.add(o)}
 batches.clear()
 const wing=new T.Group();scene.add(wing)
 const dream=reverie({sun,T,box,ball,rod,cyl,obj,mat,texture,grit,block,shade,glow,aura,oak,walnut,dark,gold,metal,amber,linen,grain,floorTex,carpet,paper,soft,scene,renderer})
@@ -332,9 +381,23 @@ const dustG=new T.BufferGeometry(),arr=[]
 for(let i=0;i<1350;i++)arr.push(rand()*13-6.5,rand()*7.1,rand()*14-7)
 dustG.setAttribute('position',new T.Float32BufferAttribute(arr,3))
 const dust=new T.Points(dustG,new T.PointsMaterial({size:.033,color:0xffeac3,map:soft,transparent:true,opacity:.63,depthWrite:false}));scene.add(dust)
+const stir=new Float32Array(arr.length),dustPositions=dustG.attributes.position
+function stirDust(dt){
+ if(still||!tier||p.z>10||p.x< -9)return
+ for(let j=0;j<arr.length;j+=3){
+  const dx=arr[j]-p.x,dz=arr[j+2]-p.z,dy=arr[j+1]-p.y-1
+  const strength=max(0,1-(dx*dx+dz*dz+dy*dy)*.47)*gait
+  const decay=exp(-1.32*dt)
+  stir[j]=(stir[j]+dt*dx*strength)*decay
+  stir[j+1]=(stir[j+1]+dt*strength*.52)*decay
+  stir[j+2]=(stir[j+2]+dt*dz*strength)*decay
+  dustPositions.setXYZ(j/3,arr[j]+stir[j],arr[j+1]+stir[j+1],arr[j+2]+stir[j+2])
+ }
+ dustPositions.needsUpdate=true
+}
 const blue=new T.Group(),p=blue.position,shadow=shade(0,.036,0,1.42,.86)
 scene.add(blue)
-const poolLight=shade(-3.6,.037,1,9,10);poolLight.material.color.setHex(0xffcc71);poolLight.material.blending=T.AdditiveBlending;poolLight.material.opacity=.27
+const poolLight=shade(-3.6,.037,1,9,10);poolLight.material.color.setHex(0xa7d9ff);poolLight.material.blending=T.AdditiveBlending;poolLight.material.opacity=.14
 const ring=new T.Mesh(new T.RingGeometry(.97,1,96),new T.MeshBasicMaterial({transparent:true,color:0xffec98,side:T.DoubleSide,depthWrite:false}));ring.rotation.x=-PI/2;scene.add(ring)
 // Rain runs on the far side of the mullions, never in front of Blue.
 const rainMap=texture(512,512,(c,w,h)=>{
@@ -372,7 +435,8 @@ function weather(){
  stranger.visible=!maze.active&&p.z>7&&p.z<26&&f<1
  stranger.position.set(2.415,2.04,10.5+f*13.1)
  stranger.material.opacity=.54*sin(PI*f)**2
- maze.tick(t,p,flash)
+ for(const [cloth,s] of drapes)if(!still)cloth.rotation.z=.005*sin(t*.79+s)*(.5+.5*cos(t*.39))
+ studyLight(p,t,tier);maze.tick(t,p,flash)
 }
 function threshold(){
  if(!maze.active)return
@@ -608,6 +672,7 @@ function walk(dt){
 let boom=3.55,passage=0
 let stairView=0,transition=null,nearFade=1
 const blueMaterials=new Set()
+let details
 function camera(dt=.016){
  const follow=climb?(!drag&&manual<=t?1:2):0
  if(follow!==stairView){
@@ -680,8 +745,20 @@ perfHUD.style.cssText='position:fixed;left:4%;top:17%;z-index:4;padding:6px;back
 perfHUD.hidden=!new URLSearchParams(location.search).has('fps')
 document.body.append(perfHUD)
 window.addEventListener('keydown',e=>{if(e.code==='KeyP'&&!e.repeat)perfHUD.hidden=!perfHUD.hidden})
+let resolutionWindow=0,renderFrames=0,qualityHold=3
+function adaptResolution(ms){
+ if(!portable||!tier||ms>220||ms<=0||t<qualityHold)return
+ resolutionWindow+=ms;renderFrames++
+ if(resolutionWindow<2200)return
+ const fps=renderFrames*1000/resolutionWindow,ratio=renderer.getPixelRatio()
+ const cap=min(tier===2?1.9:1.35,devicePixelRatio)
+ const next=clamp(ratio+(fps<29?-.16:fps>52?.08:0),min(.85,cap),cap)
+ if(abs(next-ratio)>.01){renderer.setPixelRatio(next);qualityHold=t+2}
+ resolutionWindow=renderFrames=0
+}
 let last=0,sample=0,frameCount=0,slow=0
 function frame(now){
+ if(last)adaptResolution(now-last)
  if(!perfHUD.hidden&&last){
   const ms=now-last
   sample+=ms;frameCount++;slow=max(slow,ms)
@@ -710,7 +787,10 @@ function frame(now){
  ring.visible=age<1.7;ring.scale.setScalar(.2+age*4);ring.material.opacity=max(0,1-age/1.7)
  dust.position.y=sin(t*.36)*.16;dust.position.x=sin(t*.17)*.37
  gait+=(speed-gait)*(1-exp(-20*dt))
+ stirDust(dt)
+ details.undo()
  anim(dt,t,gait,0,false,max(0,1-age*2),max(0,1-age*3),0,false,0,0,turnLean,0,0,0)
+ details.pose(dt,t,blue,gait,climb,turnLean,still)
  shadow.rotation.x=-PI/2-(p.z>15.35&&p.z<27&&(p.x< -20||p.x< -10.7&&p.x> -14&&p.y>.01)?Math.atan2(4.1,11.65):0);shadow.visible=!climb&&blue.visible;shadow.material.opacity=.88*nearFade;shadow.position.set(p.x,p.y+(p.z>71?.055:.035),p.z)
  renderer.render(scene,cam);requestAnimationFrame(frame)
 }
@@ -727,5 +807,5 @@ Promise.all([new GLTFLoader().loadAsync('./blue.glb'),fittings]).then(([model])=
  model.scene.traverse(o=>{
   if(o.isMesh)for(const m of [].concat(o.material)){m.transparent=true;blueMaterials.add(m)}
  })
- model.scene.scale.setScalar(.49);blue.add(model.scene);anim=rig(model);$('load').remove();requestAnimationFrame(frame)
+ model.scene.scale.setScalar(.49);blue.add(model.scene);anim=rig(model);details=characterDetail(T,model,shade);setQuality(tier);$('load').remove();requestAnimationFrame(frame)
 }).catch(e=>{console.error(e);$('load').textContent='Could not load the study. Refresh to try again.'})
