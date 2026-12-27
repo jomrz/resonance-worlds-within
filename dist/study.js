@@ -1,7 +1,7 @@
 import {joinery} from './joinery.js?v=51'
 import {sightings} from './messenger.js?v=51'
-import {reverie} from './reverie.js?v=51'
-import {mansion} from './mansion.js?v=55'
+import {reverie} from './reverie.js?v=56'
+import {mansion} from './mansion.js?v=56'
 import * as T from 'three'
 import {GLTFLoader} from './GLTFLoader.js'
 import {rig} from './poses.js?v=32'
@@ -64,7 +64,7 @@ const soft=texture(128,128,c=>{let g=c.createRadialGradient(64,64,0,64,64,64);g.
 function aura(x,y,z,r,color,intensity){let o=new T.Sprite(new T.SpriteMaterial({map:soft,color,transparent:true,blending:T.AdditiveBlending,opacity:intensity,depthWrite:false}));o.scale.setScalar(r);o.position.set(x,y,z);scene.add(o);return o}
 function shade(x,y,z,w,d){let o=new T.Mesh(new T.PlaneGeometry(w,d),new T.MeshBasicMaterial({map:soft,color:0x170b05,transparent:true,opacity:.88,depthWrite:false}));o.rotation.x=-PI/2;o.position.set(x,y,z);scene.add(o);return o}
 function lamp(x,y,z,col,strength,range){let o=new T.PointLight(col,strength,range,1.7);o.position.set(x,y,z);scene.add(o);return o}
-scene.add(new T.HemisphereLight(0xfff4dc,0xd2a382,1.21))
+scene.add(new T.HemisphereLight(0xb6cfe3,0x806758,.78))
 const sun=new T.DirectionalLight(0xffe2ac,3.6);sun.position.set(-12,10,-5);sun.target.position.set(0,0,1);scene.add(sun,sun.target);sun.castShadow=true
 Object.assign(sun.shadow.camera,{left:-11,right:11,top:10,bottom:-10,near:.1,far:36});sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.018;sun.shadow.bias=-.00016
 box(0,-.09,0,14,.18,16,mat(0xe2cbad,floorTex,18));box(0,8.3,0,14,.2,16,dark)
@@ -79,13 +79,13 @@ for(let side of [-1,1]){
 }
 box(-7.1,4.1,-5.4,.2,8.2,5.2,wall);box(-7.1,4.1,5.6,.2,8.2,4.8,wall)
 box(-7.1,7.75,.2,.2,.9,6,wall);box(-7.1,.75,.2,.2,1.5,6,wall)
-const sky=texture(512,512,(c,w,h)=>{c.fillStyle='#fff9e4';c.fillRect(0,0,w,h);for(let j=0;j<750;j++){c.fillStyle='#9d9b6633';c.beginPath();c.arc(rand()*w,rand()**.4*h+90,rand()*27,0,tau);c.fill()}})
+const sky=texture(512,512,(c,w,h)=>{c.fillStyle='#96bcd5';c.fillRect(0,0,w,h);for(let j=0;j<750;j++){c.fillStyle='#253a4338';c.beginPath();c.arc(rand()*w,rand()**.4*h+90,rand()*27,0,tau);c.fill()}})
 const glass=glow(0xffffff);glass.map=sky
 box(-7.23,4.4,.2,.06,6,6.2,glass)
 for(let i=0;i<=12;i++)box(-6.99,4.4,-2.8+i*.5,.16,5.9,i%4?.038:.15,walnut)
 for(let j=0;j<=8;j++)box(-6.97,1.52+j*.72,.2,.18,j%4?.045:.14,6.1,oak)
 box(-6.82,1.52,.2,.55,.14,6.4,oak)
-lamp(-5.8,3,.1,0xffebb7,22,11);aura(-6.75,4,0,10,0xffe3a4,.47)
+lamp(-5.8,3,.1,0xa4d5ff,25,10);aura(-6.75,4,0,10,0xa6d3ff,.27)
 for(let side of [-1,1]){
  let curtain=new T.PlaneGeometry(1,1,64,40),p=curtain.attributes.position
  for(let i=0;i<p.count;i++){let a=p.getX(i),b=p.getY(i),u=abs(b+.17),w=.37+1.92*u;p.setXYZ(i,-6.45+.15*cos(a*40)*w,b*7.63+3.94,.2+side*(2.83-.59*u)+a*w)}
@@ -211,7 +211,7 @@ function desk(){
  block(3.16,2.38,1,.9,1.34)
  let x=2.43,z=.42
 
- lamp(x,2.01,z,0xffb950,3.6,4.9);aura(x,2.17,z+.2,1.5,0xffb53c,.26)
+ lamp(x,2.01,z,0xffad56,5.2,4.6);aura(x,2.17,z+.2,1.5,0xffb53c,.26)
  const page=texture(512,320,(c,w,h)=>{
  c.fillStyle='#D3B880';c.fillRect(0,0,w,h);grit(c,w,h,9000)
  for(let x of [30,284])for(let j=0;j<14;j++){
@@ -425,13 +425,36 @@ window.addEventListener('pointerout',e=>{
  if(!e.relatedTarget&&e.pointerType==='mouse'&&!(e.buttons&1))release(e.pointerId)
 })
 function hits(x,y,z,a){return colliders.some(([l,r,b,f,top,lo])=>x>l-a&&x<r+a&&z>b-a&&z<f+a&&y<top&&y>=lo)}
+// Static solids are registered during construction. Include the player radius at cell edges.
+const cells=new Map()
+for(const solid of colliders){
+ const [l,r,b,f]=solid
+ for(let i=Math.floor((l-.34)/3);i<=Math.floor((r+.34)/3);i++)
+ for(let j=Math.floor((b-.34)/3);j<=Math.floor((f+.34)/3);j++){
+  const key=i*1024+j
+  if(!cells.has(key))cells.set(key,[])
+  cells.get(key).push(solid)
+ }
+}
+function bodyHits(x,y,z){
+ const local=cells.get(Math.floor(x/3)*1024+Math.floor(z/3))
+ if(!local)return false
+ // Circle against the closest point on each solid. Keep the camera's wider box test.
+ const r=.32
+ for(const [l,right,b,f,top,lo] of local){
+  if(y<lo||y>=top||x<=l-r||x>=right+r||z<=b-r||z>=f+r)continue
+  const dx=x-clamp(x,l,right),dz=z-clamp(z,b,f)
+  if(dx*dx+dz*dz<r*r)return true
+ }
+ return false
+}
 function can(x,z){
  if(!up&&z>7.4){
-  if(z>43.42)return p.y>4&&dream.can(x,z)&&!hits(x,p.y+.15,z,.34)
+  if(z>43.42)return p.y>4&&dream.can(x,z)&&!bodyHits(x,p.y+.15,z)
   if(z<7.5)return abs(x)<.96
-  return house.can(x,z,p.y)&&!hits(x,p.y+.15,z,.34)
+  return house.can(x,z,p.y)&&!bodyHits(x,p.y+.15,z)
  }
- if(x>5.59&&abs(z)<7.3||z< -6.62&&x> -3.4||abs(x)>6.46||abs(z)>7.44||hits(x,p.y+.1,z,.34))return false
+ if(x>5.59&&abs(z)<7.3||z< -6.62&&x> -3.4||abs(x)>6.46||abs(z)>7.44||bodyHits(x,p.y+.1,z))return false
  if(!up&&hypot(x-sx,z-sz)<radius+.27&&!(abs(x-entryX)<.66&&z>=sz+.49))return false
  if(up)return (z< -5.91&&x> -5.46)||x>4.89
  return true
@@ -476,26 +499,38 @@ function walk(dt){
 
  v.rotateAround(new T.Vector2(),yaw);let start=p.clone()
  v.multiplyScalar(dt*(key('ShiftLeft')||stick!==null&&move.length()>.93?4.4:2.52))
- // Slide along walls, and guide near misses around the lip of an open door.
- // Only help when pressing into a jamb, never through a closed wall.
- let assisted=false
- function advance(axis,other,amount){
-  if(assisted)return
-  if(!amount)return
-  const pass=(a,b)=>axis==='x'?can(a,b):can(b,a)
-  const next=p[axis]+amount
-  if(pass(next,p[other])){p[axis]=next;return}
-  if(up||((axis==="x"||!inNook())&&abs(axis==="x"?v.y:v.x)>abs(amount)*.52))return
-  const opening=house.jamb(p,axis,amount)
-  if(opening===null)return
-  const nudge=clamp(opening-p[other],-abs(amount)*.9,abs(amount)*.9)
-  if(pass(p[axis],p[other]+nudge)){p[other]+=nudge;assisted=inNook()&&abs(nudge)>.001}
+ // Sample the full input vector first. Limit travel between height checks on slopes.
+ const steps=Math.ceil(v.length()/.072)
+ for(let i=0;i<steps;i++){
+  const dx=v.x/steps,dz=v.y/steps
+  if(can(p.x+dx,p.z+dz)){p.x+=dx;p.z+=dz}
+  else slide(dx,dz)
+  if(!up&&p.z>=7.4)p.y=house.height(p.x,p.z,p.y)
  }
- advance('x','z',v.x)
- advance('z','x',v.y)
- if(!up&&p.z>=7.4)p.y=house.height(p.x,p.z,p.y)
+ function slide(dx,dz){
+  const alongX=abs(dx)>abs(dz)
+  const axis=alongX?'x':'z',side=alongX?'z':'x'
+  const a=alongX?dx:dz,b=alongX?dz:dx
+  const open=(u,w)=>alongX?can(p.x+u,p.z+w):can(p.x+w,p.z+u)
+  if(open(a,0)){p[axis]+=a;return}
+  // Honour deliberate sideways input, including at diagonal wall contacts.
+  if(abs(b)>.38*abs(a)&&open(0,b)){p[side]+=b;return}
+  let guide=up?null:house.jamb(p,axis,a)
+  let offset=guide===null?0:guide-p[side]
+  // Find the nearest clear edge, but never skip past the collider.
+  if(abs(offset)<.001){
+   for(let r=.09;r<.55;r+=.09){
+    const sign=b<0?-1:1
+    if(open(a,r*sign)&&open(0,r*sign)){offset=r*sign;break}
+    if(open(a,-r*sign)&&open(0,-r*sign)){offset=-r*sign;break}
+   }
+  }
+  const step=clamp(offset,-abs(a)*.92,abs(a)*.92)
+  if(step&&open(0,step))p[side]+=step
+  else if(b&&open(0,b))p[side]+=b
+ }
  speed=p.distanceTo(start)/max(.0001,dt)
- if(speed>.05)blue.rotation.y+=delta(Math.atan2(v.x,v.y)-blue.rotation.y)*min(1,13*dt)
+ if(speed>.05)blue.rotation.y+=delta(Math.atan2(p.x-start.x,p.z-start.z)-blue.rotation.y)*min(1,13*dt)
 }
 let boom=3.55,passage=0
 function camera(dt=.016){

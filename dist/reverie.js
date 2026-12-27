@@ -176,15 +176,15 @@ export function reverie({sun,T,box,ball,rod,cyl,obj,mat,texture,grit,block,shade
  page.computeVertexNormals()
  const leaves=new T.InstancedMesh(page,paperMat,68),tmp=new T.Object3D()
  leaves.frustumCulled=false;scene.add(leaves)
- const warm=new T.Color(0xffe2ac),moon=new T.Color(0x94c3ff),tea=new T.Color(0x52402c),mist=new T.Color(0x254562)
+ const warm=new T.Color(0xb0cce0),moon=new T.Color(0x94c3ff),tea=new T.Color(0x14292c),mist=new T.Color(0x254562)
  const lights=scene.children.filter(o=>o.isPointLight&&o.position.z<8).slice(0,3)
  const saved=lights.map(o=>[o.position.clone(),o.color.clone(),o.intensity,o.distance])
  let ready=false,clock=0,moved=false
  function update(t,age,p,origin){
   const near=p.z>29
   const blend=T.MathUtils.smoothstep(p.z,49,59)
-  sun.color.lerpColors(warm,moon,blend);sun.intensity=3.6-1.97*blend
-  scene.fog.color.lerpColors(tea,mist,blend);scene.fog.density=.027+.013*blend
+  sun.color.lerpColors(warm,moon,blend);sun.intensity=1.18+.45*blend
+  scene.fog.color.lerpColors(tea,mist,blend);scene.fog.density=.038+.002*blend
   if(blend>0||moved){
    moved=blend>0
    lights.forEach((o,i)=>{

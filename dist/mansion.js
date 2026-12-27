@@ -1,4 +1,4 @@
-import {wallspace} from './wallspace.js?v=55'
+import {wallspace} from './wallspace.js?v=56'
 // The west wall of the stair hall doubles as the inside of the mouse room.
 export function mansion({T,box,ball,rod,cyl,obj,mat,texture,grit,block,shade,lamp,glow,aura,oak,walnut,dark,gold,metal,amber,linen,grain,floorTex,carpet,paper,soft,scene}){
  const {PI,sin,cos,abs,min,max,floor}=Math,L=4.1,tau=2*PI,clamp=T.MathUtils.clamp
@@ -167,7 +167,7 @@ export function mansion({T,box,ball,rod,cyl,obj,mat,texture,grit,block,shade,lam
   box(8.74,7.5,z,.12,6,.08,oak)
   glowPool(4.21,.043,z,5,2.7,0xffcc70,.32)
  }
- lamp(0,7.04,34,0xffcf82,51,14);lamp(0,8,42.7,0xffdda0,31,10)
+ lamp(0,7.04,34,0xffb765,45,12);lamp(0,8,42.7,0xffdda0,31,10)
  for(let z of [11,18,24])glowPool(0,.052,z,6,6,0xff9947,.29)
  const ramp=z=>L*clamp((z-15.35)/11.65,0,1)
  const voids=wallspace({T,scene,box,obj,rod,mat,texture,glow,soft,block,grit,L})
@@ -253,7 +253,9 @@ export function mansion({T,box,ball,rod,cyl,obj,mat,texture,grit,block,shade,lam
   fill.intensity=rampLight(z,6,9)*(8+3*rampLight(z,24,28)+4*rampLight(z,54,58)-3*hidden)
   const cavity=rampLight(-x,4,12)*(1-rampLight(z,27,31)*rampLight(x,-17,-13))
   fill.color.setRGB(1-.32*cavity,.53+.12*cavity,.22+.34*cavity)
-  fill.intensity*=1-.43*cavity
+  fill.intensity*=.46+.22*cavity
+  // Let the hall pendants brighten the runner as Blue passes through their pools.
+  if(z>8&&z<26&&x> -2.8)fill.intensity+=3.8*(1-rampLight(min(abs(z-11),abs(z-18),abs(z-24)),0,3))*(1-rampLight(abs(x),1.2,2.8))
   if(voids.below(x,z,y))return 'Under the Floorboards'
   if(x< -14)return x< -19?'The Sloping Beam':'The Wall Cavity'
   if(z>44)return z<56?(x>0?'The Growing Hall':'The Diminishing Hall'):z<71?'The Drowned Library':'The Other Side of the Window'
