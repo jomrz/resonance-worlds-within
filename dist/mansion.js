@@ -1,4 +1,4 @@
-import {wallspace} from './wallspace.js?v=54'
+import {wallspace} from './wallspace.js?v=55'
 // The west wall of the stair hall doubles as the inside of the mouse room.
 export function mansion({T,box,ball,rod,cyl,obj,mat,texture,grit,block,shade,lamp,glow,aura,oak,walnut,dark,gold,metal,amber,linen,grain,floorTex,carpet,paper,soft,scene}){
  const {PI,sin,cos,abs,min,max,floor}=Math,L=4.1,tau=2*PI,clamp=T.MathUtils.clamp
@@ -260,6 +260,11 @@ export function mansion({T,box,ball,rod,cyl,obj,mat,texture,grit,block,shade,lam
   return z<8?'The Green Study':x< -9&&z>30?'The Round Window':x< -2.71&&z<26||x< -9?'Between the Walls':z<26?'The Long Hall':y>=4?'The Upper Landing':'The Grand Stair Hall'
  }
  function jamb(p,axis,amount){
+  // The spool, books and seat all flank the same open aisle.
+  if(p.y>3.95&&axis==='z'&&p.x< -9&&p.x> -13.65&&p.z>27&&p.z<36.49){
+   if(amount<0||p.z<35.9)return p.z<29&&amount<0?-12.36:-11.56
+  }
+  if(p.y>3.95&&axis==='x'&&amount>0&&p.x< -9&&p.x> -10.3&&abs(p.z-28.8)<2.05)return 28.8
   // Catch the lip of a beam even when the player aims just outside it.
   if(p.x< -9.25&&p.z<31.6){
    if(axis==='z'&&amount>0&&abs(p.z-15.35)<.69){

@@ -1,7 +1,7 @@
 import {joinery} from './joinery.js?v=51'
 import {sightings} from './messenger.js?v=51'
 import {reverie} from './reverie.js?v=51'
-import {mansion} from './mansion.js?v=54'
+import {mansion} from './mansion.js?v=55'
 import * as T from 'three'
 import {GLTFLoader} from './GLTFLoader.js'
 import {rig} from './poses.js?v=32'
@@ -346,6 +346,10 @@ function reset(){
  if(new URLSearchParams(location.search).has('cat')){p.set(-.91,0,20.05);yaw=PI-.08;pitch=.235;blue.rotation.y=0}
 }
 function clear(){keys.clear();move.set(0,0);drag=stick=null;$('nub').style.transform=''}
+function inNook(){return !up&&p.y>3.95&&p.x< -9&&p.x> -13.65&&p.z>27&&p.z<37}
+function doorway(){
+ clear();viewing=false;p.set(-12.36,level,27);yaw=0;pitch=.16;blue.rotation.y=PI;boom=2.3
+}
 function nearby(){
  if(viewing)return 'Back'
  if(p.z>76.12&&abs(p.x)<2.6)return 'Through'
@@ -474,16 +478,18 @@ function walk(dt){
  v.multiplyScalar(dt*(key('ShiftLeft')||stick!==null&&move.length()>.93?4.4:2.52))
  // Slide along walls, and guide near misses around the lip of an open door.
  // Only help when pressing into a jamb, never through a closed wall.
+ let assisted=false
  function advance(axis,other,amount){
+  if(assisted)return
   if(!amount)return
   const pass=(a,b)=>axis==='x'?can(a,b):can(b,a)
   const next=p[axis]+amount
   if(pass(next,p[other])){p[axis]=next;return}
-  if(up||abs(axis==="x"?v.y:v.x)>abs(amount)*.52)return
+  if(up||((axis==="x"||!inNook())&&abs(axis==="x"?v.y:v.x)>abs(amount)*.52))return
   const opening=house.jamb(p,axis,amount)
   if(opening===null)return
   const nudge=clamp(opening-p[other],-abs(amount)*.9,abs(amount)*.9)
-  if(pass(p[axis],p[other]+nudge))p[other]+=nudge
+  if(pass(p[axis],p[other]+nudge)){p[other]+=nudge;assisted=inNook()&&abs(nudge)>.001}
  }
  advance('x','z',v.x)
  advance('z','x',v.y)
@@ -531,6 +537,8 @@ let last=0
 function frame(now){
  let dt=min(.05,(now-last)*.001);last=now;t+=dt
  walk(dt);camera(dt)
+ const label=inNook()?'To doorway':'Reset'
+ if($('home').textContent!==label)$('home').textContent=label
  let room=house.zone(p,t)
  if(title.textContent!==room)title.textContent=room
  let age=t-beat,k=exp(-age*1.7),a=nearby(),b=climb?'Turn back':a
@@ -550,10 +558,11 @@ function frame(now){
 }
 reset()
 
+if(new URLSearchParams(location.search).has('window')){p.set(-11.65,level,34);yaw=0;pitch=.16;blue.rotation.y=PI}
 if(new URLSearchParams(location.search).has('walls')){p.set(-11.87,0,14);yaw=-PI/2;pitch=.08;blue.rotation.y=-PI/2}
 if(location.search.includes('dream')){p.set(7.3,level,42.56);yaw=PI;pitch=.04;blue.rotation.y=0}
 if(location.search.includes('hall')){p.set(0,0,11.75);yaw=PI;blue.rotation.y=0}
-if(location.search.includes('window')){p.set(-12,level,34);yaw=PI/2;blue.rotation.y=PI/2}
+
 if(location.search.includes('return')){p.set(.05,0,-6.21);yaw=PI;blue.rotation.y=0}
 Promise.all([new GLTFLoader().loadAsync('./blue.glb'),fittings]).then(([model])=>{
  model.scene.scale.setScalar(.49);blue.add(model.scene);anim=rig(model);$('load').remove();requestAnimationFrame(frame)
