@@ -391,12 +391,15 @@ let viewing=false,returnLook
 let yaw=0,pitch=.14,t=0,beat=-5,up=false,climb=null,drag=null,stick=null,anim,manual=0,speed=0
 const keys=new Set(),move=new T.Vector2(),joy=$('joy')
 const touch=navigator.maxTouchPoints>0,help=touch?'Left thumb to walk / Drag to look / Tap Pulse':'WASD to walk / Drag to look / Space to pulse'
+const heading=new T.Vector2()
+let pace=0,turnLean=0,gait=0
 function reset(){
+ transition=null;stairView=0;boom=3.55;nearFade=1;gait=0
  maze.stop();messenger.reset()
  viewing=false;up=false;climb=null;p.set(.76,0,3.86);yaw=-.187;pitch=.095;blue.rotation.y=PI-yaw;manual=0;beat=-6;clear()
  if(new URLSearchParams(location.search).has('cat')){p.set(-.91,0,20.05);yaw=PI-.08;pitch=.235;blue.rotation.y=0}
 }
-function clear(){keys.clear();move.set(0,0);drag=stick=null;$('nub').style.transform=''}
+function clear(){pace=0;turnLean=0;keys.clear();move.set(0,0);drag=stick=null;$('nub').style.transform=''}
 function inNook(){return !up&&p.y>3.95&&p.x< -9&&p.x> -13.65&&p.z>27&&p.z<37}
 function doorway(){
  clear();viewing=false;p.set(-12.36,level,27);yaw=0;pitch=.16;blue.rotation.y=PI;boom=2.3
@@ -413,7 +416,9 @@ function nearby(){
  return 'Pulse'
 }
 function startStairs(auto,v=new T.Vector2(0,-1)){
- climb={dir:up?-1:1,s:up?length:0,auto,axis:v.clone().normalize()}
+ pace=0
+ const offset=p.clone().sub(route(up?length:0));offset.y=0
+ climb={offset,dir:up?-1:1,s:up?length:0,auto,axis:v.clone().normalize()}
  manual=0
 }
 function action(){
@@ -520,7 +525,9 @@ function delta(x){return Math.atan2(sin(x),cos(x))}
 function walk(dt){
  const key=k=>+keys.has(k)
  let v=new T.Vector2(key('KeyD')-key('KeyA')+key('ArrowRight')-key('ArrowLeft'),key('KeyS')-key('KeyW')+key('ArrowDown')-key('ArrowUp'))
- if(!v.lengthSq())v.copy(move)
+ const usingStick=!v.lengthSq()
+ if(usingStick)v.copy(move)
+ turnLean=0
  v.clampLength(0,1)
  if(viewing&&v.lengthSq()>.025){viewing=false;[yaw,pitch]=returnLook}
  // Walk into either mouth. Keep the entry direction as the forward input
@@ -540,11 +547,12 @@ function walk(dt){
  let u=clamp((a.s-lead)/arc,0,1)
  let step=clamp(u*turns+max(0,a.s-lead-arc)*(count-turns)/1.48,0,count)
  let frac=step%1
- p.copy(route(a.s));p.y=rise*(Math.floor(step)+T.MathUtils.smoothstep(frac,0,.65))
+ const progress=up?length-a.s:a.s
+ p.copy(route(a.s)).addScaledVector(a.offset,1-T.MathUtils.smoothstep(progress,0,1.12));p.y=rise*(Math.floor(step)+T.MathUtils.smoothstep(frac,0,.65))
  const facing=-span*u+(a.dir<0?PI:0)
  if(vel)blue.rotation.y+=delta(PI-facing+(intent<0?PI:0)-blue.rotation.y)*min(1,dt*15)
  speed=abs(vel)
- if(!drag&&manual<t){yaw+=delta(facing-yaw)*min(1,dt*10);pitch+=(.23-pitch)*min(1,dt*5)}
+ if(!drag&&manual<=t){yaw+=delta(facing-yaw)*min(1,dt*10);pitch+=(.23-pitch)*min(1,dt*5)}
  if((a.s===0&&vel<0)||(a.s===length&&vel>0)){
  up=a.s===length;climb=null;pitch=.14
  // Leave facing out of the staircase, preserving held forward/backward motion.
@@ -554,10 +562,17 @@ function walk(dt){
  }
 
 
- v.rotateAround(new T.Vector2(),yaw);let start=p.clone()
- v.multiplyScalar(dt*(key('ShiftLeft')||stick!==null&&move.length()>.93?4.4:2.52))
- // Sample the full input vector first. Limit travel between height checks on slopes.
- const steps=Math.ceil(v.length()/.072)
+ const input=v.length()
+ const sprint=stick!==null&&usingStick?T.MathUtils.smoothstep(input,.68,1):+key('ShiftLeft')
+ const target=input*(2.52+1.88*sprint)
+ // Integrate speed in seconds. Releasing the stick brakes along the last heading.
+ if(input>.001)heading.copy(world).normalize()
+ const previous=pace,rate=target>pace?19:32
+ pace=target+(pace-target)*exp(-rate*dt)
+ if(pace<.012&&!target)pace=0
+ v.copy(heading).multiplyScalar(target*dt+(previous-pace)/rate)
+ const start=p.clone()
+ const steps=Math.ceil(v.length()/.055)
  for(let i=0;i<steps;i++){
   const dx=v.x/steps,dz=v.y/steps
   if(can(p.x+dx,p.z+dz)){p.x+=dx;p.z+=dz}
@@ -565,32 +580,56 @@ function walk(dt){
   if(!maze.active&&!up&&p.z>=7.4)p.y=house.height(p.x,p.z,p.y)
  }
  function slide(dx,dz){
-  const alongX=abs(dx)>abs(dz)
-  const axis=alongX?'x':'z',side=alongX?'z':'x'
-  const a=alongX?dx:dz,b=alongX?dz:dx
-  const open=(u,w)=>alongX?can(p.x+u,p.z+w):can(p.x+w,p.z+u)
+  const major=abs(dx)>abs(dz)
+  const axis=major?'x':'z',side=major?'z':'x'
+  const a=major?dx:dz,b=major?dz:dx
+  const open=(u,w)=>major?can(p.x+u,p.z+w):can(p.x+w,p.z+u)
+  // Project onto the free axis. A doorway cue may never oppose the stick.
   if(open(a,0)){p[axis]+=a;return}
-  // Honour deliberate sideways input, including at diagonal wall contacts.
-  if(abs(b)>.38*abs(a)&&open(0,b)){p[side]+=b;return}
-  let guide=up||maze.active?null:house.jamb(p,axis,a)
-  let offset=guide===null?0:guide-p[side]
-  // Find the nearest clear edge, but never skip past the collider.
-  if(abs(offset)<.001){
-   for(let r=.09;r<.55;r+=.09){
-    const sign=b<0?-1:1
-    if(open(a,r*sign)&&open(0,r*sign)){offset=r*sign;break}
-    if(open(a,-r*sign)&&open(0,-r*sign)){offset=-r*sign;break}
+  if(abs(b)>.16*abs(a)&&open(0,b)){p[side]+=b;return}
+  if(!up&&!maze.active&&target){
+   const center=house.jamb(p,axis,a)
+   if(center!==null){
+    const step=clamp(center-p[side],-abs(a)*.96,abs(a)*.96)
+    if(step*b>=-1e-10&&step&&open(0,step)){p[side]+=step;return}
    }
   }
-  const step=clamp(offset,-abs(a)*.92,abs(a)*.92)
-  if(step&&open(0,step))p[side]+=step
-  else if(b&&open(0,b))p[side]+=b
+  if(b&&open(0,b))p[side]+=b
  }
- speed=p.distanceTo(start)/max(.0001,dt)
- if(speed>.05)blue.rotation.y+=delta(Math.atan2(p.x-start.x,p.z-start.z)-blue.rotation.y)*min(1,13*dt)
+ const mx=p.x-start.x,mz=p.z-start.z
+ speed=hypot(mx,mz)/max(.0001,dt)
+ if(speed>.05){
+  const angle=delta(Math.atan2(mx,mz)-blue.rotation.y)
+  blue.rotation.y+=angle*(1-exp(-16*dt))
+  turnLean=clamp(angle,-1,1)*min(1,speed/2)
+ }
+
 }
 let boom=3.55,passage=0
+let stairView=0,transition=null,nearFade=1
+const blueMaterials=new Set()
 function camera(dt=.016){
+ const follow=climb?(!drag&&manual<=t?1:2):0
+ if(follow!==stairView){
+  stairView=follow
+  transition={from:cam.position.clone(),rot:cam.quaternion.clone(),elapsed:0}
+ }
+ aimCamera(dt)
+ if(transition){
+  const a=transition
+  a.elapsed+=dt
+  const w=1-T.MathUtils.smoothstep(a.elapsed,0,.34)
+  cam.position.lerp(a.from,w);cam.quaternion.slerp(a.rot,w)
+  if(!w)transition=null
+ }
+ const separation=hypot(cam.position.x-p.x,cam.position.z-p.z,cam.position.y-p.y-1.1)
+ const opacity=viewing?0:T.MathUtils.smoothstep(separation,.68,1.66)
+ nearFade=opacity<nearFade?opacity:nearFade+(opacity-nearFade)*(1-exp(-15*dt))
+ if(nearFade>.997)nearFade=1
+ blue.visible=nearFade>.01
+ for(const m of blueMaterials)m.opacity=nearFade
+}
+function aimCamera(dt=.016){
  if(viewing){
   yaw=clamp(yaw,.63,2.51);pitch=clamp(pitch,-.78,.91)
   cam.position.set(-10.5,6.18,33.76);cam.lookAt(-10.5+sin(yaw)*cos(pitch),6.18-sin(pitch),33.76-cos(yaw)*cos(pitch))
@@ -598,17 +637,24 @@ function camera(dt=.016){
  }
  passage+=((!up&&p.z<30&&p.z>11?T.MathUtils.smoothstep(-p.x,6,11):0)-passage)*(1-exp(-7*dt))
  const targetFov=(cam.aspect<.85?74:60)+(maze.active?9:climb?20:p.z>40?10:17*passage)
- if(abs(cam.fov-targetFov)>.01){cam.fov+=(targetFov-cam.fov)*.16;cam.updateProjectionMatrix()}
+ if(abs(cam.fov-targetFov)>.01){cam.fov+=(targetFov-cam.fov)*(1-exp(-10*dt));cam.updateProjectionMatrix()}
  let eye=p.clone();eye.y+=1.11+.35*passage+(maze.active?.24:T.MathUtils.smoothstep(p.z,39,44))*(.24+max(0,-pitch)*1.4)
  let dir=new V(-sin(yaw)*cos(pitch),sin(pitch),cos(yaw)*cos(pitch))
- if(climb&&!drag&&manual<t){
+ if(climb&&!drag&&manual<=t){
  // Follow the bend rather than putting the camera outside the railing.
  const a=climb,behind=route(a.s-a.dir*1.43,1.19)
  behind.y=p.y+1.98
  cam.position.copy(behind);cam.lookAt(p.x,p.y+.9,p.z);blue.visible=true;return
  }
- const peek=p.x< -21.1&&dir.x>.66&&min(abs(p.z-18.14),abs(p.z-24.43))<1.15
- let d=peek?.08:climb?1.58:3.55
+ const peek=T.MathUtils.smoothstep(-p.x,20.68,21.28)*T.MathUtils.smoothstep(dir.x,.5,.78)*(1-T.MathUtils.smoothstep(min(abs(p.z-18.14),abs(p.z-24.43)),.94,1.62))
+ let d=climb?1.58:3.55-3.47*peek
+ // Anticipate the central post and gallery lip while freely orbiting the staircase.
+ if(climb){
+  const radial=hypot(p.x-sx,p.z-sz)
+  const inward=-((p.x-sx)*dir.x+(p.z-sz)*dir.z)/max(.01,radial)
+  d=min(d,1.58+(max(.35,radial-.34)-1.58)*T.MathUtils.smoothstep(inward,.38,.89))
+  if(dir.z<0)d=min(d,(eye.z+7.48)/-dir.z)
+ }
  for(let a=.14;a<=d;a+=.065){
  let q=eye.clone().addScaledVector(dir,a)
  if(maze.active){
@@ -626,11 +672,24 @@ function camera(dt=.016){
   boom=min(d,boom+(d-boom)*(1-exp(-11*dt)))
   d=boom
  }
- if(d<=1.26&&up&&!climb){eye.y+=.59;d=.065}
- cam.position.copy(eye).addScaledVector(dir,d);blue.visible=d>(blue.visible?1.16:1.39);cam.lookAt(eye.x-dir.x,eye.y-dir.y-.075+.08*passage,eye.z-dir.z)
+ if(up&&!climb){const close=1-T.MathUtils.smoothstep(d,.55,1.65);eye.y+=.54*close;d+=(.065-d)*close}
+ cam.position.copy(eye).addScaledVector(dir,d);cam.lookAt(eye.x-dir.x,eye.y-dir.y-.075+.08*passage,eye.z-dir.z)
 }
-let last=0
+const perfHUD=document.createElement('output')
+perfHUD.style.cssText='position:fixed;left:4%;top:17%;z-index:4;padding:6px;background:#051214cf;color:#fcf4d9;pointer-events:none;font:12px monospace'
+perfHUD.hidden=!new URLSearchParams(location.search).has('fps')
+document.body.append(perfHUD)
+window.addEventListener('keydown',e=>{if(e.code==='KeyP'&&!e.repeat)perfHUD.hidden=!perfHUD.hidden})
+let last=0,sample=0,frameCount=0,slow=0
 function frame(now){
+ if(!perfHUD.hidden&&last){
+  const ms=now-last
+  sample+=ms;frameCount++;slow=max(slow,ms)
+  if(sample>=600){
+   perfHUD.textContent=Math.round(frameCount*1000/sample)+' fps | slowest '+Math.round(slow)+' ms | speed '+speed.toFixed(1)
+   sample=frameCount=slow=0
+  }
+ }
  let dt=min(.05,(now-last)*.001);last=now;t+=dt
  walk(dt)
  threshold()
@@ -650,8 +709,9 @@ function frame(now){
  needle.rotation.z=.34+.07*sin(t*2)-k*1.25;trace(t,k)
  ring.visible=age<1.7;ring.scale.setScalar(.2+age*4);ring.material.opacity=max(0,1-age/1.7)
  dust.position.y=sin(t*.36)*.16;dust.position.x=sin(t*.17)*.37
- anim(dt,t,speed,0,false,max(0,1-age*2),max(0,1-age*3),0,false,0,0,0,0,0,0)
- shadow.rotation.x=-PI/2-(p.z>15.35&&p.z<27&&(p.x< -20||p.x< -10.7&&p.x> -14&&p.y>.01)?Math.atan2(4.1,11.65):0);shadow.visible=!climb;shadow.position.set(p.x,p.y+(p.z>71?.055:.035),p.z)
+ gait+=(speed-gait)*(1-exp(-20*dt))
+ anim(dt,t,gait,0,false,max(0,1-age*2),max(0,1-age*3),0,false,0,0,turnLean,0,0,0)
+ shadow.rotation.x=-PI/2-(p.z>15.35&&p.z<27&&(p.x< -20||p.x< -10.7&&p.x> -14&&p.y>.01)?Math.atan2(4.1,11.65):0);shadow.visible=!climb&&blue.visible;shadow.material.opacity=.88*nearFade;shadow.position.set(p.x,p.y+(p.z>71?.055:.035),p.z)
  renderer.render(scene,cam);requestAnimationFrame(frame)
 }
 reset()
@@ -664,5 +724,8 @@ if(location.search.includes('hall')){p.set(0,0,11.75);yaw=PI;blue.rotation.y=0}
 
 if(location.search.includes('return')){p.set(.05,0,-6.21);yaw=PI;blue.rotation.y=0}
 Promise.all([new GLTFLoader().loadAsync('./blue.glb'),fittings]).then(([model])=>{
+ model.scene.traverse(o=>{
+  if(o.isMesh)for(const m of [].concat(o.material)){m.transparent=true;blueMaterials.add(m)}
+ })
  model.scene.scale.setScalar(.49);blue.add(model.scene);anim=rig(model);$('load').remove();requestAnimationFrame(frame)
 }).catch(e=>{console.error(e);$('load').textContent='Could not load the study. Refresh to try again.'})
