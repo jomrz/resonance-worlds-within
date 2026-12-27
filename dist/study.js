@@ -1,3 +1,4 @@
+import {wandering} from './wandering.js?v=57'
 import {joinery} from './joinery.js?v=51'
 import {sightings} from './messenger.js?v=51'
 import {reverie} from './reverie.js?v=56'
@@ -335,13 +336,63 @@ const blue=new T.Group(),p=blue.position,shadow=shade(0,.036,0,1.42,.86)
 scene.add(blue)
 const poolLight=shade(-3.6,.037,1,9,10);poolLight.material.color.setHex(0xffcc71);poolLight.material.blending=T.AdditiveBlending;poolLight.material.opacity=.27
 const ring=new T.Mesh(new T.RingGeometry(.97,1,96),new T.MeshBasicMaterial({transparent:true,color:0xffec98,side:T.DoubleSide,depthWrite:false}));ring.rotation.x=-PI/2;scene.add(ring)
+// Rain runs on the far side of the mullions, never in front of Blue.
+const rainMap=texture(512,512,(c,w,h)=>{
+ for(let j=0;j<480;j++){
+  const x=rand()*w,y=rand()*h,len=4+rand()**3*52
+  const g=c.createLinearGradient(x,y,x,y+len)
+  g.addColorStop(0,'#e2faff00');g.addColorStop(1,'#e2faffb0')
+  c.fillStyle=g;c.fillRect(x,y,.4+rand()*1.15,len)
+ }
+})
+const rain=new T.MeshBasicMaterial({map:rainMap,transparent:true,opacity:.65,depthWrite:false})
+const pane=new T.Mesh(new T.PlaneGeometry(5.96,5.6),rain)
+pane.position.set(-7.115,4.33,.2);pane.rotation.y=PI/2;scene.add(pane)
+const maze=wandering({T,scene,mergeGeometries,mat,paper,grain,floorTex,carpet,oak,walnut,dark,gold,amber,soft,rain,sky})
+const shadeMap=texture(256,512,c=>{
+ c.filter='blur(9px)';c.fillStyle='#000'
+ c.beginPath();c.ellipse(125,100,39,56,0,0,tau);c.fill()
+ c.beginPath();c.ellipse(129,75,78,10,-.08,0,tau);c.fill()
+ c.fillRect(86,28,80,48)
+ c.beginPath();c.moveTo(98,136);c.lineTo(48,183);c.lineTo(17,503);c.lineTo(237,503);c.lineTo(202,188);c.lineTo(151,135);c.fill()
+})
+const stranger=new T.Mesh(new T.PlaneGeometry(1.96,3.85),new T.MeshBasicMaterial({map:shadeMap,transparent:true,depthWrite:false}))
+stranger.rotation.y=-PI/2;scene.add(stranger)
+const stillRoom=new V(0,0,0)
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches
+let nextBolt=9+Math.random()*9,bolt=-10
+function weather(){
+ if(t>nextBolt){bolt=t;nextBolt=t+21+Math.random()*31}
+ const flash=still?0:exp(-((t-bolt-.7)**2)/.13)*.72
+ rainMap.offset.y=t*(still?.035:.48)%1
+ glass.color.setRGB(.69+flash,.79+flash,.94+flash)
+ sun.intensity+=flash*2.2
+ amber.color.setRGB(1,.7+.043*sin(7*t)+.025*sin(16*t),.29+.029*sin(t*11))
+ const f=(t+3)%23/7
+ stranger.visible=!maze.active&&p.z>7&&p.z<26&&f<1
+ stranger.position.set(2.415,2.04,10.5+f*13.1)
+ stranger.material.opacity=.54*sin(PI*f)**2
+ maze.tick(t,p,flash)
+}
+function threshold(){
+ if(!maze.active)return
+ const dest=maze.exit(p)
+ if(dest){maze.stop();crossDoor(dest)}
+}
+function crossDoor(dest){
+ const [x,y,z,a]=dest
+ clear();viewing=false;up=false;climb=null;speed=0;beat=-6
+ p.set(x,y,z);yaw=a;pitch=.11;blue.rotation.y=PI-a;boom=1.65
+ cv.animate([{opacity:.05},{opacity:1}],{duration:480})
+}
+
 const messenger=sightings(scene,shade)
 let viewing=false,returnLook
 let yaw=0,pitch=.14,t=0,beat=-5,up=false,climb=null,drag=null,stick=null,anim,manual=0,speed=0
 const keys=new Set(),move=new T.Vector2(),joy=$('joy')
 const touch=navigator.maxTouchPoints>0,help=touch?'Left thumb to walk / Drag to look / Tap Pulse':'WASD to walk / Drag to look / Space to pulse'
 function reset(){
- messenger.reset()
+ maze.stop();messenger.reset()
  viewing=false;up=false;climb=null;p.set(.76,0,3.86);yaw=-.187;pitch=.095;blue.rotation.y=PI-yaw;manual=0;beat=-6;clear()
  if(new URLSearchParams(location.search).has('cat')){p.set(-.91,0,20.05);yaw=PI-.08;pitch=.235;blue.rotation.y=0}
 }
@@ -351,6 +402,8 @@ function doorway(){
  clear();viewing=false;p.set(-12.36,level,27);yaw=0;pitch=.16;blue.rotation.y=PI;boom=2.3
 }
 function nearby(){
+ if(maze.active)return 'Pulse'
+ if(!up&&p.x<-.55&&p.x> -2.5&&p.z>18.96&&p.z<23.87)return 'Open'
  if(viewing)return 'Back'
  if(p.z>76.12&&abs(p.x)<2.6)return 'Through'
  if(climb)return 'Turn back'
@@ -365,6 +418,9 @@ function startStairs(auto,v=new T.Vector2(0,-1)){
 }
 function action(){
  const a=nearby()
+ if(a==='Open'){
+  maze.build(p.z<21.4?20:22.8);crossDoor([110,0,14,PI/2]);return
+ }
  if(a==='Through'){
   p.set(-11.7,level,34);yaw=PI/2;pitch=.05;blue.rotation.y=PI/2;clear();beat=-6
   cv.animate([{opacity:.04},{opacity:1}],{duration:620});return
@@ -449,6 +505,7 @@ function bodyHits(x,y,z){
  return false
 }
 function can(x,z){
+ if(maze.active)return maze.can(x,z)
  if(!up&&z>7.4){
   if(z>43.42)return p.y>4&&dream.can(x,z)&&!bodyHits(x,p.y+.15,z)
   if(z<7.5)return abs(x)<.96
@@ -505,7 +562,7 @@ function walk(dt){
   const dx=v.x/steps,dz=v.y/steps
   if(can(p.x+dx,p.z+dz)){p.x+=dx;p.z+=dz}
   else slide(dx,dz)
-  if(!up&&p.z>=7.4)p.y=house.height(p.x,p.z,p.y)
+  if(!maze.active&&!up&&p.z>=7.4)p.y=house.height(p.x,p.z,p.y)
  }
  function slide(dx,dz){
   const alongX=abs(dx)>abs(dz)
@@ -515,7 +572,7 @@ function walk(dt){
   if(open(a,0)){p[axis]+=a;return}
   // Honour deliberate sideways input, including at diagonal wall contacts.
   if(abs(b)>.38*abs(a)&&open(0,b)){p[side]+=b;return}
-  let guide=up?null:house.jamb(p,axis,a)
+  let guide=up||maze.active?null:house.jamb(p,axis,a)
   let offset=guide===null?0:guide-p[side]
   // Find the nearest clear edge, but never skip past the collider.
   if(abs(offset)<.001){
@@ -540,9 +597,9 @@ function camera(dt=.016){
   blue.visible=false;return
  }
  passage+=((!up&&p.z<30&&p.z>11?T.MathUtils.smoothstep(-p.x,6,11):0)-passage)*(1-exp(-7*dt))
- const targetFov=(cam.aspect<.85?74:60)+(climb?20:p.z>40?10:17*passage)
+ const targetFov=(cam.aspect<.85?74:60)+(maze.active?9:climb?20:p.z>40?10:17*passage)
  if(abs(cam.fov-targetFov)>.01){cam.fov+=(targetFov-cam.fov)*.16;cam.updateProjectionMatrix()}
- let eye=p.clone();eye.y+=1.11+.35*passage+T.MathUtils.smoothstep(p.z,39,44)*(.24+max(0,-pitch)*1.4)
+ let eye=p.clone();eye.y+=1.11+.35*passage+(maze.active?.24:T.MathUtils.smoothstep(p.z,39,44))*(.24+max(0,-pitch)*1.4)
  let dir=new V(-sin(yaw)*cos(pitch),sin(pitch),cos(yaw)*cos(pitch))
  if(climb&&!drag&&manual<t){
  // Follow the bend rather than putting the camera outside the railing.
@@ -554,6 +611,10 @@ function camera(dt=.016){
  let d=peek?.08:climb?1.58:3.55
  for(let a=.14;a<=d;a+=.065){
  let q=eye.clone().addScaledVector(dir,a)
+ if(maze.active){
+  if(!maze.can(q.x,q.z,.39)||q.y<.16||q.y>4.08){d=max(.06,a-.1);break}
+  continue
+ }
  if(!up&&q.z>7.52){
    if((q.z>43.52?(p.y<4||dream.clips(q.x,q.y,q.z)):house.clips(q.x,q.y,q.z))||hits(q.x,q.y,q.z,.19)){d=max(.06,a-.09);break}
    continue
@@ -571,17 +632,19 @@ function camera(dt=.016){
 let last=0
 function frame(now){
  let dt=min(.05,(now-last)*.001);last=now;t+=dt
- walk(dt);camera(dt)
+ walk(dt)
+ threshold()
+ camera(dt)
  const label=inNook()?'To doorway':'Reset'
  if($('home').textContent!==label)$('home').textContent=label
- let room=house.zone(p,t)
+ let room=maze.active?'The Wandering Hall':house.zone(p,t)
  if(title.textContent!==room)title.textContent=room
  let age=t-beat,k=exp(-age*1.7),a=nearby(),b=climb?'Turn back':a
  if($('action').textContent!==b)$('action').textContent=b
- wing.visible=p.z>24
- dream.update(t,age,p,ring.position)
+ wing.visible=!maze.active&&p.z>24
+ dream.update(t,age,maze.active?stillRoom:p,ring.position);weather()
  messenger.update(dt,t,p,cam,age)
- let msg=a==='Through'?'Step through to the little round window':p.z>55&&age>5?'Pulse to call the pages':climb?(climb.auto?'Spiral staircase':'Forward to continue / Back to reverse'):viewing?'Drag to look around / Move to return':a==='Look'?'Look through the round window':a==='Enter'?'The Round Window / Enter the scribble lab':a!=='Pulse'?'Walk onto the stairs or tap '+a:t<7?help:p.z<7.4&&!up&&t<16?'The Long Hall is behind the starting spot':age<2&&p.z<8?'The instrument answers':up?'Upper gallery':''
+ let msg=maze.active?'':a==='Open'?'The Wandering Hall / Tap Open or press E':a==='Through'?'Step through to the little round window':p.z>55&&age>5?'Pulse to call the pages':climb?(climb.auto?'Spiral staircase':'Forward to continue / Back to reverse'):viewing?'Drag to look around / Move to return':a==='Look'?'Look through the round window':a==='Enter'?'The Round Window / Enter the scribble lab':a!=='Pulse'?'Walk onto the stairs or tap '+a:t<7?help:p.z<7.4&&!up&&t<16?'The Long Hall is behind the starting spot':age<2&&p.z<8?'The instrument answers':up?'Upper gallery':''
  if($('msg').textContent!==msg)$('msg').textContent=msg
  $('msg').hidden=!msg
  needle.rotation.z=.34+.07*sin(t*2)-k*1.25;trace(t,k)
@@ -596,6 +659,7 @@ reset()
 if(new URLSearchParams(location.search).has('window')){p.set(-11.65,level,34);yaw=0;pitch=.16;blue.rotation.y=PI}
 if(new URLSearchParams(location.search).has('walls')){p.set(-11.87,0,14);yaw=-PI/2;pitch=.08;blue.rotation.y=-PI/2}
 if(location.search.includes('dream')){p.set(7.3,level,42.56);yaw=PI;pitch=.04;blue.rotation.y=0}
+if(location.search.includes('wander')){p.set(-1,0,20);yaw=-PI/2;pitch=.1;blue.rotation.y=-PI/2}
 if(location.search.includes('hall')){p.set(0,0,11.75);yaw=PI;blue.rotation.y=0}
 
 if(location.search.includes('return')){p.set(.05,0,-6.21);yaw=PI;blue.rotation.y=0}
