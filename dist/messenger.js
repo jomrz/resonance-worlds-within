@@ -60,7 +60,7 @@ export function messengerRig(model){
   turn(mid,(db-da)*weight,0,0)
   turn(end,(-db+flex*.51*cos(swing*PI))*weight,0,0)
  }
- return function pose(fold,time,lean=0,run=0,stride=0,look=0){
+ return function pose(fold,time,lean=0,run=0,stride=0,look=0,glide=0){
   for(const [b,r,p] of base){b.quaternion.copy(r);b.position.copy(p)}
   mixer.setTime(fold*(clip.duration-.00001))
   for(const [b,r,p] of base){r.copy(b.quaternion);p.copy(b.position)}
@@ -76,7 +76,7 @@ export function messengerRig(model){
   inv.copy(root.matrixWorld).invert()
   for(const s of [-1,1]){
    const flick=max(0,cos(time*4+s*.5))**14
-   turn('Ear'+s,.21*flick+.43*run,0,-s*.12*flick)
+   turn('Ear'+s,.21*flick+.43*run+.35*glide,0,-s*.12*flick)
    turn('Arm'+s,-.09*upright,0,-s*.42*upright+.29*lean)
    turn('Elbow'+s,-.24*upright,0,.11*lean)
    if(weight){
@@ -86,7 +86,7 @@ export function messengerRig(model){
    turn('Coat'+s,.095*run*(1+sin(stride-.8+s*.37)),.061*run*s,.06*lean)
   }
   for(let j=0;j<8;j++){
-   turn('Tail'+j,.078*run*sin(stride-.43*j),.085*sin(time*3.1-j*.43),.035*cos(time*3-j*.6))
+   turn('Tail'+j,.078*run*sin(stride-.43*j)+.065*glide*sin(time*7-.53*j),.085*sin(time*3.1-j*.43),.035*cos(time*3-j*.6))
   }
   root.updateMatrixWorld(true)
   if(samples.length){
@@ -116,7 +116,7 @@ export function sightings(scene,shade){
  // Two translucent poses share geometry and textures with the messenger.
  const echoes=[]
  function smear(amount){
-  actor.scale.set(.79,.79*(1-.29*amount),.79*(1+1.1*amount))
+  actor.scale.set(.79,.79*(1-.22*amount),.79*(1+2.15*amount))
   if(amount<.025)return
   if(!echoes.length){
    for(let i=1;i<=2;i++){
@@ -142,7 +142,7 @@ export function sightings(scene,shade){
   for(const {ghost,pairs,i} of echoes){
    for(const [a,b] of pairs){
     b.position.copy(a.position);b.quaternion.copy(a.quaternion);b.scale.copy(a.scale)
-    if(a.isMesh)b.material.opacity=a.material.opacity*amount*(i===1?.29:.12)
+    if(a.isMesh)b.material.opacity=a.material.opacity*amount*(i===1?.17:.065)
    }
    ghost.translateZ(-i*.58*amount);ghost.visible=true
   }
@@ -174,9 +174,9 @@ export function sightings(scene,shade){
     actor.traverse(o=>{if(o.isMesh){o.material.opacity=guide.fade;o.material.transparent=guide.fade<1;o.material.depthWrite=guide.fade===1}})
    }
    const streak=guide.stretch||0
-   pose(guide.fold,t,.1*sin(2*t),0,0,.25*sin(t))
+   pose(guide.fold,t,.1*sin(2*t),0,0,.25*sin(t)*(1-streak),streak)
    smear(streak)
-   shadow.scale.x*=1+streak
+   shadow.scale.x*=1+2*streak
    return
   }
   if(guiding){guiding=false;actor.visible=shadow.visible=false}
@@ -204,8 +204,10 @@ export function sightings(scene,shade){
   const peek=smooth(u,0,.56)-.24*smooth(u,.96,1.24)+.24*smooth(u,1.28,1.73)-.13*sin(PI*min(1,r/.22))
   const fold=smooth(r,.045,.34),dash=max(0,r-.34)
   const span=s.turn?9.2:2*s.edge+1.9
-  const distance=span*(.46*smooth(dash,0,.19)+.54*smooth(dash,.32,.54))
-  const streak=sin(PI*min(1,dash/.19))**2+sin(PI*min(1,max(0,dash-.32)/.22))**2
+  const a1=min(1,dash/.44),a2=min(1,max(0,dash-.53)/.51)
+  const ease=v=>v-sin(2*PI*v)/(2*PI)
+  const distance=span*(.46*ease(a1)+.54*ease(a2))
+  const streak=sin(PI*a1)**2+sin(PI*a2)**2
   const start=s.edge+.84-peek*(s.turn?1.04:1.23)
   const bend=s.turn?smooth(distance,.05,1.4):0
   let x=s.x+d*(start-(s.turn?min(distance,.95):distance)),z=s.z+max(0,distance-.75)*bend
@@ -218,10 +220,10 @@ export function sightings(scene,shade){
   actor.position.set(x,s.y+(s.turn?.026:.002),z);actor.rotation.y=facing
   actor.visible=shadow.visible=true
   const fade=s.turn?1-smooth(distance,6,9):1-smooth(distance,s.edge+start+.82,s.edge+start+2.16)
-  pose(fold,u,d*peek*(1-fold),0,0,(1-fold)*T.MathUtils.clamp((x-p.x)/max(near,1),-.62,.62))
+  pose(fold,u,d*peek*(1-fold),0,0,(1-fold)*T.MathUtils.clamp((x-p.x)/max(near,1),-.62,.62),streak)
   shadow.position.set(x,s.y+(s.turn?.033:.009),z);shadow.rotation.z=facing
   smear(streak)
-  shadow.scale.set(1.7,(.92+fold*2.33)*(1+streak),1)
+  shadow.scale.set(1.7,(.92+fold*2.33)*(1+2*streak),1)
   shadow.material.opacity=.81*fade
   if(actor.userData.fade!==fade){
    actor.userData.fade=fade
