@@ -12,7 +12,7 @@ registerHooks({
     .replace('new T.WebGLRenderer({antialias:tier!==0})','globalThis.stub')
     .replace('paint(c,w,h)','')
    return {format:'module',shortCircuit:true,source:source+`
-    export {scene,T,p,walk,action,nearby,keys,clear,tuning,lower,camera,cam,reset}
+    export {scene,T,drawField,p,walk,action,nearby,keys,clear,tuning,lower,camera,cam,reset}
     export function turn(a){yaw=a}
    `}
   }
@@ -24,10 +24,22 @@ const stub=new Proxy(()=>stub,{get:(o,k)=>k in o?o[k]:stub})
 stub.capabilities={getMaxAnisotropy:()=>4}
 const elements={}
 const storage=new Map()
-Object.assign(globalThis,{stub,window:globalThis,document:{body:stub,querySelector:stub,createElement:()=>({getContext:stub,style:{}}),getElementById:k=>elements[k]??={style:{},addEventListener(){}}},
+Object.assign(globalThis,{stub,window:globalThis,document:{body:stub,querySelector:stub,createElement:()=>({getContext:stub,style:{}}),getElementById:k=>elements[k]??={style:{},lastChild:{},firstChild:{},addEventListener(){}}},
  matchMedia:()=>({matches:false}),innerWidth:390,innerHeight:844,devicePixelRatio:1,location:{search:''},addEventListener(){},
  localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)}})
-const {scene,T,p,walk,action,nearby,keys,clear,tuning,lower,camera,cam,turn}=await import(pathToFileURL('dist/study.js'))
+const {scene,T,drawField,p,walk,action,nearby,keys,clear,tuning,lower,camera,cam,turn}=await import(pathToFileURL('dist/study.js'))
+let passes=[]
+stub.render=(stage)=>passes.push(stage)
+stub.getDrawingBufferSize=size=>size.set(390,844)
+assert.equal(drawField(.03),false)
+elements.observe.onclick()
+assert.ok(drawField(.03))
+assert.equal(passes.length,3)
+const uniforms=passes[1].children[0].material.uniforms
+assert.ok(uniforms.strength.value>0)
+elements.observe.onclick()
+for(let i=0;i<24;i++)drawField(.03)
+assert.equal(drawField(.03),false)
 function go(angle,until,n=600){
  turn(angle);keys.add('KeyW')
  while(n--&&!until()){walk(.03);camera(.03);assert.ok(Number.isFinite(cam.position.x))}
@@ -47,6 +59,9 @@ go(Math.PI,()=>p.z>=30,320)
 assert.ok(p.z<29&&p.z>28)
 assert.equal(nearby(),'Observe')
 action()
+drawField(.03)
+assert.equal(uniforms.count.value,3)
+const low=uniforms.band.value.w
 const before=p.clone()
 go(Math.PI,()=>false,15)
 assert.ok(before.equals(p))
@@ -69,6 +84,13 @@ action()
 for(let i=0;i<20;i++)window.onkeydown({code:'ArrowRight',preventDefault(){}})
 for(let i=0;i<85;i++)lower.tick(p,i*.03,.03)
 assert.ok(tuning.open&&!tuning.observing)
+action()
+lower.tick(p,4,.03)
+assert.ok(tuning.observing&&tuning.open)
+drawField(.03)
+assert.ok(uniforms.band.value.w>low)
+action()
+assert.ok(!tuning.observing&&tuning.open)
 go(Math.PI,()=>p.z>41)
 assert.equal(nearby(),'Baths')
 action()
@@ -101,8 +123,8 @@ assert.ok(!puzzle.stable)
 console.log('Persistence, interrupted tuning and edge checks passed')
 // Exercise the real entry script with navigation and heavy Baths imports stubbed.
 const entry=readFileSync('dist/index.html','utf8').split('<script type="module">')[1].split('</script>')[0]
- .replace("import {progress} from './undertone.js?v=61'",'')
- .replace("import('./bath.js?v=37')","return 'loaded'")
+ .replace("import {progress} from './undertone.js?v=62'",'')
+ .replace("import('./bath.js?v=62')","return 'loaded'")
 for(const [search,stage,allowed] of [['?world=baths&seed=832','',false],['','called',false],['','tuned',false],['?world=mall','',true],['?world=baths','crossed',true]]){
  let destination
  const result=Function('progress','location',entry)(()=>stage,{search,replace:path=>destination=path})
@@ -111,3 +133,19 @@ for(const [search,stage,allowed] of [['?world=baths&seed=832','',false],['','cal
  if(search.includes('832'))assert.match(destination,/seed=832/)
 }
 console.log('Baths entry rules passed')
+const {membrane}=await import(pathToFileURL('dist/bubble.js'))
+const {signal,advance}=await import(pathToFileURL('dist/observer.js'))
+const bubble=membrane(new T.Scene(),{spray:[]},new T.Group(),()=>{},()=>{},{})
+const flight=signal()
+bubble.vision(true)
+for(let i=0;i<18;i++){
+ bubble.step(.03,new T.Vector2(),{y:0},true,i*.03,0,new T.Vector3())
+ advance(flight,.03,1)
+ bubble.echoes(flight)
+}
+assert.equal(flight.voices.length,3)
+assert.ok(flight.voices.every(q=>Number.isFinite(q.x+q.y+q.z)&&q.answer>0))
+assert.ok(bubble.observe&&!bubble.active)
+bubble.vision(false)
+assert.ok(!bubble.observe)
+console.log('House, pump replay and bubble echo checks passed')

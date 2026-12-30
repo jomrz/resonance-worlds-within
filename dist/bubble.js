@@ -179,5 +179,14 @@ export function membrane(scene,world,blue,hint,wave,fx){
  for(const o of blue.children)if(o.isGroup)o.rotation.z=active?(.13*input.x+.27*(1-balance)*sin(time*7)):0
  }
  function roundCell(v){return Math.round(v/6.4)*6.4}
- return {start,step,reset,pulse,pop,vision,get broken(){return active&&balance<=0},get active(){return active},get observe(){return observe},get lift(){return lift},get burst(){return burst}}
+ // Use the same return points for the bubble rings and the Observer field.
+ function echoes(s){
+  const nearest=returns.slice().sort((a,b)=>a.userData.d-b.userData.d).slice(0,3)
+  s.voices=nearest.map(o=>{
+   const elapsed=age-o.userData.d/11
+   const power=elapsed<0?0:Math.exp(-1.35*elapsed)
+   return {...o.position,power,answer:power*.72,drift:0,hold:power,held:o.userData.hit&&power>.3}
+  })
+ }
+ return {start,step,reset,pulse,pop,vision,echoes,get broken(){return active&&balance<=0},get active(){return active},get observe(){return observe},get lift(){return lift},get burst(){return burst}}
 }

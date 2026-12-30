@@ -1,5 +1,7 @@
-import {pumps} from './pumps.js?v=61'
-import {origin as X,inWing,floor as serviceFloor,passage as serviceCan} from './undertone.js?v=61'
+import {vision} from './resonance.js?v=32'
+import {signal,advance,pumpSignal} from './observer.js?v=62'
+import {pumps} from './pumps.js?v=62'
+import {origin as X,inWing,floor as serviceFloor,passage as serviceCan} from './undertone.js?v=62'
 import {atelier,characterDetail} from './atelier.js?v=59'
 import {wandering} from './wandering.js?v=57'
 import {joinery} from './joinery.js?v=51'
@@ -372,6 +374,41 @@ const studyLight=atelier({T,scene,renderer,texture,grain,paper,carpet,floorTex,e
 const house=mansion({T,box,ball,rod,cyl,obj,mat,texture,grit,block,shade,lamp,glow,aura,oak,walnut,dark,gold,metal,amber,linen,grain,floorTex,carpet,paper,soft,scene})
 const lower=pumps({T,scene,box,rod,cyl,obj,mat,glow,grain,floorTex,oak,walnut,dark,gold,metal,amber,soft})
 const tuning=lower.state
+const lensLayer=document.createElement('canvas')
+lensLayer.style.pointerEvents='none'
+lensLayer.hidden=true
+document.body.append(lensLayer)
+const fronts=Array.from({length:3},()=>new T.Vector4(0,0,0,-99))
+let lens,scanning=false,blend=0,mode='',fieldTone=signal(),lastBeat=-5,locked=false
+function toggleView(){
+ if(tuning.observing||(!scanning&&lower.action(p)==='Observe')){scanning=false;action();return}
+ scanning=!scanning
+}
+$('observe').onclick=toggleView
+function drawField(dt){
+ const next=tuning.observing?'pump':scanning?'house':''
+ if(next!==mode){
+  mode=next;fieldTone=signal();locked=tuning.stable
+  if(mode)fieldTone.age=.35
+ }
+ blend=T.MathUtils.damp(blend,mode?1:0,10,dt)
+ lensLayer.hidden=blend<.01
+ if(beat!==lastBeat){
+  lastBeat=beat
+  if(beat>=0&&mode)fronts.unshift(fronts.pop().set(p.x,p.y+.8,p.z,t))
+ }
+ if(lensLayer.hidden)return false
+ if(lensLayer.width!==innerWidth||lensLayer.height!==innerHeight){
+  lensLayer.width=innerWidth;lensLayer.height=innerHeight
+ }
+ lens??=vision(renderer,scene,cam,lensLayer)
+ if(mode==='pump'){
+  pumpSignal(fieldTone,p,X,tuning,dt)
+  if(!locked&&tuning.stable){locked=true;fieldTone.releaseAge=0}
+ }else advance(fieldTone,dt,yaw)
+ lens(p,t,fieldTone,blend,fronts,t)
+ return true
+}
 const title=document.querySelector('h1')
 panels.flush()
 for(let [m,gs] of batches){let o=new T.Mesh(mergeGeometries(gs),m);physicalFinish(o);o.receiveShadow=true;o.castShadow=!m.isMeshBasicMaterial;scene.add(o)}
@@ -463,7 +500,7 @@ const heading=new T.Vector2()
 let pace=0,turnLean=0,gait=0
 function reset(){
  transition=null;stairView=0;boom=3.55;nearFade=1;gait=0
- maze.stop();messenger.reset();tuning.observe(false)
+ scanning=false;maze.stop();messenger.reset();tuning.observe(false)
  viewing=false;up=false;climb=null;p.set(.76,0,3.86);yaw=-.187;pitch=.095;blue.rotation.y=PI-yaw;manual=0;beat=-6;clear()
  if(new URLSearchParams(location.search).has('cat')){p.set(-.91,0,20.05);yaw=PI-.08;pitch=.235;blue.rotation.y=0}
 }
@@ -501,11 +538,11 @@ function action(){
  }
  if(a==='Hatch'){crossDoor([X,0,10.4,PI]);return}
  if(a==='Climb out'){crossDoor([-15.7,0,14,PI/2]);return}
- if(a==='Observe'){clear();speed=0;tuning.observe(true);return}
+ if(a==='Observe'){scanning=false;clear();speed=0;tuning.observe(true);return}
  if(a==='Back'&&tuning.observing){clear();tuning.observe(false);return}
  if(a==='Baths'&&tuning.enter()){
   const seed=new URLSearchParams(location.search).get('seed')||'221332'
-  location.href='./?world=baths&seed='+encodeURIComponent(seed)+'&v=61'
+  location.href='./?world=baths&seed='+encodeURIComponent(seed)+'&v=62'
   return
  }
  if(a==='Open'){
@@ -525,6 +562,7 @@ function action(){
 $('action').onclick=action;$('home').onclick=()=>inNook()?doorway():reset()
 $('look').onclick=()=>{yaw=PI-blue.rotation.y;pitch=.19}
 window.onkeydown=e=>{
+ if(e.code==='KeyO'){if(!e.repeat)toggleView();return}
  if(tuning.observing){
   e.preventDefault()
   if(['ArrowLeft','ArrowDown','KeyA','KeyS'].includes(e.code))tuning.tune(tuning.hz-.1)
@@ -817,6 +855,10 @@ function frame(now){
  if($('home').textContent!==label)$('home').textContent=label
  let room=maze.active?'The Wandering Hall':house.zone(p,t)
  if(inWing(p))room=tuning.observing?'Observer':p.z<17?'Between the Floors':p.z<25?'The Service Stair':'The Pump Room'
+ const observe=$('observe')
+ observe.hidden=lower.action(p)==='Observe'&&!scanning
+ if(observe.textContent!==(scanning?'Immerse':'Observe'))observe.textContent=scanning?'Immerse':'Observe'
+ if(observe.getAttribute('aria-pressed')!==String(scanning))observe.setAttribute('aria-pressed',String(scanning))
  if(title.textContent!==room)title.textContent=room
  let age=t-beat,k=exp(-age*1.7),a=nearby(),b=climb?'Turn back':a
  if($('action').textContent!==b)$('action').textContent=b
@@ -836,7 +878,8 @@ function frame(now){
  anim(dt,t,gait,0,false,max(0,1-age*2),max(0,1-age*3),0,false,0,0,turnLean,0,0,0)
  details.pose(dt,t,blue,gait,climb,turnLean,still)
  shadow.rotation.x=-PI/2-(inWing(p)?(p.z>17&&p.z<25?-Math.atan(.45):0):p.z>15.35&&p.z<27&&(p.x< -20||p.x< -10.7&&p.x> -14&&p.y>.01)?Math.atan2(4.1,11.65):0);shadow.visible=!climb&&blue.visible;shadow.material.opacity=.88*nearFade;shadow.position.set(p.x,p.y+(p.z>71?.055:.035),p.z)
- renderer.render(scene,cam);requestAnimationFrame(frame)
+ if(!drawField(dt))renderer.render(scene,cam)
+ requestAnimationFrame(frame)
 }
 reset()
 
@@ -847,6 +890,10 @@ if(location.search.includes('wander')){p.set(-1,0,20);yaw=-PI/2;pitch=.1;blue.ro
 if(location.search.includes('hall')){p.set(0,0,11.75);yaw=PI;blue.rotation.y=0}
 
 if(location.search.includes('return')){p.set(.05,0,-6.21);yaw=PI;blue.rotation.y=0}
+if(new URLSearchParams(location.search).has('observer')){
+ if(tuning.called){crossDoor([X,-3.6,27.5,PI]);tuning.observe(true)}
+ else scanning=true
+}
 if(location.search.includes('pump=1')&&tuning.crossed)crossDoor([X,-3.6,40,0])
 Promise.all([new GLTFLoader().loadAsync('./blue.glb'),fittings]).then(([model])=>{
  model.scene.traverse(o=>{

@@ -1,12 +1,16 @@
 # Resonance: Worlds Within | Project handoff
 
-**December 29, 2026 · Build 61 · Green Study and mansion**
+**December 29, 2026 · Build 62 · Green Study and mansion**
 
-Start with the [live study](https://resonance-baths.etherealfrond3.chatgpt.site/study?v=61&quality=fine). The current priority is making exploration feel effortless and the house feel like a physical place. Preserve the contrast between a believable, slightly unsettling mansion and Blue, a silly creature who loves being there.
+Start with the [live study](https://resonance-baths.etherealfrond3.chatgpt.site/study?v=62&quality=fine). The current priority is making exploration feel effortless and the house feel like a physical place. Preserve the contrast between a believable, slightly unsettling mansion and Blue, a silly creature who loves being there.
+
+**Build 62 · Observer**
+
+[Try Observer](https://resonance-baths.etherealfrond3.chatgpt.site/study?v=62&observer=1). Fresh players start with the field in the study. Once the cat has answered, this opens the pump tuner. Observe or O switches the mansion field while walking. The pump remains tunable after crossing. Bubble vision now uses the original resonance.js lens and echo.js sheet with live return points. The route test checks pass selection and inputs with a stub renderer. GPU visuals and phone performance still need review.
 
 **Build 61 · The pump room**
 
-[Begin in the study](https://resonance-baths.etherealfrond3.chatgpt.site/study?v=61). Turn around and walk down the Long Hall to the cat at the opening (z 14). Call, follow the brass tacks, lift the hatch at x -15.7, descend to the water and Observe. Match the waves at 4 Hz for 1.25 seconds. The bridge rises, then control returns to Blue. Cross to the round light and use Baths. Dreams includes Return to mansion.
+[Begin in the study](https://resonance-baths.etherealfrond3.chatgpt.site/study?v=62). Turn around and walk down the Long Hall to the cat at the opening (z 14). Call, follow the brass tacks, lift the hatch at x -15.7, descend to the water and Observe. Match the waves at 4 Hz for 1.25 seconds. The bridge rises, then control returns to Blue. Cross to the round light and use Baths. Dreams includes Return to mansion.
 
 The browser stores progress under `resonance.undertone.1`. Fresh Baths links route through the mansion until the first crossing. Mall links remain direct. Use a fresh browser profile to replay. `dist/undertone.js` manages state and walkable boundaries. `dist/pumps.js` builds the new wing and drives its action prompts. GitHub development is canonical. The laptop is for Blender.
 
@@ -26,13 +30,13 @@ Open [localhost study](http://127.0.0.1:8080/study.html). Use HTTP so WebGL can 
 
 | Where to start | What to try |
 | --- | --- |
-| [Green Study](https://resonance-baths.etherealfrond3.chatgpt.site/study?v=61) | Walk to the desk, climb the spiral and inspect the glowing circular opening by the books. Turn around from spawn for the Long Hall. |
-| [Portrait hall](https://resonance-baths.etherealfrond3.chatgpt.site/study?v=61&hall=1) | Check camera clearance and the changing light along the runner. |
-| [Wandering Hall doors](https://resonance-baths.etherealfrond3.chatgpt.site/study?v=61&wander=1) | Use Open. Take the glowing round-pane exit, then try a second trip and backtrack. |
-| [Inside the walls](https://resonance-baths.etherealfrond3.chatgpt.site/study?v=61&walls=1) | Find the coat button. The lower path runs under the ramp to the gallery. The far sloping beam leads up to the window nook. Face the broken lath to peek through. |
-| [Round-window room](https://resonance-baths.etherealfrond3.chatgpt.site/study?v=61&window=1) | Test Look, Back, the doorway button and walking around the books, spool and seat. |
-| [Upper gallery](https://resonance-baths.etherealfrond3.chatgpt.site/study?v=61&dream=1) | Follow the surreal wing. Test the pages, Pulse and Through. |
-| [Mobile diagnostics](https://resonance-baths.etherealfrond3.chatgpt.site/study?v=61&quality=balanced&fps=1) | Watch frame rate, slowest frame time and movement speed. |
+| [Green Study](https://resonance-baths.etherealfrond3.chatgpt.site/study?v=62) | Walk to the desk, climb the spiral and inspect the glowing circular opening by the books. Turn around from spawn for the Long Hall. |
+| [Portrait hall](https://resonance-baths.etherealfrond3.chatgpt.site/study?v=62&hall=1) | Check camera clearance and the changing light along the runner. |
+| [Wandering Hall doors](https://resonance-baths.etherealfrond3.chatgpt.site/study?v=62&wander=1) | Use Open. Take the glowing round-pane exit, then try a second trip and backtrack. |
+| [Inside the walls](https://resonance-baths.etherealfrond3.chatgpt.site/study?v=62&walls=1) | Find the coat button. The lower path runs under the ramp to the gallery. The far sloping beam leads up to the window nook. Face the broken lath to peek through. |
+| [Round-window room](https://resonance-baths.etherealfrond3.chatgpt.site/study?v=62&window=1) | Test Look, Back, the doorway button and walking around the books, spool and seat. |
+| [Upper gallery](https://resonance-baths.etherealfrond3.chatgpt.site/study?v=62&dream=1) | Follow the surreal wing. Test the pages, Pulse and Through. |
+| [Mobile diagnostics](https://resonance-baths.etherealfrond3.chatgpt.site/study?v=62&quality=balanced&fps=1) | Watch frame rate, slowest frame time and movement speed. |
 | [Scribble lab](https://resonance-baths.etherealfrond3.chatgpt.site/nook.html?from=study) | Separate 2D scene reached from the study. Distinct from the 3D window room. |
 
 The query parameter `v` helps refresh cached files. It does **not** pin an old deployment. For an exact comparison, serve the corresponding Git commit in a separate checkout.

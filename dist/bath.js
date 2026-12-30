@@ -23,6 +23,8 @@ $('seed').value=seed;$('dream').onclick=()=>$('menu').showModal();$('close').onc
 $('new').onclick=()=>visit(shopping,Math.floor(100000+899999*Math.random()));
 $('open').onclick=()=>visit(shopping,+$('seed').value||seed);
 const canvas=document.createElement('canvas'),context=canvas.getContext('webgl2',{antialias:true});
+import {signal,advance} from './observer.js?v=62';
+const flightTone=signal();
 import {vision} from './resonance.js?v=32';
 import {floatingSheet} from './float.js';
 import {chart,view} from './atlas.js?v=19';
@@ -178,7 +180,7 @@ let liftView=0,boom=6;
 const follow=followCamera(),pivot=new V();
 function recenter(){if(!map){drag=null;follow.center()}}
 $('center').onclick=recenter;
-import {membrane} from './bubble.js?v=37'
+import {membrane} from './bubble.js?v=62'
 const bubble=deepBath&&new URLSearchParams(location.search).get('bubble')!=='0'?membrane(scene,world,blue,hint,wave,fx):null
 if(bubble){
  const ps=$('menu').querySelectorAll('p')
@@ -263,7 +265,11 @@ function chargeUp(id){
 function fire(){if(!charge)return;
  const duration=time-charge.t;launch={t:time+max(0,.23-duration),power:1+min(1.35,duration),sent:false};charge=null}
 function setMap(value){
- if(bubble){bubble.vision(!bubble.observe);return}
+ if(bubble){
+  bubble.vision(!bubble.observe)
+  if(bubble.observe){flightTone.age=0;refract()}
+  return
+ }
  follow.reset(pos.y);follow.manual();rising=null;map=value;held=null;document.body.classList.toggle('map',map);$('ride').hidden=!map;
  move.set(0,0);keys.clear();charge=null;$('nub').style.transform='';drag=null;joystick=null;
  if(map){
@@ -575,7 +581,14 @@ function loop(){
  const audible=on&&!document.hidden&&!$('menu').open;
  soundtrack?.tick(audible,pos,map,tone,speed,wetSteps,!air&&!sheet.active&&!lift);
  music.sound(audio,audible&&map,soundtrack?.input);
- blend=T.MathUtils.damp(blend,map?1:0,12,dt);focus+=dt;
+ const observing=map||bubble?.observe
+ blend=T.MathUtils.damp(blend,observing?1:0,12,dt);
+ const visualTone=bubble?flightTone:tone
+ if(bubble&&(observing||blend>.01)){
+  advance(flightTone,dt,yaw,3+Math.min(2,speed*.22))
+  bubble.echoes(flightTone)
+ }
+ focus+=dt;
  overlay.hidden=!!flat||blend<.01;
  $('guide').hidden=time>guideUntil;
  if(flat&&shopping)world.letters.overhead(pos,yaw,dt,map);
@@ -611,10 +624,10 @@ function loop(){
  }
  if(bubble){
  scene.fog.color.setHex(bubble.observe?0x16263e:0x0a4968)
- canvas.style.filter=bubble.observe?'contrast(1.1) saturate(.77) hue-rotate(12deg)':''
+
  }
- if(!shopping)pools.update(renderer,scene,camera,room(pos.z),pos,blend,focus,tone);
- if(blend>.01||time-fronts[0].w<1.32)spirit(pos,focus,tone,blend,fronts,time);else renderer.render(scene,camera)}
+ if(!shopping)pools.update(renderer,scene,camera,room(pos.z),pos,blend,focus,visualTone);
+ if(blend>.01||time-fronts[0].w<1.32)spirit(pos,focus,visualTone,blend,fronts,time);else renderer.render(scene,camera)}
  requestAnimationFrame(loop)}
 if(flat){$('load').remove();loop()}else new GLTFLoader().load('./blue.glb',model=>{
  if(shopping)model.scene.traverse(o=>{if(o.isMesh)o.receiveShadow=true});model.scene.scale.setScalar(.62);blue.add(model.scene);animateBlue=rig(model);$('load').remove();loop()

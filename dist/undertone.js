@@ -32,14 +32,16 @@ export function resonance(saved=progress()){
   get observing(){return observing},get hz(){return hz},get hold(){return hold},
   get raised(){return raised},get open(){return raised===1&&stable},
   call(){if(!called){called=true;remember('called')}},
-  observe(on){observing=on&&called&&!stable;hold=0},
-  tune(n){if(observing&&!stable)hz=Math.max(1,Math.min(7,Math.round(n*10)/10))},
+  observe(on){observing=on&&called&&(!stable||raised===1);hold=0},
+  tune(n){if(observing&&(!stable||raised===1))hz=Math.max(1,Math.min(7,Math.round(n*10)/10))},
   step(dt){
    if(observing&&Math.abs(hz-4)<.21)hold+=dt
    else hold=0
    if(hold>=1.25&&!stable){stable=true;hz=4;remember('tuned')}
-   if(stable)raised=Math.min(1,raised+dt*.85)
-   if(raised===1)observing=false
+   if(stable&&raised<1){
+    raised=Math.min(1,raised+dt*.85)
+    if(raised===1)observing=false
+   }
   },
   enter(){if(!this.open)return false;crossed=true;remember('crossed');return true}
  }

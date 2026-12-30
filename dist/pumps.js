@@ -1,4 +1,4 @@
-import {origin as X,floor,inWing,resonance} from './undertone.js?v=61'
+import {origin as X,floor,inWing,resonance} from './undertone.js?v=62'
 
 export function pumps({T,scene,box,rod,cyl,obj,mat,glow,grain,floorTex,oak,walnut,dark,gold,metal,amber,soft}){
  const {PI,sin,cos,abs,hypot,min,max}=Math
@@ -97,17 +97,11 @@ export function pumps({T,scene,box,rod,cyl,obj,mat,glow,grain,floorTex,oak,walnu
   }),0,-4.39,37)
   arc.rotation.x=-PI/2;ripples.push(arc)
  }
- const slabs=[],waves=[]
+ const slabs=[]
  for(let i=0;i<8;i++){
   const slab=mesh(new T.BoxGeometry(3.1,.34,.99),tile,0,-5,29.5+i)
   const strip=new T.Mesh(new T.BoxGeometry(3.06,.022,.037),teal)
   strip.position.set(0,.18,.42);slab.add(strip);slabs.push(slab)
- }
- for(let i=0;i<2;i++){
-  const g=new T.BufferGeometry()
-  g.setAttribute('position',new T.BufferAttribute(new Float32Array(129*3),3))
-  const line=new T.Line(g,new T.LineBasicMaterial({color:i?0xffca71:0x6ffff6,depthTest:false}))
-  line.renderOrder=8;line.frustumCulled=false;root.add(line);waves.push(line)
  }
  const dial=document.getElementById('frequency'),panel=document.getElementById('receiver')
  const target=document.getElementById('target'),reading=document.getElementById('reading')
@@ -125,7 +119,7 @@ export function pumps({T,scene,box,rod,cyl,obj,mat,glow,grain,floorTex,oak,walnu
   if(inWing(p)){
    if(state.observing)return 'Back'
    if(p.z<10.1)return 'Climb out'
-   if(p.z>=25.3&&p.z<29&&!state.stable)return 'Observe'
+   if(p.z>=25.3&&p.z<29&&(!state.stable||state.open))return 'Observe'
    if(state.open&&p.z>40.4&&abs(p.x-X)<2.3)return 'Baths'
   }else if(p.y<.6){
    if(!state.called&&abs(p.z-14)<.94&&abs(p.x+2.1)<4.6)return 'Call'
@@ -158,7 +152,7 @@ export function pumps({T,scene,box,rod,cyl,obj,mat,glow,grain,floorTex,oak,walnu
   const h=state.hz,match=Math.exp(-3*(h-4)**2)
   if(state.observing){
    dial.value=h;reading.textContent=h.toFixed(1)+' Hz'
-   target.textContent=state.stable?'The stones rise':state.hold?'Hold the match…':'Match the amber wave  ·  4 Hz'
+   target.textContent=state.open?'Explore the standing waves':state.stable?'The stones rise':state.hold?'Hold the match…':'Tune the three echoes  ·  4 Hz'
   }
   for(let i=0;i<8;i++){
    const slab=slabs[i],lift=state.stable?min(1,max(0,state.raised*1.6-i*.08)):0
@@ -179,16 +173,7 @@ export function pumps({T,scene,box,rod,cyl,obj,mat,glow,grain,floorTex,oak,walnu
    pos.setZ(i,(1-.78*state.raised)*(.065*sin(u*PI*4+t*2)+.034*cos(pos.getX(i)*3+t)+response))
   }
   pos.needsUpdate=true
-  waves.forEach((line,j)=>{
-   line.visible=state.observing&&!state.stable
-   if(!line.visible)return
-   const attr=line.geometry.attributes.position
-   for(let i=0;i<=128;i++){
-    const u=i/128
-    attr.setXYZ(i,X+(j?.08:-.08)+1.4*sin(PI*(j?4:h)*u+t*2),-3.21,29+8*u)
-   }
-   attr.needsUpdate=true
-  })
+
  }
  return {state,action,hint,tick,cue,call(t){run=t;state.call()},
   clips(x,y,z){return z<8.15||z>43.85||abs(x-X)>(z<25?1.72:5.38)||y<floor(z)+.19||y>(z<25?floor(z)+2.83:4.55)}}
