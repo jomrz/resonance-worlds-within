@@ -357,24 +357,25 @@ shade(-5.77,1.176,1.55,.94,.93)
 block(-5.7,3.8,1.9,2,2);shade(-5.6,.032,3.8,4,3.6)
 cyl(-5.77,1.12,1.55,.74,.1,oak);cyl(-5.77,.54,1.55,.1,1.1,walnut);cyl(-5.77,.08,1.55,.51,.15,walnut)
 block(-5.77,1.55,1.4,1.4,1.75)
-cyl(-5.77,1.35,1.55,.278,.4,green,.18,28)
-cyl(-5.77,1.54,1.55,.297,.056,green,.297,28)
-cyl(-5.77,1.571,1.55,.267,.01,dark)
-const leaf=[mat(0x456824),mat(0x668339),mat(0x244e21)]
-for(let j=0;j<22;j++){
- const a=j*2.4,h=.48+rand()*.67,l=1.18-h*.68
- function stem(u){return new V(-5.77+cos(a)*u*l,1.55+h*(1.85*u-1.54*u*u),1.55+sin(a)*u*l)}
- for(let k=0;k<6;k++)rod(stem(k/6).toArray(),stem((k+1)/6).toArray(),.006,leaf[1],4)
- for(let k=2;k<15;k++)for(let side of [-1,1]){
- let u=k/15,p=stem(u),d=.15*sin(PI*u),q=stem(u+.09).add(new V(-sin(a)*side*d,.016,cos(a)*side*d))
- let mid=p.clone().lerp(q,.46);mid.y+=.022
- const v=new V(cos(a)*.029,-.015,sin(a)*.029)
- let points=[p,mid.clone().add(v),q,p,q,mid.clone().sub(v)]
- let g=new T.BufferGeometry().setFromPoints(points)
- g.setAttribute('uv',new T.Float32BufferAttribute(new Float32Array(12),2));g.computeVertexNormals()
- let m=leaf[(j+k)%3];m.side=T.DoubleSide;obj(g,m,0,0,0)
- }
-}
+new GLTFLoader().loadAsync('./study-lights.glb?v=64').then(({scene:lights})=>{
+ const readingLamp=lights.getObjectByName('Lamp')
+ readingLamp.position.set(-5.77,1.171,1.55)
+ readingLamp.scale.setScalar(2.1)
+ readingLamp.rotation.y=.65
+ const candle=lights.getObjectByName('Candle')
+ candle.position.set(1.58,1.262,1.44)
+ candle.scale.setScalar(1.95)
+ lights.traverse(o=>{
+  if(!o.isMesh)return
+  o.receiveShadow=true
+  o.castShadow=!o.material.transparent
+  if(o.material.transparent)o.material.depthWrite=false
+ })
+ scene.add(lights)
+ lamp(-5.77,2.13,1.56,0xffb573,6,4.4)
+ aura(-5.77,2.04,1.55,1.4,0xffae58,.18)
+ renderer.shadowMap.needsUpdate=true
+}).catch(error=>console.warn('Study lamps unavailable',error))
 const studyLight=atelier({T,scene,renderer,texture,grain,paper,carpet,floorTex,env,mat,box,rod,obj,cyl,ball,shade,walnut,oak,dark,gold,metal,green,wall,ink,linen,finish,unit,glass,soft,tier})
 const house=mansion({T,box,ball,rod,cyl,obj,mat,texture,grit,block,shade,lamp,glow,aura,oak,walnut,dark,gold,metal,amber,linen,grain,floorTex,carpet,paper,soft,scene})
 const lower=pumps({T,scene,box,rod,cyl,obj,mat,glow,grain,floorTex,oak,walnut,dark,gold,metal,amber,soft})
@@ -888,6 +889,9 @@ function frame(now){
 }
 reset()
 
+if(new URLSearchParams(location.search).has('lamp')){
+ p.set(-3.48,0,2.68);yaw=-1.1;pitch=.09;blue.rotation.y=PI-yaw
+}
 if(new URLSearchParams(location.search).has('desk')){
  p.set(2.15,0,3.54);yaw=.43;pitch=.11;blue.rotation.y=PI-yaw
 }
