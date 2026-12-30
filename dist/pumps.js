@@ -1,6 +1,6 @@
 import {origin as X,floor,inWing,resonance} from './undertone.js?v=62'
 
-export function pumps({T,scene,box,rod,cyl,obj,mat,glow,grain,floorTex,oak,walnut,dark,gold,metal,amber,soft}){
+export function pumps({T,GLTFLoader,scene,box,rod,cyl,obj,mat,glow,grain,floorTex,oak,walnut,dark,gold,metal,amber,soft}){
  const {PI,sin,cos,abs,hypot,min,max}=Math
  const state=resonance()
  const tile=mat(0x466a69),stone=mat(0xac9980,floorTex),wood=mat(0x916c47,grain)
@@ -59,7 +59,7 @@ export function pumps({T,scene,box,rod,cyl,obj,mat,glow,grain,floorTex,oak,walnu
  for(let s of [-1,1]){
   B(3.98*s,-1.85,25,4.16,6,.2,tile)
   B(6.14*s,0,34.5,.28,11,19,tile)
-  for(let j=0;j<4;j++)pipe(5.58*s,.6+j*.53,25,44,.19,j===1?gold:rust)
+  for(let j of [1,3])pipe(5.58*s,.6+j*.53,25,44,.19,j===1?gold:rust)
   for(let z=26;z<=43;z+=4){
    B(5.81*s,0,z,.6,10.5,.56,stone)
    B(0,4.94,z,12,.54,.44,dark)
@@ -90,6 +90,29 @@ export function pumps({T,scene,box,rod,cyl,obj,mat,glow,grain,floorTex,oak,walnu
  pool.rotation.x=-PI/2
  // A pair of reciprocating feed pumps suspended over the cistern.
  // One follows the messenger, the other follows the receiver.
+ let requested=false
+ // Poly Haven CC0, modular_pipes, modular_airduct_circular_01, water_manhole_cover.
+ async function fittings(){
+  const {scene:kit}=await new GLTFLoader().loadAsync('./cistern.glb')
+  const parts=new T.Group()
+  function fit(names,x,y,z,rx,scale){
+   const group=new T.Group()
+   for(const n of names)group.add(kit.getObjectByName(n).clone())
+   const pivot=new T.Group();pivot.add(group)
+   group.position.sub(new T.Box3().setFromObject(group).getCenter(new T.Vector3()))
+   pivot.position.set(X+x,y,z);pivot.rotation.x=rx;pivot.scale.set(...scale)
+   parts.add(pivot)
+  }
+  for(const s of [-1,1]){
+   for(let j=0;j<4;j++){
+    fit(['pipe_200cm_metal'],5.44*s,.6,27.375+j*4.75,PI/2,[4,2.375,4])
+    fit(['modular_airduct_circular_triple'],4.66*s,2.86,27.375+j*4.75,0,[2.5,2.5,3.35])
+   }
+   fit(['modular_airduct_circular_fan'],3.18*s,2.5,43.7,0,[4.1,4.1,4.1])
+   fit(['water_manhole_cover_frame','water_manhole_cover'],3.55*s,-3.54,27.3,0,[2.2,2.2,2.2])
+  }
+  parts.name='Cistern fittings';root.add(parts)
+ }
  const machines=[]
  const enamel=mat(0x205054,grain,24),brass=mat(0xbe8442,null,36)
  const barrel=new T.CylinderGeometry(1,1,1,24)
@@ -164,8 +187,14 @@ export function pumps({T,scene,box,rod,cyl,obj,mat,glow,grain,floorTex,oak,walnu
   if(state.called&&run<0)return null
   if(abs(p.z-14)>6||p.x>3||p.x< -18||p.y>.75)return null
   const u=run<0?0:t-run
-  if(u>3.7){run=-1;return null}
-  return {x:-2.1-min(13.6,max(0,u-.45)*5),fold:min(1,u*2.5),stride:max(0,u-.45)*12,fade:1-max(0,u-3.17)/.53}
+  if(u>2.28){run=-1;return null}
+  let travel=0,stretch=0
+  for(const [at,duration,length] of [[.38,.25,4.6],[.82,.21,3.8],[1.36,.27,5.2]]){
+   const v=max(0,min(1,(u-at)/duration))
+   travel+=length*v*v*(3-2*v)
+   stretch+=sin(PI*v)**2
+  }
+  return {x:-2.1-travel,fold:min(1,u/.35),stretch,fade:1-max(0,u-1.94)/.34}
  }
  function action(p){
   if(inWing(p)){
@@ -196,6 +225,10 @@ export function pumps({T,scene,box,rod,cyl,obj,mat,glow,grain,floorTex,oak,walnu
  }
  function tick(p,t,dt){
   root.visible=inWing(p)
+  if(root.visible&&!requested){
+   requested=true
+   fittings().catch(e=>console.warn('Cistern fittings unavailable',e))
+  }
   if(root.visible)state.step(dt)
   panel.hidden=!state.observing
   document.body.classList.toggle('observing',state.observing)

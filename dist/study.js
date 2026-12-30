@@ -1,12 +1,12 @@
 import {placeDesk} from './desk.js?v=63'
 import {vision} from './resonance.js?v=32'
 import {signal,advance,pumpSignal} from './observer.js?v=62'
-import {pumps} from './pumps.js?v=65'
+import {pumps} from './pumps.js?v=66'
 import {origin as X,inWing,floor as serviceFloor,passage as serviceCan} from './undertone.js?v=62'
 import {atelier,characterDetail} from './atelier.js?v=59'
 import {wandering} from './wandering.js?v=57'
 import {joinery} from './joinery.js?v=51'
-import {sightings} from './messenger.js?v=61'
+import {sightings} from './messenger.js?v=66'
 import {reverie} from './reverie.js?v=56'
 import {mansion} from './mansion.js?v=56'
 import * as T from 'three'
@@ -378,7 +378,7 @@ new GLTFLoader().loadAsync('./study-lights.glb?v=64').then(({scene:lights})=>{
 }).catch(error=>console.warn('Study lamps unavailable',error))
 const studyLight=atelier({T,scene,renderer,texture,grain,paper,carpet,floorTex,env,mat,box,rod,obj,cyl,ball,shade,walnut,oak,dark,gold,metal,green,wall,ink,linen,finish,unit,glass,soft,tier})
 const house=mansion({T,box,ball,rod,cyl,obj,mat,texture,grit,block,shade,lamp,glow,aura,oak,walnut,dark,gold,metal,amber,linen,grain,floorTex,carpet,paper,soft,scene})
-const lower=pumps({T,scene,box,rod,cyl,obj,mat,glow,grain,floorTex,oak,walnut,dark,gold,metal,amber,soft})
+const lower=pumps({T,GLTFLoader,scene,box,rod,cyl,obj,mat,glow,grain,floorTex,oak,walnut,dark,gold,metal,amber,soft})
 const tuning=lower.state
 const lensLayer=document.createElement('canvas')
 lensLayer.style.pointerEvents='none'
@@ -906,6 +906,7 @@ if(new URLSearchParams(location.search).has('observer')){
  if(tuning.called){crossDoor([X,-3.6,27.5,PI]);tuning.observe(true)}
  else scanning=true
 }
+if(location.search.includes('cistern=1')&&tuning.called)crossDoor([X,-3.6,26.5,PI])
 if(location.search.includes('pump=1')&&tuning.crossed)crossDoor([X,-3.6,40,0])
 Promise.all([new GLTFLoader().loadAsync('./blue.glb'),fittings]).then(([model])=>{
  model.scene.traverse(o=>{

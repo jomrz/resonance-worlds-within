@@ -113,6 +113,40 @@ export function sightings(scene,shade){
   {x:7.3,z:57.36,y:4.1,edge:2.94,side:1,range:9},
   {x:-7.3,z:57.36,y:4.1,edge:2.94,side:-1,range:9}
  ]
+ // Two translucent poses share geometry and textures with the messenger.
+ const echoes=[]
+ function smear(amount){
+  actor.scale.set(.79,.79*(1-.29*amount),.79*(1+1.1*amount))
+  if(amount<.025)return
+  if(!echoes.length){
+   for(let i=1;i<=2;i++){
+    const ghost=actor.clone(),pairs=[],copies=new Map()
+    function pair(a,b){
+     pairs.push([a,b]);copies.set(a,b)
+     a.children.forEach((c,k)=>pair(c,b.children[k]))
+    }
+    pair(actor,ghost)
+    for(const [a,b] of pairs){
+     if(a.isSkinnedMesh){
+      b.skeleton=a.skeleton.clone()
+      b.skeleton.bones=a.skeleton.bones.map(bone=>copies.get(bone))
+      b.bind(b.skeleton,a.bindMatrix)
+     }
+     if(a.isMesh){
+      b.material=a.material.clone();b.material.transparent=true;b.material.depthWrite=false
+     }
+    }
+    scene.add(ghost);echoes.push({ghost,pairs,i})
+   }
+  }
+  for(const {ghost,pairs,i} of echoes){
+   for(const [a,b] of pairs){
+    b.position.copy(a.position);b.quaternion.copy(a.quaternion);b.scale.copy(a.scale)
+    if(a.isMesh)b.material.opacity=a.material.opacity*amount*(i===1?.29:.12)
+   }
+   ghost.translateZ(-i*.58*amount);ghost.visible=true
+  }
+ }
  let pose,active=null,cooldown=0
  const gaze=new T.Vector3(),target=new T.Vector3()
  const ready=new GLTFLoader().loadAsync('./messenger.glb?v=46').then(model=>{
@@ -125,6 +159,8 @@ export function sightings(scene,shade){
  let guiding=false
  function update(dt,t,p,cam,age,guide){
   if(!pose)return
+  for(const e of echoes)e.ghost.visible=false
+  actor.scale.setScalar(.79)
   if(guide){
    guiding=true;active=null
    actor.position.set(guide.x,guide.y||0,guide.z||14)
@@ -137,7 +173,10 @@ export function sightings(scene,shade){
     actor.userData.fade=guide.fade
     actor.traverse(o=>{if(o.isMesh){o.material.opacity=guide.fade;o.material.transparent=guide.fade<1;o.material.depthWrite=guide.fade===1}})
    }
-   pose(guide.fold,t,.1*sin(2*t),guide.stride?1:0,guide.stride,.25*sin(t))
+   const streak=guide.stretch||0
+   pose(guide.fold,t,.1*sin(2*t),0,0,.25*sin(t))
+   smear(streak)
+   shadow.scale.x*=1+streak
    return
   }
   if(guiding){guiding=false;actor.visible=shadow.visible=false}
@@ -163,8 +202,10 @@ export function sightings(scene,shade){
   if(a.escape<0&&(near<(s.turn?3.2:4.55)||age<.32||u>3.25||abs(p.x-s.x)>3.6))a.escape=max(.66,u)
   const r=a.escape<0?0:max(0,u-a.escape)
   const peek=smooth(u,0,.56)-.24*smooth(u,.96,1.24)+.24*smooth(u,1.28,1.73)-.13*sin(PI*min(1,r/.22))
-  const fold=smooth(r,.045,.4),run=smooth(r,.3,.56),dash=max(0,r-.31)
-  const distance=5.65*(dash<.22?dash*dash/.44:dash-.11)
+  const fold=smooth(r,.045,.34),dash=max(0,r-.34)
+  const span=s.turn?9.2:2*s.edge+1.9
+  const distance=span*(.46*smooth(dash,0,.19)+.54*smooth(dash,.32,.54))
+  const streak=sin(PI*min(1,dash/.19))**2+sin(PI*min(1,max(0,dash-.32)/.22))**2
   const start=s.edge+.84-peek*(s.turn?1.04:1.23)
   const bend=s.turn?smooth(distance,.05,1.4):0
   let x=s.x+d*(start-(s.turn?min(distance,.95):distance)),z=s.z+max(0,distance-.75)*bend
@@ -177,9 +218,10 @@ export function sightings(scene,shade){
   actor.position.set(x,s.y+(s.turn?.026:.002),z);actor.rotation.y=facing
   actor.visible=shadow.visible=true
   const fade=s.turn?1-smooth(distance,6,9):1-smooth(distance,s.edge+start+.82,s.edge+start+2.16)
-  pose(fold,u,d*peek*(1-fold),run,distance*2.42,(1-fold)*T.MathUtils.clamp((x-p.x)/max(near,1),-.62,.62))
+  pose(fold,u,d*peek*(1-fold),0,0,(1-fold)*T.MathUtils.clamp((x-p.x)/max(near,1),-.62,.62))
   shadow.position.set(x,s.y+(s.turn?.033:.009),z);shadow.rotation.z=facing
-  shadow.scale.set(1.7,.92+fold*2.33,1)
+  smear(streak)
+  shadow.scale.set(1.7,(.92+fold*2.33)*(1+streak),1)
   shadow.material.opacity=.81*fade
   if(actor.userData.fade!==fade){
    actor.userData.fade=fade
