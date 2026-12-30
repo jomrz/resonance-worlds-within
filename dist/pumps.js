@@ -88,6 +88,58 @@ export function pumps({T,scene,box,rod,cyl,obj,mat,glow,grain,floorTex,oak,walnu
  aperture.rotation.y=PI
  const pool=mesh(new T.PlaneGeometry(12,8,50,44),new T.MeshPhongMaterial({color:0x115363,emissive:0x073842,shininess:85,flatShading:true}),0,-4.52,33)
  pool.rotation.x=-PI/2
+ // A pair of reciprocating feed pumps suspended over the cistern.
+ // One follows the messenger, the other follows the receiver.
+ const machines=[]
+ const enamel=mat(0x205054,grain,24),brass=mat(0xbe8442,null,36)
+ const barrel=new T.CylinderGeometry(1,1,1,24)
+ const block=new T.BoxGeometry()
+ for(const s of [-1,1]){
+  const x=4.17*s,z=32.8
+  const part=(g,m,u,y,v)=>mesh(g,m,x+u,y,z+v)
+  function drum(m,y,r,h,v=0,u=0){
+   const o=part(barrel,m,u,y,v);o.scale.set(r,h,r);return o
+  }
+  function bar(m,u,y,v,w,h,d){
+   const o=part(block,m,u,y,v);o.scale.set(w,h,d);return o
+  }
+  bar(metal,s*.36,-3.85,0,2.92,.32,2.62)
+  for(const k of [-1,1]){
+   bar(brass,s*.36,-3.67,k*1.22,2.92,.05,.07)
+   drum(metal,-1.72,.078,3.98,0,k*.79)
+   drum(brass,-2.67,.14,.21,0,k*.79)
+   drum(rust,-4.4,.2,1.2,k*.68)
+  }
+  drum(enamel,-3.09,.88,1.16)
+  drum(brass,-2.3,.35,.52)
+  drum(enamel,-.14,.85,1.05)
+  drum(rust,.88,.32,1.12)
+  for(const y of [-3.57,-2.55,-.62,.36])drum(metal,y,.95,.14)
+  for(const y of [-2.07,.57,1.42])drum(brass,y,.44,.1)
+  bar(rust,s*.84,1.42,0,1.7,.44,.45)
+  for(let j=0;j<9;j++){
+   const a=j*PI/4.5
+   drum(brass,-2.43,.059,.13,.79*cos(a),.79*sin(a))
+  }
+  const piston=drum(metal,-1.48,.22,1.85)
+  const collar=drum(brass,-1.36,.48,.23)
+  const face=drum(black,-.14,.63,.18,-.87);face.rotation.x=PI/2
+  part(new T.TorusGeometry(.61,.06,8,32),brass,0,-.14,-.98)
+  for(let j=-3;j<=3;j++){
+   const a=j*.61
+   bar(j?amber:teal,sin(a)*.48,-.14+cos(a)*.48,-.98,.04,j?.1:.19,.04).rotation.z=-a
+  }
+  const hand=new T.Group();root.add(hand);hand.position.set(X+x,-.14,z-1.02)
+  const needle=new T.Mesh(block,ice);hand.add(needle)
+  needle.scale.set(.038,.44,.035);needle.position.y=.17
+  const lamp=drum(amber,-3.62,.38,.06,-.99)
+  machines.push({s,hand,piston,collar,lamp})
+ }
+ // Reflected light under the cat marks the far landing.
+ const beacon=mesh(new T.PlaneGeometry(3.2,2.2),new T.MeshBasicMaterial({
+  map:soft,color:0xffb95a,transparent:true,depthWrite:false,blending:T.AdditiveBlending
+ }),0,-3.575,38.6)
+ beacon.rotation.x=-PI/2
  // Four warm ripples travel from the messenger toward Blue. The cyan
  // response comes from the near edge and settles as the waves coincide.
  const ripples=[]
@@ -150,9 +202,22 @@ export function pumps({T,scene,box,rod,cyl,obj,mat,glow,grain,floorTex,oak,walnu
   if(!root.visible)return
   aperture.visible=state.open
   const h=state.hz,match=Math.exp(-3*(h-4)**2)
+  const hz=state.stable&&!state.observing?4:h
+  const beat=t*PI*2
+  beacon.material.opacity=state.open?0:.53+.23*cos(beat)
+  for(const m of machines){
+   const f=m.s<0?4:hz
+   // Slow the visible stroke to one cycle per four pulses.
+   const stroke=.39*cos(beat*f/4)
+   m.hand.rotation.z=(f-4)*.61
+   m.piston.position.y=-1.39+stroke*.3
+   m.collar.position.y=-1.36+stroke
+   m.lamp.material=state.stable||abs(hz-4)<.21?teal:amber
+   m.lamp.scale.x=m.lamp.scale.z=.32+.28*stroke
+  }
   if(state.observing){
    dial.value=h;reading.textContent=h.toFixed(1)+' Hz'
-   target.textContent=state.open?'Explore the standing waves':state.stable?'The stones rise':state.hold?'Hold the match…':'Tune the three echoes  ·  4 Hz'
+   target.textContent=state.open?'Explore the standing waves':state.stable?'The stones rise':state.hold?'Hold the match…':'Match the brass gauges  ·  4 Hz'
   }
   for(let i=0;i<8;i++){
    const slab=slabs[i],lift=state.stable?min(1,max(0,state.raised*1.6-i*.08)):0
