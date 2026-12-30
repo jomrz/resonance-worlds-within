@@ -52,10 +52,25 @@ export function mansion({T,box,ball,rod,cyl,obj,mat,texture,grit,block,shade,lam
   c.beginPath();c.ellipse(128,192,109,171,0,0,tau);c.fill()
   c.fillStyle='#29201e';c.fill(new Path2D('M43 277 Q55 246 103 235 L104 216 Q57 173 76 124 C102 62 181 96 179 144 L195 172 L181 177 Q185 214 150 212 L156 233 Q198 241 210 284 Q128 402 43 277'));grit(c,w,h,16000)
  })
- const portrait=mat(0xffffff,cameo)
+ const portraits=[]
+ function changePortraits(camera,time,disabled){
+  if(disabled)return
+  for(const q of portraits){
+   const screen=q.point.copy(q.o.position).project(camera)
+   const away=screen.z>1||Math.abs(screen.x)>1.55
+   if(!away){q.since=time;continue}
+   if(time-q.since>6){
+    q.o.scale.x*=-1
+    q.o.material.color.setHex(q.o.scale.x<0?0x92dcd7:0xffffff)
+    q.since=time
+   }
+  }
+ }
  for(let z of [11.8,16,20.3,22.1]){
   box(2.64,2.85,z,.14,2,1.38,dark);box(2.55,2.85,z,.06,1.89,1.28,gold)
-  obj(new T.PlaneGeometry(1.15,1.74),portrait,2.51,2.85,z,0,-PI/2)
+  const o=new T.Mesh(new T.PlaneGeometry(1.15,1.74),mat(0xffffff,cameo))
+  o.material.side=T.DoubleSide;o.position.set(2.51,2.85,z);o.rotation.y=-PI/2;scene.add(o)
+  portraits.push({o,point:new T.Vector3(),since:z%5})
  }
  for(let z of [12.6,15.4])box(-2.71,1.59,z,.34,3.18,.21,oak)
  solid(-2.8,4.06,14,.2,1.88,2.8,walnut)
@@ -289,5 +304,5 @@ export function mansion({T,box,ball,rod,cyl,obj,mat,texture,grit,block,shade,lam
   }
   return null
  }
- return {can,height,clips,zone,jamb}
+ return {portraits:changePortraits,can,height,clips,zone,jamb}
 }

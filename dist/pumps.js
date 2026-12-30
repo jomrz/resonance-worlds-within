@@ -181,23 +181,15 @@ export function pumps({T,GLTFLoader,scene,box,rod,cyl,obj,mat,glow,grain,floorTe
  const dial=document.getElementById('frequency'),panel=document.getElementById('receiver')
  const target=document.getElementById('target'),reading=document.getElementById('reading')
  dial.oninput=()=>state.tune(+dial.value)
- let run=-1
+ let run=-1,replay=typeof location!=='undefined'&&new URLSearchParams(location.search).has('shadow')
+ const waiting=()=>replay||!state.called
  function cue(p,t){
   if(inWing(p)&&p.z>=21&&!state.open)return {x:X,y:-3.6,z:38.6,angle:PI,fold:0,stride:0,fade:1}
-  if(state.called&&run<0)return null
+  if(!waiting()&&run<0)return null
   if(abs(p.z-14)>6||p.x>3||p.x< -18||p.y>.75)return null
   const u=run<0?0:t-run
   if(u>3.06){run=-1;return null}
-  let travel=0,stretch=0,reach=0
-  for(const [at,duration,length] of [[.38,.58,4.6],[1.02,.51,3.8],[1.69,.64,5.2]]){
-   const v=max(0,min(1,(u-at)/duration))
-   const front=T.MathUtils.smoothstep(v,0,.51)
-   const rear=T.MathUtils.smoothstep(v,.53,1)
-   travel+=length*rear
-   reach+=length*(front-rear)
-   stretch+=front-rear
-  }
-  return {x:-2.1-travel,fold:T.MathUtils.smoothstep(u,0,.38),stretch,reach,fade:1-T.MathUtils.smoothstep(u,2.61,3.06)}
+  return {x:-2.1,fold:0,angle:PI/2,journey:run<0?undefined:u,fade:1-T.MathUtils.smoothstep(u,2.76,3.06)}
  }
  function action(p){
   if(inWing(p)){
@@ -206,7 +198,7 @@ export function pumps({T,GLTFLoader,scene,box,rod,cyl,obj,mat,glow,grain,floorTe
    if(p.z>=25.3&&p.z<29&&(!state.stable||state.open))return 'Observe'
    if(state.open&&p.z>40.4&&abs(p.x-X)<2.3)return 'Baths'
   }else if(p.y<.6){
-   if(!state.called&&abs(p.z-14)<.94&&abs(p.x+2.1)<4.6)return 'Call'
+   if(waiting()&&abs(p.z-14)<.94&&abs(p.x+2.1)<4.6)return 'Call'
    if(state.called&&hypot(p.x+15.7,p.z-14)<1.65)return 'Hatch'
   }
  }
@@ -222,7 +214,7 @@ export function pumps({T,GLTFLoader,scene,box,rod,cyl,obj,mat,glow,grain,floorTe
   if(a==='Call')return 'Send a pulse to the cat'
   if(a==='Hatch')return 'Lift the brass ring'
   if(p.y<.65&&abs(p.z-14)<1.55&&p.x< -2.8&&p.x> -21)
-   return state.called?'Follow the brass tacks to the hatch':'Call the cat at the hall opening first'
+   return !waiting()?'Follow the brass tacks to the hatch':'Call the cat at the hall opening first'
   if(p.y<.65&&abs(p.x)<2.7&&p.z>7.5&&p.z<18)return state.called?'Follow the brass tacks into the wall':'Find the cat beside the wall opening'
   if(p.z<7.5&&p.z>0&&abs(p.x)<3&&t>4&&!state.crossed)return 'Turn toward the Long Hall to find the cat'
  }
@@ -276,6 +268,6 @@ export function pumps({T,GLTFLoader,scene,box,rod,cyl,obj,mat,glow,grain,floorTe
   pos.needsUpdate=true
 
  }
- return {state,action,hint,tick,cue,call(t){run=t;state.call()},
+ return {state,action,hint,tick,cue,call(t){replay=false;run=t;state.call()},
   clips(x,y,z){return z<8.15||z>43.85||abs(x-X)>(z<25?1.72:5.38)||y<floor(z)+.19||y>(z<25?floor(z)+2.83:4.55)}}
 }

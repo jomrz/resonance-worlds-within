@@ -1,14 +1,15 @@
+import {houseDream} from './houseDream.js?v=69'
 import {placeDesk} from './desk.js?v=63'
-import {vision} from './resonance.js?v=32'
+import {vision} from './resonance.js?v=69'
 import {signal,advance,pumpSignal} from './observer.js?v=62'
-import {pumps} from './pumps.js?v=68'
+import {pumps} from './pumps.js?v=69'
 import {origin as X,inWing,floor as serviceFloor,passage as serviceCan} from './undertone.js?v=62'
 import {atelier,characterDetail} from './atelier.js?v=59'
 import {wandering} from './wandering.js?v=57'
 import {joinery} from './joinery.js?v=51'
-import {sightings} from './messenger.js?v=68'
+import {sightings} from './messenger.js?v=69'
 import {reverie} from './reverie.js?v=56'
-import {mansion} from './mansion.js?v=56'
+import {mansion} from './mansion.js?v=69'
 import * as T from 'three'
 import {GLTFLoader} from './GLTFLoader.js'
 import {rig} from './poses.js?v=32'
@@ -392,6 +393,8 @@ function toggleView(){
 }
 $('observe').onclick=toggleView
 function drawField(dt){
+ const flux=houseState(renderer,p,dt,t,yaw,scanning,inWing(p),tier,t-beat)
+ if(!inWing(p))amber.color.g+=.067*flux.drift*sin(flux.time*.78)
  const next=tuning.observing?'pump':scanning?'house':''
  if(next!==mode){
   mode=next;fieldTone=signal();locked=tuning.stable
@@ -403,7 +406,7 @@ function drawField(dt){
   lastBeat=beat
   if(beat>=0&&mode)fronts.unshift(fronts.pop().set(p.x,p.y+.8,p.z,t))
  }
- if(lensLayer.hidden)return false
+ if(lensLayer.hidden&&(inWing(p)||still||tier===0))return false
  if(lensLayer.width!==innerWidth||lensLayer.height!==innerHeight){
   lensLayer.width=innerWidth;lensLayer.height=innerHeight
  }
@@ -411,8 +414,8 @@ function drawField(dt){
  if(mode==='pump'){
   pumpSignal(fieldTone,p,X,tuning,dt)
   if(!locked&&tuning.stable){locked=true;fieldTone.releaseAge=0}
- }else advance(fieldTone,dt,yaw)
- lens(p,t,fieldTone,blend,fronts,t)
+ }else {advance(fieldTone,dt,yaw,flux.hz);fieldTone.calm=flux.lock}
+ lens(p,t,fieldTone,blend,fronts,t,flux)
  return true
 }
 const title=document.querySelector('h1')
@@ -470,6 +473,7 @@ const stranger=new T.Mesh(new T.PlaneGeometry(1.96,3.85),new T.MeshBasicMaterial
 stranger.rotation.y=-PI/2;scene.add(stranger)
 const stillRoom=new V(0,0,0)
 const still=matchMedia('(prefers-reduced-motion: reduce)').matches
+const houseState=houseDream(scene,cam,soft,paper,grain,floorTex,still)
 let nextBolt=9+Math.random()*9,bolt=-10
 function weather(){
  if(t>nextBolt){bolt=t;nextBolt=t+21+Math.random()*31}
@@ -498,6 +502,7 @@ function crossDoor(dest){
 }
 
 const messenger=sightings(scene,shade)
+let calledAt=-10
 let viewing=false,returnLook
 let yaw=0,pitch=.14,t=0,beat=-5,up=false,climb=null,drag=null,stick=null,anim,manual=0,speed=0
 const keys=new Set(),move=new T.Vector2(),joy=$('joy')
@@ -539,7 +544,7 @@ function action(){
  const a=nearby()
  if(a==='Call'){
   clear();speed=0
-  lower.call(t);beat=t;ring.position.copy(p);ring.position.y+=.06
+  calledAt=t;lower.call(t);beat=t;ring.position.copy(p);ring.position.y+=.06
   yaw=-PI/2;pitch=.14;return
  }
  if(a==='Hatch'){crossDoor([X,0,10.4,PI]);return}
@@ -568,6 +573,10 @@ function action(){
 $('action').onclick=action;$('home').onclick=()=>inNook()?doorway():reset()
 $('look').onclick=()=>{yaw=PI-blue.rotation.y;pitch=.19}
 window.onkeydown=e=>{
+ if(scanning&&e.code==='Escape'){scanning=false;return}
+ if(scanning&&['ArrowLeft','ArrowRight'].includes(e.code)){
+  e.preventDefault();const d=$('houseHz');d.value=+d.value+(e.code==='ArrowLeft'?-.1:.1);return
+ }
  if(e.code==='KeyO'){if(!e.repeat)toggleView();return}
  if(tuning.observing){
   e.preventDefault()
@@ -765,11 +774,15 @@ function camera(dt=.016){
   if(!w)transition=null
  }
  const separation=hypot(cam.position.x-p.x,cam.position.z-p.z,cam.position.y-p.y-1.1)
- const opacity=viewing?0:T.MathUtils.smoothstep(separation,.68,1.66)
+ // See the courier through Blue while looking down the narrow passage.
+ const u=t-calledAt
+ const followInk=!inWing(p)&&abs(yaw+PI/2)<.23&&abs(p.z-14)<1.3&&p.x>-5
+  ?T.MathUtils.smoothstep(u,0,.32)*(1-T.MathUtils.smoothstep(u,2.76,3.34)):0
+ const opacity=viewing?0:T.MathUtils.smoothstep(separation,.68,1.66)*(1-followInk)
  nearFade=opacity<nearFade?opacity:nearFade+(opacity-nearFade)*(1-exp(-15*dt))
  if(nearFade>.997)nearFade=1
  blue.visible=nearFade>.01
- for(const m of blueMaterials)m.opacity=nearFade
+ for(const m of blueMaterials){m.opacity=nearFade;m.depthWrite=nearFade>.9}
 }
 function aimCamera(dt=.016){
  if(tuning.observing){
@@ -812,6 +825,7 @@ function aimCamera(dt=.016){
   continue
  }
  if(!up&&q.z>7.52){
+   if(q.z>8.4&&q.z<25.95&&q.x>2.23&&p.x<2.48){d=max(.06,a-.12);break}
    if((q.z>43.52?(p.y<4||dream.clips(q.x,q.y,q.z)):house.clips(q.x,q.y,q.z))||hits(q.x,q.y,q.z,.19)){d=max(.06,a-.09);break}
    continue
   }
@@ -871,10 +885,11 @@ function frame(now){
  wing.visible=!inWing(p)&&!maze.active&&p.z>24
  dream.update(t,age,maze.active||inWing(p)?stillRoom:p,ring.position);weather()
  messenger.update(dt,t,p,cam,age,lower.cue(p,t))
+ house.portraits?.(cam,t,still||inWing(p))
  let msg=maze.active?'':a==='Open'?'The Wandering Hall / Tap Open or press E':a==='Through'?'Step through to the little round window':p.z>55&&age>5?'Pulse to call the pages':climb?(climb.auto?'Spiral staircase':'Forward to continue / Back to reverse'):viewing?'Drag to look around / Move to return':a==='Look'?'Look through the round window':a==='Enter'?'The Round Window / Enter the scribble lab':a!=='Pulse'?'Walk onto the stairs or tap '+a:t<7?help:p.z<7.4&&!up&&t<16?'The Long Hall is behind the starting spot':age<2&&p.z<8?'The instrument answers':up?'Upper gallery':''
  msg=lower.hint(p,a,t)??msg
  if($('msg').textContent!==msg)$('msg').textContent=msg
- $('msg').hidden=!msg
+ $('msg').hidden=!msg||scanning
  needle.rotation.z=.34+.07*sin(t*2)-k*1.25;trace(t,k)
  ring.visible=age<1.7;ring.scale.setScalar(.2+age*4);ring.material.opacity=max(0,1-age/1.7)
  dust.position.y=sin(t*.36)*.16;dust.position.x=sin(t*.17)*.37
@@ -901,6 +916,7 @@ if(location.search.includes('dream')){p.set(7.3,level,42.56);yaw=PI;pitch=.04;bl
 if(location.search.includes('wander')){p.set(-1,0,20);yaw=-PI/2;pitch=.1;blue.rotation.y=-PI/2}
 if(location.search.includes('hall')){p.set(0,0,11.75);yaw=PI;blue.rotation.y=0}
 
+if(new URLSearchParams(location.search).has('shadow')){p.set(-.9,0,14);yaw=-PI/2;pitch=.13;blue.rotation.y=PI/2}
 if(location.search.includes('return')){p.set(.05,0,-6.21);yaw=PI;blue.rotation.y=0}
 if(new URLSearchParams(location.search).has('observer')){
  if(tuning.called){crossDoor([X,-3.6,27.5,PI]);tuning.observe(true)}

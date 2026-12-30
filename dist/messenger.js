@@ -60,7 +60,7 @@ export function messengerRig(model){
   turn(mid,(db-da)*weight,0,0)
   turn(end,(-db+flex*.51*cos(swing*PI))*weight,0,0)
  }
- return function pose(fold,time,lean=0,run=0,stride=0,look=0,glide=0,reach=0){
+ return function pose(fold,time,lean=0,run=0,stride=0,look=0,glide=0){
   for(const [b,r,p] of base){b.quaternion.copy(r);b.position.copy(p)}
   mixer.setTime(fold*(clip.duration-.00001))
   for(const [b,r,p] of base){r.copy(b.quaternion);p.copy(b.position)}
@@ -89,17 +89,6 @@ export function messengerRig(model){
    turn('Tail'+j,.078*run*sin(stride-.43*j)+.065*glide*sin(time*7-.53*j),.085*sin(time*3.1-j*.43),.035*cos(time*3-j*.6))
   }
   root.updateMatrixWorld(true)
-  // Extend the torso in the travel direction, leaving paws and face full size.
-  if(reach>0){
-   a.set(0,0,1).applyQuaternion(root.parent.quaternion)
-   for(const [joint,fraction] of [[bones.Spine,.4],[bones.Chest,.6]]){
-    inv.copy(joint.parent.matrixWorld).invert()
-    b.copy(a).multiplyScalar(reach*fraction).applyMatrix4(inv)
-    c.set(0,0,0).applyMatrix4(inv)
-    joint.position.add(b.sub(c))
-    joint.updateMatrixWorld(true)
-   }
-  }
   if(samples.length){
    let low=Infinity
    for(const i of samples){
@@ -124,71 +113,120 @@ export function sightings(scene,shade){
   {x:7.3,z:57.36,y:4.1,edge:2.94,side:1,range:9},
   {x:-7.3,z:57.36,y:4.1,edge:2.94,side:-1,range:9}
  ]
- // Two translucent poses share geometry and textures with the messenger.
- const echoes=[]
- function smear(amount,extended=false){
-  if(!extended)actor.scale.set(.79,.79*(1-.22*amount),.79*(1+2.15*amount))
-  if(amount<.025)return
-  if(!echoes.length){
-   for(let i=1;i<=2;i++){
-    const ghost=actor.clone(),pairs=[],copies=new Map()
-    function pair(a,b){
-     pairs.push([a,b]);copies.set(a,b)
-     a.children.forEach((c,k)=>pair(c,b.children[k]))
-    }
-    pair(actor,ghost)
-    for(const [a,b] of pairs){
-     if(a.isSkinnedMesh){
-      b.skeleton=a.skeleton.clone()
-      b.skeleton.bones=a.skeleton.bones.map(bone=>copies.get(bone))
-      b.bind(b.skeleton,a.bindMatrix)
-     }
-     if(a.isMesh){
-      b.material=a.material.clone();b.material.transparent=true;b.material.depthWrite=false
-     }
-    }
-    scene.add(ghost);echoes.push({ghost,pairs,i})
-   }
-  }
-  for(const {ghost,pairs,i} of echoes){
-   for(const [a,b] of pairs){
-    b.position.copy(a.position);b.quaternion.copy(a.quaternion);b.scale.copy(a.scale)
-    if(a.isMesh)b.material.opacity=a.material.opacity*amount*(i===1?.17:.065)
-   }
-   ghost.translateZ(-i*.58*amount);ghost.visible=true
+ // The trail follows the route backwards in time, not the camera.
+ const ink=new T.Group(),pads=[],eyes=[],embers=[]
+ scene.add(ink)
+ // Feathered edge around a negative silhouette keeps it readable on black wood.
+ const mask=document.createElement('canvas');mask.width=256;mask.height=192
+ const brush=mask.getContext('2d')
+ const outline=new Path2D('M14 174 Q54 139 83 106 L69 29 Q104 46 114 61 Q132 56 149 61 L190 21 L179 104 Q204 135 244 171 Q143 207 14 174')
+ brush.shadowColor='#b8a1ff';brush.shadowBlur=22;brush.fillStyle='#060414'
+ brush.fill(outline);brush.shadowBlur=7;brush.fill(outline)
+ brush.globalCompositeOperation='destination-in'
+ const edge=brush.createLinearGradient(0,0,0,192)
+ edge.addColorStop(0,'white');edge.addColorStop(.58,'white');edge.addColorStop(1,'transparent')
+ brush.fillStyle=edge;brush.fillRect(0,0,256,192)
+ const map=new T.CanvasTexture(mask);map.colorSpace=T.SRGBColorSpace
+ const crest=new T.Sprite(new T.SpriteMaterial({map,transparent:true,depthWrite:false,fog:false}))
+ ink.add(crest)
+ const disc=new T.PlaneGeometry(1,1)
+ for(let i=0;i<24;i++){
+  const m=shadow.material.clone()
+  m.fog=false;m.color.setHex(0x040211);m.transparent=true;m.depthWrite=false;m.side=T.DoubleSide
+  const o=new T.Mesh(disc,m);pads.push(o);ink.add(o)
+  if(i%3===0){
+   const ember=new T.Sprite(new T.SpriteMaterial({map:shadow.material.map,color:0xab95ed,transparent:true,depthWrite:false,blending:T.AdditiveBlending}))
+   ember.scale.setScalar(.19);embers.push(ember);ink.add(ember)
   }
  }
+ for(const side of [-1,1]){
+  const o=new T.Sprite(new T.SpriteMaterial({map:shadow.material.map,color:0xffd683,transparent:true,blending:T.AdditiveBlending,depthWrite:false}))
+  o.scale.set(.19,.105,1);eyes.push(o);ink.add(o)
+ }
+ function apparition(alpha,height=1){
+  actor.scale.set(.79,.79*height,.79)
+  actor.visible=alpha>.01
+  shadow.material.opacity=.68*alpha
+  if(actor.userData.fade===alpha)return
+  actor.userData.fade=alpha
+  actor.traverse(o=>{
+   if(!o.isMesh)return
+   const m=o.material,soft=alpha<1
+   if(m.transparent!==soft){m.transparent=soft;m.needsUpdate=true}
+   m.opacity=alpha;m.depthWrite=!soft
+  })
+ }
+ function flow(time,duration,path,fade,blink=false){
+  ink.visible=true
+  const melt=smooth(time,0,.42),rise=smooth(time,duration-.52,duration)
+  const liquid=melt*(1-rise)
+  apparition((1-liquid)*fade,1-.96*liquid)
+  const q=path(time),end=path(duration)
+  crest.position.set(q.x,q.y+.32+q.lift,q.z)
+  crest.material.opacity=liquid*fade*(blink?1-smooth(time,.45,.7):1)
+  crest.material.rotation=.21*sin(6*time)+q.tilt*.44
+  crest.scale.set(1.06+.15*sin(5*time),.92+.14*cos(8*time),1)
+  actor.position.set(q.x,q.y,q.z);shadow.position.set(q.x,q.y+.04,q.z)
+  shadow.scale.set(1.6,1.15,1)
+  for(let i=0;i<pads.length;i++){
+   const f=i/(pads.length-1),v=path(time-f*.48)
+   const o=pads[i],w=(1-f*.78)*(.88+.13*sin(time*8-f*9))
+   o.position.set(v.x,v.y+.067+v.lift,v.z)
+   o.rotation.x=-PI/2+v.tilt
+   o.scale.set(w*2.12,w*1.58,1)
+   if(i%3===0){
+    const spark=embers[i/3]
+    spark.position.copy(o.position)
+    spark.position.y+=.12+.15*Math.sin(f*9+time*7)
+    spark.position.z+=.25*Math.sin(time*5+f*6)
+    spark.material.opacity=liquid*fade*(1-f)*(blink?0:.58)
+   }
+   o.material.opacity=liquid*fade*(.68-.44*f)*(blink?1-smooth(time,.45,.7):1)
+  }
+  for(let i=0;i<2;i++){
+   const o=eyes[i]
+   const hall=path===hallPath
+   o.position.set(end.x+(hall?.18:(i-.5)*.22),end.y+1.86+.26*rise,end.z+(hall?(i-.5)*.24:-.14))
+   o.scale.set(hall?.25:.17,hall?.15:.09,1)
+   o.material.opacity=fade*smooth(time,duration-.91,duration-.66)*(1-rise)
+  }
+ }
+ function hallPath(u){
+  const v=smooth(u,.31,2.45),x=-2.1-13.6*v
+  const climb=smooth(v,.21,.36)*(1-smooth(v,.52,.69))
+  return {x,y:0,z:14+1.27*climb+.26*sin(v*PI*4)*(1-climb),lift:.92*climb,tilt:1.5*climb}
+ }
+
  let pose,active=null,cooldown=0
  const gaze=new T.Vector3(),target=new T.Vector3()
  const ready=new GLTFLoader().loadAsync('./messenger.glb?v=46').then(model=>{
   actor.add(model.scene);pose=messengerRig(model)
  }).catch(error=>console.warn('Messenger unavailable',error))
  function reset(){
-  active=null;cooldown=0;actor.visible=shadow.visible=false
+  ink.visible=false;active=null;cooldown=0;actor.visible=shadow.visible=false
   for(const spot of spots)spot.seen=false
  }
  let guiding=false
  function update(dt,t,p,cam,age,guide){
   if(!pose)return
-  for(const e of echoes)e.ghost.visible=false
+  ink.visible=false
   actor.scale.setScalar(.79)
   if(guide){
    guiding=true;active=null
    actor.position.set(guide.x,guide.y||0,guide.z||14)
-   actor.rotation.y=guide.angle??(PI/2+PI*guide.fold)
+   actor.rotation.y=guide.angle??PI/2
    shadow.position.set(guide.x,actor.position.y+.016,actor.position.z)
    shadow.scale.set(1.65,1.1,1)
-   shadow.material.opacity=.78*guide.fade
    actor.visible=shadow.visible=true
-   if(actor.userData.fade!==guide.fade){
-    actor.userData.fade=guide.fade
-    actor.traverse(o=>{if(o.isMesh){o.material.opacity=guide.fade;o.material.transparent=guide.fade<1;o.material.depthWrite=guide.fade===1}})
+   if(guide.journey!==undefined){
+    actor.rotation.y=PI/2
+    pose(0,t,.04*sin(t),0,0,.2*sin(t))
+    flow(guide.journey,2.71,hallPath,guide.fade)
+
+   }else{
+    apparition(guide.fade)
+    pose(guide.fold,t,.08*sin(t),0,0,.25*sin(t))
    }
-   const streak=guide.stretch||0
-   pose(guide.fold,t,.1*sin(2*t),0,0,.25*sin(t)*(1-streak),streak,guide.reach||0)
-   smear(streak,true)
-   shadow.position.x-=(guide.reach||0)/2
-   shadow.scale.x+=guide.reach||0
    return
   }
   if(guiding){guiding=false;actor.visible=shadow.visible=false}
@@ -214,33 +252,22 @@ export function sightings(scene,shade){
   if(a.escape<0&&(near<(s.turn?3.2:4.55)||age<.32||u>3.25||abs(p.x-s.x)>3.6))a.escape=max(.66,u)
   const r=a.escape<0?0:max(0,u-a.escape)
   const peek=smooth(u,0,.56)-.24*smooth(u,.96,1.24)+.24*smooth(u,1.28,1.73)-.13*sin(PI*min(1,r/.22))
-  const fold=smooth(r,.045,.34),dash=max(0,r-.34)
-  const span=s.turn?9.2:2*s.edge+1.9
-  const a1=min(1,dash/.44),a2=min(1,max(0,dash-.53)/.51)
-  const ease=v=>v-sin(2*PI*v)/(2*PI)
-  const distance=span*(.46*ease(a1)+.54*ease(a2))
-  const streak=sin(PI*a1)**2+sin(PI*a2)**2
   const start=s.edge+.84-peek*(s.turn?1.04:1.23)
-  const bend=s.turn?smooth(distance,.05,1.4):0
-  let x=s.x+d*(start-(s.turn?min(distance,.95):distance)),z=s.z+max(0,distance-.75)*bend
-  if(s.turn)x=T.MathUtils.lerp(x,s.x,bend)
-  const facing=PI+d*(PI/2*smooth(r,0,.3)+bend*PI/2)
-  const hidden=s.turn?distance>9.1:distance>s.edge+start+2.18
-  if(hidden||near<-.5||abs(p.y-s.y)>1.2){
+  const blink=s.z===57.36&&d<0
+  function route(time){
+   const v=smooth(time,.32,1.69)
+   const bend=s.turn?smooth(v,0,.38):0
+   return {x:s.x+d*(s.turn?start*(1-bend):start*(1-2*v)),y:s.y+.012,
+    z:s.z+(s.turn?5*v*bend:.4*sin(PI*2*v)),lift:0,tilt:0}
+  }
+  if(r>2.54||near<-.5||abs(p.y-s.y)>1.2){
    active=null;cooldown=2.8;actor.visible=shadow.visible=false;return
   }
-  actor.position.set(x,s.y+(s.turn?.026:.002),z);actor.rotation.y=facing
-  actor.visible=shadow.visible=true
-  const fade=s.turn?1-smooth(distance,6,9):1-smooth(distance,s.edge+start+.82,s.edge+start+2.16)
-  pose(fold,u,d*peek*(1-fold),0,0,(1-fold)*T.MathUtils.clamp((x-p.x)/max(near,1),-.62,.62),streak)
-  shadow.position.set(x,s.y+(s.turn?.033:.009),z);shadow.rotation.z=facing
-  smear(streak)
-  shadow.scale.set(1.7,(.92+fold*2.33)*(1+2*streak),1)
-  shadow.material.opacity=.81*fade
-  if(actor.userData.fade!==fade){
-   actor.userData.fade=fade
-   actor.traverse(o=>{if(o.isMesh){o.material.opacity=fade;o.material.transparent=fade<1;o.material.depthWrite=fade===1}})
-  }
+  const q=route(r)
+  actor.position.set(q.x,q.y,q.z);actor.rotation.y=PI
+  actor.scale.setScalar(.79);shadow.visible=true
+  pose(0,u,d*peek*(1-smooth(r,0,.35)),0,0,T.MathUtils.clamp((q.x-p.x)/max(near,1),-.5,.5))
+  flow(r,2.12,route,1-smooth(r,2.19,2.54),blink)
  }
  return {ready,update,reset}
 }

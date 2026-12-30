@@ -6,7 +6,7 @@ export function vision(renderer,scene,camera,overlay){
  const depth=new T.DepthTexture(1,1,T.UnsignedIntType);
  const capture=new T.WebGLRenderTarget(1,1,{depthTexture:depth,minFilter:T.LinearFilter,magFilter:T.LinearFilter});
  const raster=new T.Scene(), ortho=new T.OrthographicCamera(-1,1,1,-1,0,2);
- const u={fronts:{value:null},now:{value:0},
+ const u={dream:{value:new T.Vector2()},fronts:{value:null},now:{value:0},
   drift:{value:new T.Vector3()},answer:{value:new T.Vector3()},age:{value:0},calm:{value:0},releaseAge:{value:99},
   colorMap:{value:capture.texture},zMap:{value:depth},invProjection:{value:camera.projectionMatrixInverse},
   world:{value:camera.matrixWorld},origin:{value:new T.Vector3()},tick:{value:0},strength:{value:0},
@@ -16,7 +16,7 @@ export function vision(renderer,scene,camera,overlay){
  vertexShader:`varying vec2 st;
  void main(){st=uv;gl_Position=vec4(position.xy,0.,1.);}`,
  fragmentShader:`varying vec2 st;
- uniform sampler2D colorMap,zMap;
+ uniform sampler2D colorMap,zMap;uniform vec2 dream;
  uniform mat4 invProjection,world;
  uniform float tick,strength,now;uniform vec4 fronts[3];
  uniform int count;
@@ -44,6 +44,19 @@ export function vision(renderer,scene,camera,overlay){
   vec2 axis=vec2(dot(ray,world[0].xyz),dot(ray,world[1].xyz))/max(radius,.1);
   bendUV+=axis*wobble*.036*vec2(delta.x/delta.y,1.);
   shine+=crest;
+ }
+ // Depth gated displacement. Protect the player, silhouettes and the near floor.
+ if(dream.x>.001){
+  float farMask=smoothstep(5.5,19.,-eye.z);
+  float fringe=smoothstep(.18,.54,abs(st.x-.5));
+  float a=dream.y*.51;
+  float h=smoothstep(-.8,3.8,p.y-origin.y);
+  vec2 flow=vec2(.014*sin(a+p.z*.23+p.y*.41)+.009*cos(a*.71+p.x*.35),
+     .012*sin(a*.79+p.x*.36)+.022*h*cos(.65*a+p.z*.19));
+  flow*=dream.x*farMask*(.76+.55*fringe);
+  float sampleZ=-eyeZ(clamp(st+flow,vec2(.001),vec2(.999)));
+  bendUV+=flow*smoothstep(3.,6.,sampleZ);
+  shine+=dream.x*farMask*(.115+.08*sin(a+p.z*.27));
  }
  vec2 warped=clamp(st+bendUV,vec2(.001),vec2(.999));
  old=texture2D(colorMap,warped).rgb+shine*vec3(.035,.22,.27);
@@ -103,7 +116,8 @@ export function vision(renderer,scene,camera,overlay){
  p.copy(q).project(camera);
  return [(p.x+1)*overlay.width/2,(1-p.y)*overlay.height/2,p.z<1&&p.z>-1]
  }
- return (pos,t,tone,zoom,fronts,now)=>{
+ return (pos,t,tone,zoom,fronts,now,flux)=>{
+ u.dream.value.set(flux?.drift||0,flux?.time||0);
  u.fronts.value=fronts;u.now.value=now;
  renderer.getDrawingBufferSize(size);
  if(capture.width!==size.x||capture.height!==size.y)capture.setSize(size.x,size.y);
