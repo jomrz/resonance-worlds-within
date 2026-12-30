@@ -7,7 +7,7 @@ import {origin as X,inWing,floor as serviceFloor,passage as serviceCan} from './
 import {atelier,characterDetail} from './atelier.js?v=59'
 import {wandering} from './wandering.js?v=57'
 import {joinery} from './joinery.js?v=51'
-import {sightings} from './messenger.js?v=70'
+import {sightings} from './messenger.js?v=72'
 import {reverie} from './reverie.js?v=56'
 import {mansion} from './mansion.js?v=69'
 import * as T from 'three'
@@ -502,6 +502,8 @@ function crossDoor(dest){
 }
 
 const messenger=sightings(scene,shade)
+let balconyPreview=new URLSearchParams(location.search).has('balcony')
+if(balconyPreview)cv.addEventListener('pointerdown',()=>{balconyPreview=false},{once:true})
 let calledAt=-10
 let viewing=false,returnLook
 let yaw=0,pitch=.14,t=0,beat=-5,up=false,climb=null,drag=null,stick=null,anim,manual=0,speed=0
@@ -871,6 +873,13 @@ function frame(now){
  threshold()
  lower.tick(p,t,dt)
  camera(dt)
+ if(balconyPreview){
+  if(speed>.03||drag||scanning||abs(p.z-33)>.1)balconyPreview=false
+  else{
+   cam.position.set(3.75,3.65,cam.aspect<.85?38.6:36.65)
+   cam.lookAt(3.95,3.13,27.65);blue.visible=false
+  }
+ }
  const label=inNook()?'To doorway':'Reset'
  if($('home').textContent!==label)$('home').textContent=label
  let room=maze.active?'The Wandering Hall':house.zone(p,t)
@@ -884,10 +893,12 @@ function frame(now){
  if($('action').textContent!==b)$('action').textContent=b
  wing.visible=!inWing(p)&&!maze.active&&p.z>24
  dream.update(t,age,maze.active||inWing(p)?stillRoom:p,ring.position);weather()
- messenger.update(dt,t,p,cam,age,lower.cue(p,t))
+ messenger.update(dt,t,p,cam,age,lower.cue(p,t),balconyPreview)
  house.portraits?.(cam,t,still||inWing(p))
  let msg=maze.active?'':a==='Open'?'The Wandering Hall / Tap Open or press E':a==='Through'?'Step through to the little round window':p.z>55&&age>5?'Pulse to call the pages':climb?(climb.auto?'Spiral staircase':'Forward to continue / Back to reverse'):viewing?'Drag to look around / Move to return':a==='Look'?'Look through the round window':a==='Enter'?'The Round Window / Enter the scribble lab':a!=='Pulse'?'Walk onto the stairs or tap '+a:t<7?help:p.z<7.4&&!up&&t<16?'The Long Hall is behind the starting spot':age<2&&p.z<8?'The instrument answers':up?'Upper gallery':''
  msg=lower.hint(p,a,t)??msg
+ if(balconyPreview)msg='Tap to leave the preview'
+ document.body.classList.toggle('balconyPreview',balconyPreview)
  if($('msg').textContent!==msg)$('msg').textContent=msg
  $('msg').hidden=!msg||scanning
  needle.rotation.z=.34+.07*sin(t*2)-k*1.25;trace(t,k)
@@ -904,6 +915,7 @@ function frame(now){
 }
 reset()
 
+if(balconyPreview){p.set(3.55,0,33);yaw=0;pitch=-.17}
 if(new URLSearchParams(location.search).has('lamp')){
  p.set(-3.48,0,2.68);yaw=-1.1;pitch=.09;blue.rotation.y=PI-yaw
 }

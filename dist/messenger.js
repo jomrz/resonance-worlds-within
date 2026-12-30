@@ -201,20 +201,92 @@ export function sightings(scene,shade){
   return {x,y:0,z:14+1.27*climb+.26*sin(v*PI*4)*(1-climb),lift:.92*climb,tilt:1.5*climb}
  }
 
+ // A continuous strip follows the floor, the near face of the post and the upper walk.
+ const route72=[
+  [1.18,.045,26.94],[2.6,.045,27.38],[3.9,.045,27.72],[5.3,.045,27.5],
+  [6.24,.045,27.38],[6.24,.4,27.38],[6.24,.54,27.24],[6.24,3.42,27.24],
+  [6.24,3.56,27.39],[6.24,4.39,27.39],[6.12,4.48,27.4],[6.06,5.19,27.52],
+  [6.22,5.24,27.53],[6.31,4.14,27.63],[6.47,4.14,28.48]
+ ].map(v=>new T.Vector3(...v))
+ const path=new T.CurvePath()
+ for(let i=1;i<route72.length;i++)path.add(new T.LineCurve3(route72[i-1],route72[i]))
+ const strip=new T.PlaneGeometry(1,1,1,160),pos=strip.attributes.position
+ const pathPoints=Array.from({length:161},(_,i)=>path.getPoint(i/160))
+ const ribbon=new T.Mesh(strip,new T.MeshBasicMaterial({color:0x080518,side:T.DoubleSide,transparent:true,depthWrite:false,fog:false,opacity:.93}))
+ ribbon.frustumCulled=false;ribbon.visible=false;scene.add(ribbon)
+ const from=route72[0],to=route72.at(-1)
+ let transfer=-1,visited=false,previewStart=-1
+ function crossShadow(r,t){
+  const front=smooth(r,0,.45),back=smooth(r,.84,1.2)
+  const melt=smooth(r,.60,.85),rise=smooth(r,.89,1.2),arrived=r>=.85
+  const weight=arrived?rise:1-melt,fade=1-smooth(r,2.05,2.42)
+  const anchor=arrived?to:from
+  actor.position.set(anchor.x,anchor.y-.04,anchor.z)
+  actor.rotation.y=arrived?-.64:.58
+  shadow.position.copy(anchor);shadow.scale.set(1.65,1.12,1);shadow.visible=true
+  pose(0,t,.04*sin(t*3),0,0,arrived?-.17:.38)
+  apparition(weight*fade,.035+.965*weight)
+  ribbon.visible=front>back
+  if(ribbon.visible){
+   const pulse=smooth(r,.60,.92)
+   for(let i=0;i<=160;i++){
+    const f=i/160,v=pathPoints[i],vertical=smooth(v.y,.055,.38)*(1-smooth(f,.86,.93))
+    const wave=Math.exp(-((f-pulse)**2)*170)*smooth(r,.6,.69)*(1-smooth(r,.9,1))
+    const width=(.25+.045*sin(f*39+t*5)+.026*cos(f*73-t*9)+.17*wave+.12*(1-vertical))
+      *smooth(f,back-.015,back+.055)*(1-smooth(f,front-.06,front))
+    const offset=.038*sin(f*29-t*4)
+    for(let j=0;j<2;j++){
+     const w=offset+(j?width:-width)
+     pos.setXYZ(2*i+j,v.x+w*vertical,v.y,v.z+w*(1-vertical))
+    }
+   }
+   pos.needsUpdate=true
+  }
+  ink.visible=true
+  pads.forEach(o=>o.visible=false);embers.forEach(o=>o.visible=false)
+  crest.position.set(to.x,4.36,to.z);crest.scale.set(1.05,.76,1);crest.material.rotation=0
+  crest.material.opacity=smooth(r,.36,.45)*(1-rise)
+  for(let i=0;i<2;i++){
+   const o=eyes[i]
+   o.position.set(to.x-.1+(i-.5)*.23,6.17,to.z+.19)
+   o.scale.set(.2,.12,1);o.material.opacity=smooth(r,.82,.86)*(1-smooth(r,1.09,1.2))
+  }
+ }
  let pose,active=null,cooldown=0
  const gaze=new T.Vector3(),target=new T.Vector3()
  const ready=new GLTFLoader().loadAsync('./messenger.glb?v=46').then(model=>{
   actor.add(model.scene);pose=messengerRig(model)
  }).catch(error=>console.warn('Messenger unavailable',error))
  function reset(){
+  transfer=previewStart=-1;visited=false;ribbon.visible=false
   ink.visible=false;active=null;cooldown=0;actor.visible=shadow.visible=false
   for(const spot of spots)spot.seen=false
  }
  let guiding=false
- function update(dt,t,p,cam,age,guide){
+ function update(dt,t,p,cam,age,guide,preview=false){
   if(!pose)return
+  ribbon.visible=false
   ink.visible=false
   actor.scale.setScalar(.79)
+  if(preview){
+   if(previewStart<0)previewStart=t
+   crossShadow((t-previewStart)%3.4-.72,t);return
+  }
+  if(previewStart>=0){previewStart=-1;visited=true;actor.visible=shadow.visible=false}
+  if(p.z<23||p.z>43)visited=false
+  if(!visited&&!guide&&p.y<.5&&p.z>29&&p.z<39&&p.x>-.8&&p.x<6){
+   cam.getWorldDirection(gaze)
+   if(gaze.z<-.65&&[from,to].every(v=>{
+    target.copy(v);target.y+=1;target.project(cam)
+    return target.z<1&&abs(target.x)<.93&&abs(target.y)<.93
+   })){visited=true;transfer=t;active=null}
+  }
+  if(transfer>=0){
+   const r=t-transfer-.45
+   if(!guide&&r<2.42&&p.z>25&&p.z<43){crossShadow(r,t);return}
+   transfer=-1;actor.visible=shadow.visible=false;cooldown=2
+  }
+  if(!pads[0].visible){pads.forEach(o=>o.visible=true);embers.forEach(o=>o.visible=true)}
   if(guide){
    guiding=true;active=null
    actor.position.set(guide.x,guide.y||0,guide.z||14)
