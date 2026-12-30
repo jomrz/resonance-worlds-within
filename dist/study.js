@@ -501,7 +501,7 @@ function action(){
  if(a!=='Pulse'){clear();startStairs(true);return}
  beat=t;ring.position.copy(p);ring.position.y+=.05
 }
-$('action').onclick=action;$('home').onclick=reset
+$('action').onclick=action;$('home').onclick=()=>inNook()?doorway():reset()
 $('look').onclick=()=>{yaw=PI-blue.rotation.y;pitch=.19}
 window.onkeydown=e=>{keys.add(e.code);if(['KeyE','Space','KeyF'].includes(e.code)){e.preventDefault();if(!e.repeat)action()}if(e.code==='KeyC')$('look').click()}
 window.onkeyup=e=>keys.delete(e.code);window.onblur=clear
