@@ -1,3 +1,4 @@
+import {placeDesk} from './desk.js?v=63'
 import {vision} from './resonance.js?v=32'
 import {signal,advance,pumpSignal} from './observer.js?v=62'
 import {pumps} from './pumps.js?v=62'
@@ -251,10 +252,9 @@ function desk(){
  }}
  }
  block(3.28,.83,4.1,1.86,1.28);shade(3.28,.028,.83,6,3)
- box(3.16,.37,2.38,.9,.15,.85);box(3.16,1.26,2.77,1,.15,.13,oak)
- for(let x of [2.8,3.52])for(let z of [2.1,2.73])cyl(x,.2,z,.06,.4,dark)
- for(let i=0;i<6;i++)rod([2.77+i*.156,.4,2.73],[2.77+i*.156,1.25,2.77],.034,walnut)
- block(3.16,2.38,1,.9,1.34)
+ block(3.16,2.43,1.23,.95,1.31)
+ shade(3.16,.016,2.43,1.94,1.47)
+ shade(4.93,1.268,1.41,.55,.48)
  let x=2.43,z=.42
 
  lamp(x,2.01,z,0xffad56,5.2,4.6);aura(x,2.17,z+.2,1.5,0xffb53c,.26)
@@ -331,6 +331,11 @@ for(let [name,refl] of Object.entries({Hide:.013,Oxblood:.009,Brass:.39,Jade:.24
  Object.assign(finish[name],{envMap:env,combine:T.AddOperation,reflectivity:refl})
 }
 finish.Hide.specular.setHex(0x211208)
+new GLTFLoader().loadAsync('./writing-desk.glb?v=63').then(({scene:group})=>{
+ placeDesk(group,env)
+ scene.add(group)
+ renderer.shadowMap.needsUpdate=true
+}).catch(error=>console.warn('Desk furnishings unavailable',error))
 const fittings=new GLTFLoader().loadAsync('./fittings.glb').then(({scene:pieces})=>{
  pieces.traverse(o=>{
  if(!o.isMesh)return
@@ -883,6 +888,9 @@ function frame(now){
 }
 reset()
 
+if(new URLSearchParams(location.search).has('desk')){
+ p.set(2.15,0,3.54);yaw=.43;pitch=.11;blue.rotation.y=PI-yaw
+}
 if(new URLSearchParams(location.search).has('window')){p.set(-11.65,level,34);yaw=0;pitch=.16;blue.rotation.y=PI}
 if(new URLSearchParams(location.search).has('walls')){p.set(-11.87,0,14);yaw=-PI/2;pitch=.08;blue.rotation.y=-PI/2}
 if(location.search.includes('dream')){p.set(7.3,level,42.56);yaw=PI;pitch=.04;blue.rotation.y=0}

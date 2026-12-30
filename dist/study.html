@@ -12,6 +12,9 @@
 #observe[aria-pressed=true]{color:#ffdfa6;border-color:#ffda90}
 .observing #observe{display:none}
 @media(max-height:500px){#observe{top:71px}}
+#credit{position:fixed;right:4%;bottom:4px;z-index:2;color:#e4d7b5;font-size:11px;text-decoration:none;text-shadow:0 1px 3px #000}
+.observing #credit{display:none}
+@media(max-height:500px){#credit{right:48%}}
 </style><script type=importmap>{"imports":{"three":"./three.module.js"}}</script>
-<header><small>RESONANCE &nbsp; / &nbsp; I</small><h1>The Green Study</h1></header>
-<button id=observe title="Observer (O)">Observe</button><button id=quality title="Change graphics quality" aria-label="Change graphics quality"></button><button id=home>Reset</button><div id=msg>WASD to walk &middot; Drag to look &middot; Space to pulse</div><div id=joy><div id=nub></div></div><button id=look aria-label="Center view">&#9678;</button><button id=action>Pulse</button><section id=receiver hidden><strong id=target></strong><input type=range min=1 max=7 step=.1 value=2 id=frequency aria-label="Observer frequency"><small>OBSERVER</small> &nbsp; <output id=reading for=frequency></output></section><div id=load>Opening the study...</div><script type=module src="./study.js?v=62"></script></html>
+<a id=credit href="./credits.html" target="_blank" rel="noopener">Art credits</a><header><small>RESONANCE &nbsp; / &nbsp; I</small><h1>The Green Study</h1></header>
+<button id=observe title="Observer (O)">Observe</button><button id=quality title="Change graphics quality" aria-label="Change graphics quality"></button><button id=home>Reset</button><div id=msg>WASD to walk &middot; Drag to look &middot; Space to pulse</div><div id=joy><div id=nub></div></div><button id=look aria-label="Center view">&#9678;</button><button id=action>Pulse</button><section id=receiver hidden><strong id=target></strong><input type=range min=1 max=7 step=.1 value=2 id=frequency aria-label="Observer frequency"><small>OBSERVER</small> &nbsp; <output id=reading for=frequency></output></section><div id=load>Opening the study...</div><script type=module src="./study.js?v=63"></script></html>

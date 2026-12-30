@@ -1,8 +1,12 @@
 # Resonance: Worlds Within | Project handoff
 
-**December 29, 2026 · Build 62 · Green Study and mansion**
+**December 29, 2026 · Build 63 · Green Study and mansion**
 
 Start with the [live study](https://resonance-baths.etherealfrond3.chatgpt.site/study?v=62&quality=fine). The current priority is making exploration feel effortless and the house feel like a physical place. Preserve the contrast between a believable, slightly unsettling mansion and Blue, a silly creature who loves being there.
+
+**Build 63 · Green Study furnishings**
+
+[Desk view](https://resonance-baths.etherealfrond3.chatgpt.site/study?v=63&desk=1). Choose convincing silhouettes, scale, wear and light response from gameplay distance. The mansion uses late Victorian through 1940s references. Keep other worlds grounded but distinct. Source free assets directly first. Use tools/pack.mjs with Node 24 and ImageMagick 6 to fetch or read the two reviewed Khronos assets from an external cache, then run node tests/desk.mjs and node tests/route.mjs. The generated dist/writing-desk.glb contains five material groups. Retain dist/credits.html and its link for the Wayfair license. Fit and loader checks passed. Visual review and phone performance remain open.
 
 **Build 62 · Observer**
 
