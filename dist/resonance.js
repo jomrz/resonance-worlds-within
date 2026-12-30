@@ -51,12 +51,17 @@ export function vision(renderer,scene,camera,overlay){
   float fringe=smoothstep(.18,.54,abs(st.x-.5));
   float a=dream.y*.51;
   float h=smoothstep(-.8,3.8,p.y-origin.y);
-  vec2 flow=vec2(.014*sin(a+p.z*.23+p.y*.41)+.009*cos(a*.71+p.x*.35),
-     .012*sin(a*.79+p.x*.36)+.022*h*cos(.65*a+p.z*.19));
-  flow*=dream.x*farMask*(.76+.55*fringe);
+  // Blend in shallow facets without stepping the animation clock.
+  vec4 phase=vec4(a+p.z*.23+p.y*.41,a*.71+p.x*.35+1.5707963,
+                  a*.79+p.x*.36,.65*a+p.z*.19+1.5707963);
+  vec4 facets=1.-4.*abs(fract(phase*.15915494+.25)-.5);
+  vec4 waveShape=mix(sin(phase),facets,.28);
+  vec2 flow=vec2(.014*waveShape.x+.009*waveShape.y,
+                 .012*waveShape.z+.022*h*waveShape.w);
+  flow*=.85*dream.x*farMask*(.76+.55*fringe);
   float sampleZ=-eyeZ(clamp(st+flow,vec2(.001),vec2(.999)));
   bendUV+=flow*smoothstep(3.,6.,sampleZ);
-  shine+=dream.x*farMask*(.115+.08*sin(a+p.z*.27));
+  shine+=dream.x*farMask*(.115+.068*sin(a+p.z*.27));
  }
  vec2 warped=clamp(st+bendUV,vec2(.001),vec2(.999));
  old=texture2D(colorMap,warped).rgb+shine*vec3(.035,.22,.27);
