@@ -120,8 +120,8 @@ export function sightings(scene,shade){
  const mask=document.createElement('canvas');mask.width=256;mask.height=192
  const brush=mask.getContext('2d')
  const outline=new Path2D('M14 174 Q54 139 83 106 L69 29 Q104 46 114 61 Q132 56 149 61 L190 21 L179 104 Q204 135 244 171 Q143 207 14 174')
- brush.shadowColor='#b8a1ff';brush.shadowBlur=22;brush.fillStyle='#060414'
- brush.fill(outline);brush.shadowBlur=7;brush.fill(outline)
+ brush.shadowColor='rgba(159,139,215,.48)';brush.shadowBlur=13;brush.fillStyle='#060414'
+ brush.fill(outline);brush.shadowBlur=4;brush.fill(outline)
  brush.globalCompositeOperation='destination-in'
  const edge=brush.createLinearGradient(0,0,0,192)
  edge.addColorStop(0,'white');edge.addColorStop(.58,'white');edge.addColorStop(1,'transparent')
@@ -169,17 +169,21 @@ export function sightings(scene,shade){
   actor.position.set(q.x,q.y,q.z);shadow.position.set(q.x,q.y+.04,q.z)
   shadow.scale.set(1.6,1.15,1)
   for(let i=0;i<pads.length;i++){
-   const f=i/(pads.length-1),v=path(time-f*.48)
-   const o=pads[i],w=(1-f*.78)*(.88+.13*sin(time*8-f*9))
+   // Stretch along the path, then draw the tail in as the cat reforms.
+   const f=i/(pads.length-1),sample=time-f*.94*(1-rise)
+   const v=path(sample),ahead=path(sample+.035),behind=path(sample-.035)
+   const dx=ahead.x-behind.x,dz=ahead.z-behind.z
+   const o=pads[i],w=(1-f*.68)*(.95+.09*sin(time*8-f*9))
    o.position.set(v.x,v.y+.067+v.lift,v.z)
    o.rotation.x=-PI/2+v.tilt
-   o.scale.set(w*2.12,w*1.58,1)
+   o.rotation.z=-Math.atan2(dz,dx)
+   o.scale.set(w*1.55+Math.hypot(dx,dz)*1.7,w*1.36,1)
    if(i%3===0){
     const spark=embers[i/3]
     spark.position.copy(o.position)
     spark.position.y+=.12+.15*Math.sin(f*9+time*7)
     spark.position.z+=.25*Math.sin(time*5+f*6)
-    spark.material.opacity=liquid*fade*(1-f)*(blink?0:.58)
+    spark.material.opacity=liquid*fade*(1-f)*(blink?0:.21)
    }
    o.material.opacity=liquid*fade*(.68-.44*f)*(blink?1-smooth(time,.45,.7):1)
   }

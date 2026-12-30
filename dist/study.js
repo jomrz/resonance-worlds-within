@@ -7,7 +7,7 @@ import {origin as X,inWing,floor as serviceFloor,passage as serviceCan} from './
 import {atelier,characterDetail} from './atelier.js?v=59'
 import {wandering} from './wandering.js?v=57'
 import {joinery} from './joinery.js?v=51'
-import {sightings} from './messenger.js?v=69'
+import {sightings} from './messenger.js?v=70'
 import {reverie} from './reverie.js?v=56'
 import {mansion} from './mansion.js?v=69'
 import * as T from 'three'
