@@ -188,13 +188,16 @@ export function pumps({T,GLTFLoader,scene,box,rod,cyl,obj,mat,glow,grain,floorTe
   if(abs(p.z-14)>6||p.x>3||p.x< -18||p.y>.75)return null
   const u=run<0?0:t-run
   if(u>3.06){run=-1;return null}
-  let travel=0,stretch=0
+  let travel=0,stretch=0,reach=0
   for(const [at,duration,length] of [[.38,.58,4.6],[1.02,.51,3.8],[1.69,.64,5.2]]){
    const v=max(0,min(1,(u-at)/duration))
-   travel+=length*(v-sin(2*PI*v)/(2*PI))
-   stretch+=sin(PI*v)**2
+   const front=T.MathUtils.smoothstep(v,0,.51)
+   const rear=T.MathUtils.smoothstep(v,.53,1)
+   travel+=length*rear
+   reach+=length*(front-rear)
+   stretch+=front-rear
   }
-  return {x:-2.1-travel,fold:T.MathUtils.smoothstep(u,0,.38),stretch,fade:1-T.MathUtils.smoothstep(u,2.61,3.06)}
+  return {x:-2.1-travel,fold:T.MathUtils.smoothstep(u,0,.38),stretch,reach,fade:1-T.MathUtils.smoothstep(u,2.61,3.06)}
  }
  function action(p){
   if(inWing(p)){

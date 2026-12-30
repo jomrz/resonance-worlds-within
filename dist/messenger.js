@@ -60,7 +60,7 @@ export function messengerRig(model){
   turn(mid,(db-da)*weight,0,0)
   turn(end,(-db+flex*.51*cos(swing*PI))*weight,0,0)
  }
- return function pose(fold,time,lean=0,run=0,stride=0,look=0,glide=0){
+ return function pose(fold,time,lean=0,run=0,stride=0,look=0,glide=0,reach=0){
   for(const [b,r,p] of base){b.quaternion.copy(r);b.position.copy(p)}
   mixer.setTime(fold*(clip.duration-.00001))
   for(const [b,r,p] of base){r.copy(b.quaternion);p.copy(b.position)}
@@ -89,6 +89,17 @@ export function messengerRig(model){
    turn('Tail'+j,.078*run*sin(stride-.43*j)+.065*glide*sin(time*7-.53*j),.085*sin(time*3.1-j*.43),.035*cos(time*3-j*.6))
   }
   root.updateMatrixWorld(true)
+  // Extend the torso in the travel direction, leaving paws and face full size.
+  if(reach>0){
+   a.set(0,0,1).applyQuaternion(root.parent.quaternion)
+   for(const [joint,fraction] of [[bones.Spine,.4],[bones.Chest,.6]]){
+    inv.copy(joint.parent.matrixWorld).invert()
+    b.copy(a).multiplyScalar(reach*fraction).applyMatrix4(inv)
+    c.set(0,0,0).applyMatrix4(inv)
+    joint.position.add(b.sub(c))
+    joint.updateMatrixWorld(true)
+   }
+  }
   if(samples.length){
    let low=Infinity
    for(const i of samples){
@@ -115,8 +126,8 @@ export function sightings(scene,shade){
  ]
  // Two translucent poses share geometry and textures with the messenger.
  const echoes=[]
- function smear(amount){
-  actor.scale.set(.79,.79*(1-.22*amount),.79*(1+2.15*amount))
+ function smear(amount,extended=false){
+  if(!extended)actor.scale.set(.79,.79*(1-.22*amount),.79*(1+2.15*amount))
   if(amount<.025)return
   if(!echoes.length){
    for(let i=1;i<=2;i++){
@@ -174,9 +185,10 @@ export function sightings(scene,shade){
     actor.traverse(o=>{if(o.isMesh){o.material.opacity=guide.fade;o.material.transparent=guide.fade<1;o.material.depthWrite=guide.fade===1}})
    }
    const streak=guide.stretch||0
-   pose(guide.fold,t,.1*sin(2*t),0,0,.25*sin(t)*(1-streak),streak)
-   smear(streak)
-   shadow.scale.x*=1+2*streak
+   pose(guide.fold,t,.1*sin(2*t),0,0,.25*sin(t)*(1-streak),streak,guide.reach||0)
+   smear(streak,true)
+   shadow.position.x-=(guide.reach||0)/2
+   shadow.scale.x+=guide.reach||0
    return
   }
   if(guiding){guiding=false;actor.visible=shadow.visible=false}
