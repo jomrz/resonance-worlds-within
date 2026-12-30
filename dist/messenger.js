@@ -122,8 +122,25 @@ export function sightings(scene,shade){
   active=null;cooldown=0;actor.visible=shadow.visible=false
   for(const spot of spots)spot.seen=false
  }
- function update(dt,t,p,cam,age){
+ let guiding=false
+ function update(dt,t,p,cam,age,guide){
   if(!pose)return
+  if(guide){
+   guiding=true;active=null
+   actor.position.set(guide.x,guide.y||0,guide.z||14)
+   actor.rotation.y=guide.angle??(PI/2+PI*guide.fold)
+   shadow.position.set(guide.x,actor.position.y+.016,actor.position.z)
+   shadow.scale.set(1.65,1.1,1)
+   shadow.material.opacity=.78*guide.fade
+   actor.visible=shadow.visible=true
+   if(actor.userData.fade!==guide.fade){
+    actor.userData.fade=guide.fade
+    actor.traverse(o=>{if(o.isMesh){o.material.opacity=guide.fade;o.material.transparent=guide.fade<1;o.material.depthWrite=guide.fade===1}})
+   }
+   pose(guide.fold,t,.1*sin(2*t),guide.stride?1:0,guide.stride,.25*sin(t))
+   return
+  }
+  if(guiding){guiding=false;actor.visible=shadow.visible=false}
   cooldown-=dt
   if(!active&&cooldown<=0){
    cam.getWorldDirection(gaze)

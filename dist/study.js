@@ -1,7 +1,9 @@
+import {pumps} from './pumps.js?v=61'
+import {origin as X,inWing,floor as serviceFloor,passage as serviceCan} from './undertone.js?v=61'
 import {atelier,characterDetail} from './atelier.js?v=59'
 import {wandering} from './wandering.js?v=57'
 import {joinery} from './joinery.js?v=51'
-import {sightings} from './messenger.js?v=51'
+import {sightings} from './messenger.js?v=61'
 import {reverie} from './reverie.js?v=56'
 import {mansion} from './mansion.js?v=56'
 import * as T from 'three'
@@ -368,6 +370,8 @@ for(let j=0;j<22;j++){
 }
 const studyLight=atelier({T,scene,renderer,texture,grain,paper,carpet,floorTex,env,mat,box,rod,obj,cyl,ball,shade,walnut,oak,dark,gold,metal,green,wall,ink,linen,finish,unit,glass,soft,tier})
 const house=mansion({T,box,ball,rod,cyl,obj,mat,texture,grit,block,shade,lamp,glow,aura,oak,walnut,dark,gold,metal,amber,linen,grain,floorTex,carpet,paper,soft,scene})
+const lower=pumps({T,scene,box,rod,cyl,obj,mat,glow,grain,floorTex,oak,walnut,dark,gold,metal,amber,soft})
+const tuning=lower.state
 const title=document.querySelector('h1')
 panels.flush()
 for(let [m,gs] of batches){let o=new T.Mesh(mergeGeometries(gs),m);physicalFinish(o);o.receiveShadow=true;o.castShadow=!m.isMeshBasicMaterial;scene.add(o)}
@@ -459,7 +463,7 @@ const heading=new T.Vector2()
 let pace=0,turnLean=0,gait=0
 function reset(){
  transition=null;stairView=0;boom=3.55;nearFade=1;gait=0
- maze.stop();messenger.reset()
+ maze.stop();messenger.reset();tuning.observe(false)
  viewing=false;up=false;climb=null;p.set(.76,0,3.86);yaw=-.187;pitch=.095;blue.rotation.y=PI-yaw;manual=0;beat=-6;clear()
  if(new URLSearchParams(location.search).has('cat')){p.set(-.91,0,20.05);yaw=PI-.08;pitch=.235;blue.rotation.y=0}
 }
@@ -469,6 +473,9 @@ function doorway(){
  clear();viewing=false;p.set(-12.36,level,27);yaw=0;pitch=.16;blue.rotation.y=PI;boom=2.3
 }
 function nearby(){
+ const pick=lower.action(p)
+ if(pick)return pick
+ if(inWing(p))return 'Pulse'
  if(maze.active)return 'Pulse'
  if(!up&&p.x<-.55&&p.x> -2.5&&p.z>18.96&&p.z<23.87)return 'Open'
  if(viewing)return 'Back'
@@ -487,6 +494,20 @@ function startStairs(auto,v=new T.Vector2(0,-1)){
 }
 function action(){
  const a=nearby()
+ if(a==='Call'){
+  clear();speed=0
+  lower.call(t);beat=t;ring.position.copy(p);ring.position.y+=.06
+  yaw=-PI/2;pitch=.14;return
+ }
+ if(a==='Hatch'){crossDoor([X,0,10.4,PI]);return}
+ if(a==='Climb out'){crossDoor([-15.7,0,14,PI/2]);return}
+ if(a==='Observe'){clear();speed=0;tuning.observe(true);return}
+ if(a==='Back'&&tuning.observing){clear();tuning.observe(false);return}
+ if(a==='Baths'&&tuning.enter()){
+  const seed=new URLSearchParams(location.search).get('seed')||'221332'
+  location.href='./?world=baths&seed='+encodeURIComponent(seed)+'&v=61'
+  return
+ }
  if(a==='Open'){
   maze.build(p.z<21.4?20:22.8);crossDoor([110,0,14,PI/2]);return
  }
@@ -503,7 +524,15 @@ function action(){
 }
 $('action').onclick=action;$('home').onclick=()=>inNook()?doorway():reset()
 $('look').onclick=()=>{yaw=PI-blue.rotation.y;pitch=.19}
-window.onkeydown=e=>{keys.add(e.code);if(['KeyE','Space','KeyF'].includes(e.code)){e.preventDefault();if(!e.repeat)action()}if(e.code==='KeyC')$('look').click()}
+window.onkeydown=e=>{
+ if(tuning.observing){
+  e.preventDefault()
+  if(['ArrowLeft','ArrowDown','KeyA','KeyS'].includes(e.code))tuning.tune(tuning.hz-.1)
+  if(['ArrowRight','ArrowUp','KeyD','KeyW'].includes(e.code))tuning.tune(tuning.hz+.1)
+  if(!e.repeat&&['Escape','Space','KeyE','KeyF'].includes(e.code))action()
+  return
+ }
+ keys.add(e.code);if(['KeyE','Space','KeyF'].includes(e.code)){e.preventDefault();if(!e.repeat)action()}if(e.code==='KeyC')$('look').click()}
 window.onkeyup=e=>keys.delete(e.code);window.onblur=clear
 document.onvisibilitychange=clear
 function steer(e){let b=joy.getBoundingClientRect();move.set(e.clientX-b.left-b.width/2,e.clientY-b.top-b.height/2);move.setLength(clamp((move.length()-5)/29,0,1));$('nub').style.transform='translate('+move.x*27+'px,'+move.y*27+'px)'}
@@ -516,6 +545,7 @@ function release(id){
  }
 }
 function begin(e){
+ if(tuning.observing)return
  if(e.pointerType==='mouse'&&e.button!==0)return
  const el=e.currentTarget,id=e.pointerId
  e.preventDefault()
@@ -574,6 +604,7 @@ function bodyHits(x,y,z){
  return false
 }
 function can(x,z){
+ if(inWing(p))return serviceCan(x,z,tuning.open)
  if(maze.active)return maze.can(x,z)
  if(!up&&z>7.4){
   if(z>43.42)return p.y>4&&dream.can(x,z)&&!bodyHits(x,p.y+.15,z)
@@ -587,6 +618,7 @@ function can(x,z){
 }
 function delta(x){return Math.atan2(sin(x),cos(x))}
 function walk(dt){
+ if(tuning.observing){speed=0;return}
  const key=k=>+keys.has(k)
  let v=new T.Vector2(key('KeyD')-key('KeyA')+key('ArrowRight')-key('ArrowLeft'),key('KeyS')-key('KeyW')+key('ArrowDown')-key('ArrowUp'))
  const usingStick=!v.lengthSq()
@@ -641,7 +673,8 @@ function walk(dt){
   const dx=v.x/steps,dz=v.y/steps
   if(can(p.x+dx,p.z+dz)){p.x+=dx;p.z+=dz}
   else slide(dx,dz)
-  if(!maze.active&&!up&&p.z>=7.4)p.y=house.height(p.x,p.z,p.y)
+  if(inWing(p))p.y=serviceFloor(p.z)
+  else if(!maze.active&&!up&&p.z>=7.4)p.y=house.height(p.x,p.z,p.y)
  }
  function slide(dx,dz){
   const major=abs(dx)>abs(dz)
@@ -651,7 +684,7 @@ function walk(dt){
   // Project onto the free axis. A doorway cue may never oppose the stick.
   if(open(a,0)){p[axis]+=a;return}
   if(abs(b)>.16*abs(a)&&open(0,b)){p[side]+=b;return}
-  if(!up&&!maze.active&&target){
+  if(!up&&!maze.active&&!inWing(p)&&target){
    const center=house.jamb(p,axis,a)
    if(center!==null){
     const step=clamp(center-p[side],-abs(a)*.96,abs(a)*.96)
@@ -695,6 +728,10 @@ function camera(dt=.016){
  for(const m of blueMaterials)m.opacity=nearFade
 }
 function aimCamera(dt=.016){
+ if(tuning.observing){
+  if(cam.fov!==73){cam.fov=73;cam.updateProjectionMatrix()}
+  cam.position.set(X,3.83,26.65);cam.lookAt(X,-3.68,33.3);blue.visible=true;return
+ }
  if(viewing){
   yaw=clamp(yaw,.63,2.51);pitch=clamp(pitch,-.78,.91)
   cam.position.set(-10.5,6.18,33.76);cam.lookAt(-10.5+sin(yaw)*cos(pitch),6.18-sin(pitch),33.76-cos(yaw)*cos(pitch))
@@ -711,7 +748,7 @@ function aimCamera(dt=.016){
  behind.y=p.y+1.98
  cam.position.copy(behind);cam.lookAt(p.x,p.y+.9,p.z);blue.visible=true;return
  }
- const peek=T.MathUtils.smoothstep(-p.x,20.68,21.28)*T.MathUtils.smoothstep(dir.x,.5,.78)*(1-T.MathUtils.smoothstep(min(abs(p.z-18.14),abs(p.z-24.43)),.94,1.62))
+ const peek=inWing(p)?0:T.MathUtils.smoothstep(-p.x,20.68,21.28)*T.MathUtils.smoothstep(dir.x,.5,.78)*(1-T.MathUtils.smoothstep(min(abs(p.z-18.14),abs(p.z-24.43)),.94,1.62))
  let d=climb?1.58:3.55-3.47*peek
  // Anticipate the central post and gallery lip while freely orbiting the staircase.
  if(climb){
@@ -722,6 +759,10 @@ function aimCamera(dt=.016){
  }
  for(let a=.14;a<=d;a+=.065){
  let q=eye.clone().addScaledVector(dir,a)
+ if(inWing(p)){
+  if(lower.clips(q.x,q.y,q.z)){d=max(.06,a-.09);break}
+  continue
+ }
  if(maze.active){
   if(!maze.can(q.x,q.z,.39)||q.y<.16||q.y>4.08){d=max(.06,a-.1);break}
   continue
@@ -770,17 +811,20 @@ function frame(now){
  let dt=min(.05,(now-last)*.001);last=now;t+=dt
  walk(dt)
  threshold()
+ lower.tick(p,t,dt)
  camera(dt)
  const label=inNook()?'To doorway':'Reset'
  if($('home').textContent!==label)$('home').textContent=label
  let room=maze.active?'The Wandering Hall':house.zone(p,t)
+ if(inWing(p))room=tuning.observing?'Observer':p.z<17?'Between the Floors':p.z<25?'The Service Stair':'The Pump Room'
  if(title.textContent!==room)title.textContent=room
  let age=t-beat,k=exp(-age*1.7),a=nearby(),b=climb?'Turn back':a
  if($('action').textContent!==b)$('action').textContent=b
- wing.visible=!maze.active&&p.z>24
- dream.update(t,age,maze.active?stillRoom:p,ring.position);weather()
- messenger.update(dt,t,p,cam,age)
+ wing.visible=!inWing(p)&&!maze.active&&p.z>24
+ dream.update(t,age,maze.active||inWing(p)?stillRoom:p,ring.position);weather()
+ messenger.update(dt,t,p,cam,age,lower.cue(p,t))
  let msg=maze.active?'':a==='Open'?'The Wandering Hall / Tap Open or press E':a==='Through'?'Step through to the little round window':p.z>55&&age>5?'Pulse to call the pages':climb?(climb.auto?'Spiral staircase':'Forward to continue / Back to reverse'):viewing?'Drag to look around / Move to return':a==='Look'?'Look through the round window':a==='Enter'?'The Round Window / Enter the scribble lab':a!=='Pulse'?'Walk onto the stairs or tap '+a:t<7?help:p.z<7.4&&!up&&t<16?'The Long Hall is behind the starting spot':age<2&&p.z<8?'The instrument answers':up?'Upper gallery':''
+ msg=lower.hint(p,a,t)??msg
  if($('msg').textContent!==msg)$('msg').textContent=msg
  $('msg').hidden=!msg
  needle.rotation.z=.34+.07*sin(t*2)-k*1.25;trace(t,k)
@@ -791,7 +835,7 @@ function frame(now){
  details.undo()
  anim(dt,t,gait,0,false,max(0,1-age*2),max(0,1-age*3),0,false,0,0,turnLean,0,0,0)
  details.pose(dt,t,blue,gait,climb,turnLean,still)
- shadow.rotation.x=-PI/2-(p.z>15.35&&p.z<27&&(p.x< -20||p.x< -10.7&&p.x> -14&&p.y>.01)?Math.atan2(4.1,11.65):0);shadow.visible=!climb&&blue.visible;shadow.material.opacity=.88*nearFade;shadow.position.set(p.x,p.y+(p.z>71?.055:.035),p.z)
+ shadow.rotation.x=-PI/2-(inWing(p)?(p.z>17&&p.z<25?-Math.atan(.45):0):p.z>15.35&&p.z<27&&(p.x< -20||p.x< -10.7&&p.x> -14&&p.y>.01)?Math.atan2(4.1,11.65):0);shadow.visible=!climb&&blue.visible;shadow.material.opacity=.88*nearFade;shadow.position.set(p.x,p.y+(p.z>71?.055:.035),p.z)
  renderer.render(scene,cam);requestAnimationFrame(frame)
 }
 reset()
@@ -803,6 +847,7 @@ if(location.search.includes('wander')){p.set(-1,0,20);yaw=-PI/2;pitch=.1;blue.ro
 if(location.search.includes('hall')){p.set(0,0,11.75);yaw=PI;blue.rotation.y=0}
 
 if(location.search.includes('return')){p.set(.05,0,-6.21);yaw=PI;blue.rotation.y=0}
+if(location.search.includes('pump=1')&&tuning.crossed)crossDoor([X,-3.6,40,0])
 Promise.all([new GLTFLoader().loadAsync('./blue.glb'),fittings]).then(([model])=>{
  model.scene.traverse(o=>{
   if(o.isMesh)for(const m of [].concat(o.material)){m.transparent=true;blueMaterials.add(m)}

@@ -1,12 +1,16 @@
 # Resonance: Worlds Within | Project handoff
 
-**December 29, 2026 · Public build 59 · Green Study and mansion**
+**December 29, 2026 · Build 61 · Green Study and mansion**
 
-Start with the [live study](https://resonance-baths.etherealfrond3.chatgpt.site/study?v=59&quality=fine). The current priority is making exploration feel effortless and the house feel like a physical place. Preserve the contrast between a believable, slightly unsettling mansion and Blue, a silly creature who loves being there.
+Start with the [live study](https://resonance-baths.etherealfrond3.chatgpt.site/study?v=61&quality=fine). The current priority is making exploration feel effortless and the house feel like a physical place. Preserve the contrast between a believable, slightly unsettling mansion and Blue, a silly creature who loves being there.
 
-**First task for the next session**
+**Build 61 · The pump room**
 
-Reproduce the round-window recovery bug below, fix the actual button and make its test repeatable. Then capture a real phone performance baseline before adding expensive lighting.
+[Begin in the study](https://resonance-baths.etherealfrond3.chatgpt.site/study?v=61). Turn around and walk down the Long Hall to the cat at the opening (z 14). Call, follow the brass tacks, lift the hatch at x -15.7, descend to the water and Observe. Match the waves at 4 Hz for 1.25 seconds. The bridge rises, then control returns to Blue. Cross to the round light and use Baths. Dreams includes Return to mansion.
+
+The browser stores progress under `resonance.undertone.1`. Fresh Baths links route through the mansion until the first crossing. Mall links remain direct. Use a fresh browser profile to replay. `dist/undertone.js` manages state and walkable boundaries. `dist/pumps.js` builds the new wing and drives its action prompts. GitHub development is canonical. The laptop is for Blender.
+
+Run `node tests/route.mjs` from the repo root with Node 24 for geometry, movement, gating, camera sightlines, persistence and return checks. It stubs rendering and model loads. Browser preview was declined. Next verify the rendered journey and mobile controls, then record real phone performance before adding expensive lighting.
 
 ## Get running
 
@@ -22,13 +26,13 @@ Open [localhost study](http://127.0.0.1:8080/study.html). Use HTTP so WebGL can 
 
 | Where to start | What to try |
 | --- | --- |
-| [Green Study](https://resonance-baths.etherealfrond3.chatgpt.site/study?v=59) | Walk to the desk, climb the spiral and inspect the glowing circular opening by the books. Turn around from spawn for the Long Hall. |
-| [Portrait hall](https://resonance-baths.etherealfrond3.chatgpt.site/study?v=59&hall=1) | Check camera clearance and the changing light along the runner. |
-| [Wandering Hall doors](https://resonance-baths.etherealfrond3.chatgpt.site/study?v=59&wander=1) | Use Open. Take the glowing round-pane exit, then try a second trip and backtrack. |
-| [Inside the walls](https://resonance-baths.etherealfrond3.chatgpt.site/study?v=59&walls=1) | Find the coat button. The lower path runs under the ramp to the gallery. The far sloping beam leads up to the window nook. Face the broken lath to peek through. |
-| [Round-window room](https://resonance-baths.etherealfrond3.chatgpt.site/study?v=59&window=1) | Test Look, Back, the doorway button and walking around the books, spool and seat. |
-| [Upper gallery](https://resonance-baths.etherealfrond3.chatgpt.site/study?v=59&dream=1) | Follow the surreal wing. Test the pages, Pulse and Through. |
-| [Mobile diagnostics](https://resonance-baths.etherealfrond3.chatgpt.site/study?v=59&quality=balanced&fps=1) | Watch frame rate, slowest frame time and movement speed. |
+| [Green Study](https://resonance-baths.etherealfrond3.chatgpt.site/study?v=61) | Walk to the desk, climb the spiral and inspect the glowing circular opening by the books. Turn around from spawn for the Long Hall. |
+| [Portrait hall](https://resonance-baths.etherealfrond3.chatgpt.site/study?v=61&hall=1) | Check camera clearance and the changing light along the runner. |
+| [Wandering Hall doors](https://resonance-baths.etherealfrond3.chatgpt.site/study?v=61&wander=1) | Use Open. Take the glowing round-pane exit, then try a second trip and backtrack. |
+| [Inside the walls](https://resonance-baths.etherealfrond3.chatgpt.site/study?v=61&walls=1) | Find the coat button. The lower path runs under the ramp to the gallery. The far sloping beam leads up to the window nook. Face the broken lath to peek through. |
+| [Round-window room](https://resonance-baths.etherealfrond3.chatgpt.site/study?v=61&window=1) | Test Look, Back, the doorway button and walking around the books, spool and seat. |
+| [Upper gallery](https://resonance-baths.etherealfrond3.chatgpt.site/study?v=61&dream=1) | Follow the surreal wing. Test the pages, Pulse and Through. |
+| [Mobile diagnostics](https://resonance-baths.etherealfrond3.chatgpt.site/study?v=61&quality=balanced&fps=1) | Watch frame rate, slowest frame time and movement speed. |
 | [Scribble lab](https://resonance-baths.etherealfrond3.chatgpt.site/nook.html?from=study) | Separate 2D scene reached from the study. Distinct from the 3D window room. |
 
 The query parameter `v` helps refresh cached files. It does **not** pin an old deployment. For an exact comparison, serve the corresponding Git commit in a separate checkout.
@@ -74,7 +78,7 @@ The Baths emphasize vertical sightlines, a sparse column grid, suspended crossin
 
 ## Engineering baseline and known gaps
 
-**Fix first.** In v59, `study.js` changes the home label to “To doorway” when `inNook()` is true, but assigns `$('home').onclick=reset`. The existing `doorway()` helper clears input and places Blue at approximately (-12.36, 4.1, 27). Test by clicking the real button while standing in the nook and again during Look. Expect the ramp facing out. Outside the nook, Reset should still return to the study. The previous test called the helper directly, so it could miss this wiring bug.
+**Fixed in v60.** In v59, `study.js` changes the home label to “To doorway” when `inNook()` is true, but assigns `$('home').onclick=reset`. The existing `doorway()` helper clears input and places Blue at approximately (-12.36, 4.1, 27). Test by clicking the real button while standing in the nook and again during Look. Expect the ramp facing out. Outside the nook, Reset should still return to the study. The previous test called the helper directly, so it could miss this wiring bug.
 
 **Movement.** v58 added continuous input scaling, acceleration, braking, a rounded body, short collision steps, more constrained doorway assistance and smoother stair camera transitions. Earlier controlled tests covered 432 direction and location combinations. Frames with motion opposing input fell from 32 to zero. At the former joystick threshold, the steady-speed change fell from about 75% to 0.5%. Remaining risks include stops against solid walls, camera clipping and mobile pointer interruptions.
 
@@ -84,7 +88,7 @@ The Baths emphasize vertical sightlines, a sparse column grid, suspended crossin
 
 ## Suggested next session
 
-1. Repair the doorway action and test real UI events. Add a repeatable smoke test for mobile drag, stick release, pointer cancellation and returning from Look.
+1. Run node tests/study.cjs to retest the v60 doorway fix. Check the v61 route in a fresh browser profile.
 2. Record a one-minute phone route from the study to the spiral, through the portrait hall and into the wall. Compare Balanced with Light, including frame spikes and unexpected movement. Keep camera and input symptoms separate from slow rendering.
 3. Capture matching study views at the desk, window chair, staircase and doorway. Prioritize light falloff, shelf depth, book variation and contact shadows. Test one carefully authored replacement prop before rebuilding the room.
 4. Once the benchmark is stable, carry the improvements into the hall and nook. Preserve the unfinished wall cavities and the changing routes.
