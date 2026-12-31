@@ -1,0 +1,23 @@
+name: Check Resonance
+on:
+  push:
+    branches: [development]
+    paths: ['dist/**', '.github/workflows/resonance-pages.yml']
+permissions:
+  contents: read
+concurrency:
+  group: resonance-check
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check game pages, model and JavaScript syntax
+        run: |
+          set -eu
+          for file in index.html study.html descent.html atrium.html blue.glb; do test -s "dist/$file"; done
+          for file in dist/*.js; do node --input-type=module --check < "$file"; done
+          test -z "$(find dist -type l -print -quit)"
