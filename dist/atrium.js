@@ -154,20 +154,64 @@ for(k=0;k<4;k++){
  }
 }
 // Glazed winter garden and a cast concrete ribbon.
-function pathZ(x){
- const t=T.MathUtils.clamp((-24-x)/32,0,1)
- return 4.5*Math.sin(t*2*pi)*Math.sin(t*pi)
+// A level lawn surrounds overlapping, offset rectangular cuts.
+// The same section boundaries drive the concrete mesh and walking limits.
+const cuts=[[-56,-50,-2.45,2.45],[-51,-45,-4,1.6],[-46,-40,-1.7,3.65],
+ [-41,-35,-3.25,2.1],[-36,-30,-1.75,4],[-31,-26,-3.45,1.6],[-27,-24,-2,2]]
+const edges=[...new Set(cuts.flatMap(c=>c.slice(0,2)))].sort((a,b)=>a-b)
+const sections=edges.slice(1).map((b,i)=>{
+ const a=edges[i],active=cuts.filter(c=>c[0]<=a&&c[1]>=b)
+ return {a,b,lo:Math.min(...active.map(c=>c[2])),hi:Math.max(...active.map(c=>c[3]))}
+})
+function grade(x){return -1.524*T.MathUtils.clamp((-24-x)/23,0,1)}
+function inCut(x,z){
+ return sections.every(({a,b,lo,hi})=>x<a-.2||x>b+.2||z>lo+.21&&z<hi-.21)
 }
 k=0;group=floors[0]
-box(-35,-1.38,0,42,.36,27,0x667671)
 const pts=[],ix=[]
-for(let j=0;j<=192;j++){
- const x=-24-j/6,z=pathZ(x)
- for(const s of [-1,1])pts.push(x,0,z+2.12*s,x,-.34,z+2.12*s)
- const i=j*4
- if(j)ix.push(i-4,i,i+2,i-4,i+2,i-2,i-4,i-3,i,i,i-3,i+1,i-2,i+2,i-1,i-1,i+2,i+3)
- if(j%12===0)box(x,.004,z,.015,.009,4.24,0x736e66)
- if(j%24===0&&j>0)box(x,-.75,z,.36,1.05,3.26,stone)
+const turf=new T.MeshLambertMaterial({color:0x789349})
+turf.onBeforeCompile=s=>{
+ s.vertexShader='varying vec3 lawn;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n lawn=(modelMatrix*vec4(position,1.)).xyz;')
+ s.fragmentShader='varying vec3 lawn;\n'+s.fragmentShader.replace('#include <color_fragment>',`
+ float fleck=fract(sin(dot(floor(lawn.xz*135.),vec2(7.45,68.18)))*32758.54);
+ float beam=smoothstep(.015,.04,abs(fract((lawn.x+.28*lawn.z)/4.)-.5));
+ diffuseColor.rgb*=(.57+.5*fleck)*(.59+.41*beam);`)
+}
+function lawn(x,z,w,d){
+ const patch=new T.Mesh(new T.BoxGeometry(w,.065,d),turf)
+ patch.position.set(x,-.0325,z);group.add(patch)
+}
+for(const [i,{a,b,lo,hi}] of sections.entries()){
+ const mid=(a+b)/2
+ for(const [s,z] of [[-1,lo],[1,hi]]){
+  const width=13.5-Math.abs(z)
+  box(mid,-.94,z+s*width/2,b-a,1.8,width,0xa69d8b)
+  lawn(mid,z+s*(width+.16)/2,b-a,width-.16)
+  box(mid,-.04,z+s*.08,b-a,.08,.16,0xd0c6b3)
+  const prev=sections[i-1],old=s<0?prev?.lo:prev?.hi
+  if(i&&old!==z){
+   const side=Math.abs(old)>Math.abs(z)?1:-1
+   box(a+.075*side,-.04,(old+z)/2,.15,.085,Math.abs(old-z),0xd0c6b3)
+  }
+ }
+ const rows=[a,...[-47].filter(x=>x>a&&x<b),b]
+ for(let j=1;j<rows.length;j++){
+  const u=rows[j-1],v=rows[j],n=pts.length/3
+  for(const x of [u,v])pts.push(x,grade(x),lo,x,grade(x),hi)
+  ix.push(n,n+1,n+2,n+1,n+3,n+2)
+ }
+ box(a,grade(a)+.002,(lo+hi)/2,.018,.005,hi-lo,0x756f65)
+}
+box(-56,-.78,0,.12,1.56,5,stone)
+// Only turf the shoulders outside the round facade.
+const shoulder=new T.Shape()
+shoulder.moveTo(-24,0)
+shoulder.absarc(-14,0,10,Math.PI,Math.PI/2,true)
+shoulder.lineTo(-14,13.5);shoulder.lineTo(-24,13.5);shoulder.closePath()
+for(const side of [-1,1]){
+ const wing=new T.Mesh(new T.ShapeGeometry(shoulder,48),turf)
+ wing.rotation.x=-Math.PI/2;wing.scale.y=side;wing.position.y=-.015
+ group.add(wing)
 }
 const geo=new T.BufferGeometry()
 geo.setAttribute('position',new T.Float32BufferAttribute(pts,3));geo.setIndex(ix)
@@ -178,15 +222,15 @@ concrete.onBeforeCompile=s=>{
  float grain=fract(sin(dot(floor(P.xz*130.),vec2(12.9898,78.233)))*43758.54);
  float bars=smoothstep(.015,.035,abs(fract((P.x+.28*P.z)/4.)-.5));
  float bands=smoothstep(.01,.035,abs(fract((P.z-.12*P.x)/3.)-.5));
- diffuseColor.rgb=vec3(.74,.69,.59)*(.87+.15*grain)*(.51+.49*bars*bands)*(.5+.5*smoothstep(-.05,0.,P.y));`)
+ diffuseColor.rgb=vec3(.74,.69,.59)*(.87+.15*grain)*(.51+.49*bars*bands)*(.79+.21*smoothstep(-1.52,0.,P.y));`)
 }
 group.add(new T.Mesh(geo,concrete))
 for(let i=0;i<13;i++){
  const x=-53+i*2.36,z=(i%2?1:-1)*(7.7+1.6*Math.cos(i*2))
- box(x,-.74,z,3.5,1.04,3.1,stone)
+ box(x,.035,z,3.5,.07,3.1,stone)
  for(let j=0;j<42;j++){
   const a=j*2.4,h=.48+1.35*(.5+.5*Math.sin(j*9+i))
-  box(x+.77*Math.cos(a),h*.32-.19,z-.77*Math.sin(a),h,.055,.16,[0x596952,0x83906a,0x394b40][j%3],a,-.55-.46*Math.sin(j))
+  box(x+.77*Math.cos(a),h*.32+.07,z-.77*Math.sin(a),h,.055,.16,[0x596952,0x83906a,0x394b40][j%3],a,-.55-.46*Math.sin(j))
  }
 }
 group=new T.Group();scene.add(group);shell.push(group)
@@ -227,7 +271,10 @@ function height(x,z,prev){
  if(x< -14){
   if(Math.abs(x+14)<.56&&Math.abs(Math.abs(z)-6)<.56)return
   const r=Math.hypot(x+14,z)
-  if(prev===0&&x< -23.52&&x>=-55.6&&Math.abs(z-pathZ(x))<1.85)return 0
+  if(prev<=0&&x<=-23.52){
+   if(x>=-55.6&&inCut(x,z)&&Math.abs(prev-grade(x))<.1)return grade(x)
+   return
+  }
   if(r>9.65||prev>0&&r<6.27)return
   return prev
  }
@@ -248,7 +295,9 @@ function height(x,z,prev){
  }
 }
 function mark(id,n){Array.from($(id).children).forEach((b,i)=>b.setAttribute('aria-pressed',i===n))}
+let plan=false
 function select(m,l){
+ if(plan)zoom=1;plan=false;$('plan').setAttribute('aria-pressed',false)
  mode=m;level=l;mark('modes',m);mark('levels',l)
  pos.set(11.7,l*4,5);yaw=l===3?pi/2:-pi/2;pitch=-.17
  floors.forEach((g,i)=>g.visible=m===1||(m===2?i===l:i<=l))
@@ -261,10 +310,15 @@ Array.from($('modes').children).forEach((b,i)=>b.onclick=()=>select(i,i===0?3:mo
 Array.from($('levels').children).forEach((b,i)=>b.onclick=()=>select(mode,i))
 function entrance(){
  select(1,0)
- pos.set(-54,0,pathZ(-54));yaw=-1.536;pitch=.05
+ pos.set(-54,grade(-54),0);yaw=-pi/2;pitch=-.025
  $('hint').textContent='Follow the concrete path · Drag to look'
 }
 $('entrance').onclick=entrance
+$('plan').onclick=()=>{
+ select(2,0);plan=true;zoom=1;mark('modes',-1)
+ $('plan').setAttribute('aria-pressed',true)
+ $('hint').textContent='Approach from above · + / − to zoom'
+}
 function scale(f){zoom=T.MathUtils.clamp(zoom*f,.55,3.6)}
 Array.from($('zoom').children).forEach((b,i)=>b.onclick=()=>scale(i?.82:1.22))
 onwheel=e=>scale(Math.exp(-e.deltaY*.001))
@@ -336,7 +390,13 @@ function frame(ms){
   scene.background.copy(interior)
   const wide=mode===0||level===0,cx=wide?-15:1,d=Math.max(wide?60:42,(wide?86:56)/cam.aspect)/zoom,cy=level*(mode===2?4:2)
   cam.position.set(cx+d*Math.sin(orbit)*Math.cos(elevation),cy+d*Math.sin(elevation),d*Math.cos(orbit)*Math.cos(elevation))
-  cam.lookAt(cx,cy,0);cam.fov=54
+  if(plan){
+   const portrait=cam.aspect<1
+   const distance=Math.max(portrait?48:25,(portrait?18:42)/cam.aspect)/zoom
+   cam.position.set(-39.5,distance,0)
+   cam.rotation.set(-pi/2,0,portrait?-pi/2:0,'YXZ')
+  }else cam.lookAt(cx,cy,0)
+  cam.fov=54
  }
  cam.updateProjectionMatrix()
  if(ctx){
