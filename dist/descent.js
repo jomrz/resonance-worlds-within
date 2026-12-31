@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {school} from './school.js?v=78'
+import {lesson} from './lesson.js?v=79'
 const {sin,cos,min,max,hypot,PI,exp}=Math,clamp=T.MathUtils.clamp
 const $=id=>document.getElementById(id),touch=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0
 if(touch)document.documentElement.classList.add('touch')
@@ -122,8 +122,10 @@ const geo=new T.BufferGeometry()
 for(const [name,data,n] of [['position',verts,3],['uv',uv,2],['kind',kinds,1]])geo.setAttribute(name,new T.Float32BufferAttribute(data,n))
 below.add(new T.Mesh(geo,concrete))
 
-const upstairs=school()
-let mode='ramp',a=top-.65,l=0,x=0,z=0,yaw=0,pitch=-.095,eye=1.47,step=0,arrival=-100
+const upstairs=lesson(renderer,camera,$('eye'),clear,thud)
+const student={}
+const schoolStart=new URLSearchParams(location.search).has('school')
+let mode=schoolStart?'school':'ramp',a=top-.65,l=0,x=0,z=0,yaw=0,pitch=-.095,eye=1.47,step=0,arrival=-100
 const keys=new Set()
 let sx=0,sy=0,drag,stick,dx,dy
 let audio,bus,filter,pressure
@@ -188,14 +190,19 @@ function send(){
  trace()
  pulse.value=clock.value;origin.value.copy(camera.position);thud(true)
 }
-$('eye').onclick=send
+$('eye').onclick=()=>{if(mode!=='school')send()}
+$('eye').onpointerdown=e=>{if(mode==='school'){$('eye').setPointerCapture(e.pointerId);upstairs.hold(true)}}
+$('eye').onlostpointercapture=()=>upstairs.hold(false)
+addEventListener('keyup',e=>{if(['KeyE','Space'].includes(e.code))upstairs.hold(false)})
 addEventListener('keydown',e=>{
+ if(mode==='school'&&e.code==='Escape')upstairs.skip()
+ if(mode==='school'&&['KeyE','Space'].includes(e.code)){e.preventDefault();if(!e.repeat)upstairs.hold(true);return}
  if(e.target.matches('button,a')&&e.code==='Enter')return
  if(mode!=='school'&&(e.code==='Space'||e.code==='KeyF')){e.preventDefault();if(!e.repeat)send()}
  keys.add(e.code)
 })
 addEventListener('keyup',e=>keys.delete(e.code))
-function clear(){keys.clear();drag=stick=undefined;sx=sy=0;$('nub').style.transform='none'}
+function clear(){upstairs.hold(false);keys.clear();drag=stick=undefined;sx=sy=0;$('nub').style.transform='none'}
 addEventListener('blur',clear);document.addEventListener('visibilitychange',clear)
 const canvas=renderer.domElement
 canvas.onpointerdown=e=>{
@@ -250,6 +257,19 @@ function frame(now){
  const k=name=>Number(keys.has(name))
  let f=k('KeyW')+k('ArrowUp')-k('KeyS')-k('ArrowDown')+sy,r=k('KeyD')-k('KeyA')+sx
  yaw+=dt*2*(k('ArrowLeft')-k('ArrowRight'))
+ if(mode==='school'){
+  Object.assign(student,{x,z,yaw,pitch})
+  let msg=upstairs.update(student,dt,t,f,r,k('ShiftLeft')||sy>.9,touch)
+  ;({x,z,yaw,pitch}=student)
+  $('tip').hidden=!msg
+  if($('tip').textContent!==msg)$('tip').textContent=msg
+  if(audio){
+   filter.frequency.setTargetAtTime(upstairs.outside?1600+340*sin(t*.91):950,audio.currentTime,.17)
+   pressure.frequency.setTargetAtTime(upstairs.outside?64:120,audio.currentTime,.17)
+   bus.gain.setTargetAtTime(upstairs.outside?.088:.054,audio.currentTime,.17)
+  }
+  requestAnimationFrame(frame);return
+ }
  const mag=hypot(f,r),pace=mode==='room'&&z< -6.8?1.55:((k('ShiftLeft')||sy>.9)?5.5:3.25)
  const distance=pace*dt/max(1,mag)
  const before=step
@@ -286,7 +306,7 @@ function frame(now){
   thread.material.opacity=.91*(1-T.MathUtils.smoothstep(age,3,5))
   if(age>5)thread.visible=false
  }
- renderer.render(schoolNow?upstairs:below,camera)
+ if(!schoolNow)renderer.render(below,camera)
  requestAnimationFrame(frame)
 }
 requestAnimationFrame(frame)

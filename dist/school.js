@@ -27,18 +27,18 @@ export function school(){
   m.position.set(x,y,z);m.rotation.y=angle;scene.add(m)
  }
  const glow=new T.MeshBasicMaterial({color:0xfff9df})
- const wood=0xa97043,frame=0x3e4946,tile=0xdecfae
- for(const s of [-1,1]){
+ const wood=0xa97043,frame=0x3e4946,tile=0xa85640
+ for(const s of [-1]){
   box(s*2.66,1.8,-9,.2,3.6,32,0xebe0c7)
   box(s*2.54,.6,-9,.06,1.2,32,0x81a69b)
   box(s*2.5,.09,-9,.1,.18,32,frame)
   box(s*2.5,1.23,-9,.1,.055,32,wood)
  }
  box(0,3.64,-9,5.4,.12,32,0xeee6d6)
- box(0,-.06,-9,5.4,.1,32,0x736f64)
+ box(0,-.06,-9,5.4,.1,32,0x5c3731)
  for(let j=0;j<40;j++){
   const z=6.6-j*.8
-  for(let i=-3;i<=3;i++)box(i*.8,-.014,z,.795,.028,.795,Math.abs(i)===2?0x78a59e:((i+j)%2?tile:0xe2d4b9))
+  for(let i=-3;i<=3;i++)box(i*.8,-.014,z,.795,.028,.795,Math.abs(i)===2?0x873e31:((i+j)%2?tile:0xb56247))
   box(0,3.57,z,5.3,.02,.016,0x928e7f)
  }
  for(let i=-3;i<=3;i++)box(i*.8,3.57,-9,.016,.02,32,0x928e7f)
@@ -52,7 +52,7 @@ export function school(){
   box(-2.3,1.57,z-1.3,.04,.85,.85,frame)
   box(-2.27,1.57,z-1.3,.03,.77,.77,0x9bb8ad)
   box(-2.25,.96,z-.89,.16,.05,.19,0xdfbb7a)
-  sign('ROOM '+(201+j),-2.32,2.56,z-1.3,1.12,.28,Math.PI/2)
+  sign('ROOM '+(101+j),-2.32,2.56,z-1.3,1.12,.28,Math.PI/2)
   for(let n=0;n<9;n++){
    const l=z-2.45-n*.48
    box(-2.32,1.02,l,.47,2,.475,0x265050)
@@ -61,13 +61,61 @@ export function school(){
    box(-2.025,1,l+.14,.04,.22,.08,frame)
    box(-1.995,1,l+.14,.03,.12,.034,0xb9b7a6)
   }
-  box(2.48,2.18,z-1,.13,2.35,4.9,frame)
-  box(2.4,2.18,z-1,.05,2.2,4.72,glow)
-  box(2.27,1.07,z-1,.5,.11,5,wood)
-  for(let k=-2;k<=2;k++)box(2.32,2.18,z-1+k*.94,.13,2.3,.045,frame)
-  box(2.31,2.72,z-1,.12,.05,4.86,frame)
+
   for(let k=0;k<5;k++)box(.14,.005,z-3+k*.94,4.12,.005,.83,sun,.3)
  }
+ const glass=new T.MeshPhongMaterial({color:0x8bc2cb,transparent:true,opacity:.12,depthWrite:false,shininess:85})
+ const obstacles=[]
+ for(let j=0;j<4;j++){
+  const z=2-7*j,gym=j===3,w=gym?30:9,c=2.54+w/2,h=gym?10:3.6
+  box(c,-.07,z,w,.13,7,gym?0xd49351:0xb69c7c)
+  box(c,h+.05,z,w,.1,7,0xeee5cd)
+  for(let side of [-1,1]){
+   const open=(j===0&&side<0)||(j===1&&side>0)
+   if(open){
+    box(6.22,h/2,z+side*3.5,7.36,h,.13,0xe5dbbc)
+    box(10.72,3.18,z+side*3.5,1.64,.84,.13,frame)
+   }else box(c,h/2,z+side*3.5,w,h,.13,0xe5dbbc)
+  }
+  box(2.54+w,h/2,z,.12,h,7,0xede2c2)
+  for(let side of [-1,1]){
+   box(2.54,1.8,z+side*2.22,.032,3.6,2.54,glass)
+   for(let k=0;k<=2;k++)box(2.54,1.8,z+side*(.95+k*1.27),.104,3.6,.055,frame)
+   for(let y of [.05,2.78,3.55])box(2.54,y,z+side*2.22,.12,.072,2.54,frame)
+  }
+  box(2.54,3.18,z,.14,.84,1.9,frame)
+  sign(gym?'GYMNASIUM':'ROOM '+(201+j),2.46,3.16,z,1.62,.405,-Math.PI/2)
+  for(let k=0;k<4;k++){
+   box(2.46+w,h*.56,z-2.4+k*1.6,.09,h*.64,1.46,glow)
+   box(3.65+w*k/4,h-.08,z,1.1,.07,3.8,glow)
+  }
+  if(gym){
+   for(let x=4;x<32;x+=.48)box(x,.001,z,.012,.01,7,wood)
+   for(let x of [5,17,30])box(x,.01,z,.075,.01,6.6,0xfff4c4)
+   box(28,5,z,.16,2.6,4,0xf5f2d8);box(28,7.5,z,.14,5,.14,frame)
+   const rim=new T.Mesh(new T.TorusGeometry(.54,.046,8,32),new T.MeshBasicMaterial({color:0xca4217}))
+   rim.rotation.x=Math.PI/2;rim.position.set(27.42,4.15,z);scene.add(rim)
+   continue
+  }
+  box(7,1.67,z-3.39,5.8,1.78,.1,wood)
+  box(7,1.67,z-3.32,5.63,1.64,.06,0x194342)
+  if(j!==1)sign('ROOM '+(201+j),7,1.7,z-3.27,2.25,.56)
+  else for(let n=0;n<4;n++){
+   const ring=new T.Mesh(new T.RingGeometry(.13+n*.122,.14+n*.122,56),new T.MeshBasicMaterial({color:0xbed7bf}))
+   ring.position.set(5.34,1.68,z-3.26);scene.add(ring)
+  }
+  for(let x of [4.55,7,9.45])for(let dz of [.28,1.96]){
+   box(x,.79,z+dz,1.47,.09,.66,wood)
+   for(let s of [-1,1])box(x+.62*s,.39,z+dz,.05,.78,.44,frame)
+   box(x,.47,z+dz+.61,.57,.09,.54,0x2e6c67)
+   box(x,.72,z+dz+.86,.57,.54,.065,0x2e6c67)
+   box(x,.25,z+dz+.63,.08,.5,.08,frame)
+   box(x+.24,.855,z+dz,.42,.034,.29,0xfff3d8,.14)
+   obstacles.push([x,z+dz])
+  }
+ }
+ box(2.54,1.8,6.25,.12,3.6,1.5,frame)
+ box(2.54,1.8,-23.75,.12,3.6,2.5,frame)
  for(const [z,s] of [[-24.9,1],[6.9,-1]]){
   box(0,1.8,z,5.3,3.6,.2,0xe3d7ba)
   box(0,1.25,z+s*.12,2.65,2.5,.18,frame)
@@ -76,7 +124,7 @@ export function school(){
    box(x,1.72,z+s*.3,.85,.91,.05,glow)
    box(x,1,z+s*.35,1.1,.075,.12,frame)
   }
-  sign(s===1?'ASSEMBLY':'WEST HALL',0,2.88,z+s*.3,1.78,.44,s===1?0:Math.PI)
+  sign(s===1?'COURTYARD':'WEST HALL',0,2.88,z+s*.3,1.78,.44,s===1?0:Math.PI)
  }
  for(let [tag,parts] of groups){
   scene.add(new T.Mesh(mergeGeometries(parts),tag==='wall'?new T.MeshLambertMaterial({vertexColors:true}):tag))
@@ -84,6 +132,16 @@ export function school(){
  }
  scene.add(new T.HemisphereLight(0xfff8e6,0xaaa7a0,1.65))
  let light=new T.DirectionalLight(0xffe6bc,1.65);light.position.set(6,5,-2);scene.add(light)
- return scene
+ function fits(x,z,r=.23){
+  if(x< -2+r||z< -24.5+r||z>6.45-r)return false
+  if(x<2.46-r)return true
+  const j=Math.round((2-z)/7),dz=Math.abs(z-(2-j*7))
+  if(x>9.97+r&&x<11.35-r&&Math.abs(z+1.5)<.6)return true
+  if(j<0||j>3||dz>3.4-r||x>(j===3?32.3:11.35)-r)return false
+  if(x<2.62+r&&dz>.94-r)return false
+  if(j===1&&Math.hypot(x-7,z+7.14)<.32+r)return false
+  return !obstacles.some(([a,b])=>Math.abs(a-x)<.74+r&&z>b-.34-r&&z<b+.94+r)
+ }
+ return {scene,fits}
 }
-const sun=new T.MeshBasicMaterial({color:0xffda94,transparent:true,opacity:.29,blending:T.AdditiveBlending,depthWrite:false})
+const sun=new T.MeshBasicMaterial({color:0xffcf98,transparent:true,opacity:.17,blending:T.AdditiveBlending,depthWrite:false})
