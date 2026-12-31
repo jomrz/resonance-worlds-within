@@ -234,6 +234,12 @@ rail(sx+radius,-5.51,4.5,-5.51);rail(4.5,-5.51,4.5,7.9);rail(-5.83,-7.9,-5.83,-5
 for(let i of [0,1]){let x=-4.4+i*2.75
  box(x,1.28,-7.84,1.42,2.56,.16,walnut);for(let y of [.65,1.86])box(x,y,-7.72,1.12,1,.12,dark)
 }
+const descentSign=texture(512,112,c=>{
+ c.fillStyle='#152326';c.fillRect(0,0,512,112);c.strokeStyle='#ccbd97';c.lineWidth=4;c.strokeRect(6,6,500,100)
+ c.fillStyle='#fff6df';c.textAlign='center';c.font='48px Georgia';c.fillText('THE DESCENT',256,74)
+})
+obj(new T.PlaneGeometry(1.26,.276),new T.MeshBasicMaterial({map:descentSign}),-4.4,1.68,-7.62)
+lamp(-4.4,.22,-7.4,0xbbeeff,1.8,2.5)
 const mallSign=texture(512,112,c=>{
  c.fillStyle='#152634';c.fillRect(0,0,512,112);c.strokeStyle='#d9b97b';c.lineWidth=5;c.strokeRect(6,6,500,100)
  c.fillStyle='#cdfaff';c.textAlign='center';c.font='bold 51px Georgia';c.fillText('CRYSTAL MALL',256,74,470)
@@ -538,6 +544,7 @@ function nearby(){
  if(p.z>76.12&&abs(p.x)<2.6)return 'Through'
  if(climb)return 'Turn back'
  if(p.x< -10&&p.x> -12.7&&abs(p.z-34)<1.65)return 'Look'
+ if(!up&&p.x< -3.12&&hypot(p.x+4.4,p.z+6.68)<1.46)return 'Below'
  if(!up&&p.x<-.82&&hypot(p.x+1.65,p.z+6.68)<1.65)return 'Mall'
  if(!up&&hypot(p.x-port.x,p.z+6.68)<1.62)return 'Enter'
  if(abs(p.x-entryX)<1.04&&(up?p.z< -5.85&&p.z> -7.25:p.z>sz&&p.z<sz+1.95))return up?'Descend':'Climb'
@@ -551,6 +558,7 @@ function startStairs(auto,v=new T.Vector2(0,-1)){
 }
 function action(){
  const a=nearby()
+ if(a==='Below'){location.href='./descent.html?v=78&seed='+encodeURIComponent(new URLSearchParams(location.search).get('seed')||'221332');return}
  if(a==='Mall'){location.href='./?world=mall&from=study&v=77&seed='+encodeURIComponent(new URLSearchParams(location.search).get('seed')||'221332');return}
  if(a==='Call'){
   clear();speed=0
@@ -907,6 +915,7 @@ function frame(now){
  house.portraits?.(cam,t,still||inWing(p))
  let msg=maze.active?maze.hint(t,p):a==='Open'?'The Wandering Hall / Tap Open or press E':a==='Through'?'Step through to the little round window':p.z>55&&age>5?'Pulse to call the pages':climb?(climb.auto?'Spiral staircase':'Forward to continue / Back to reverse'):viewing?'Drag to look around / Move to return':a==='Look'?'Look through the round window':a==='Enter'?'The Round Window / Enter the scribble lab':a!=='Pulse'?'Walk onto the stairs or tap '+a:t<7?help:p.z<7.4&&!up&&t<16?'The Long Hall is behind the starting spot':age<2&&p.z<8?'The instrument answers':up?'Upper gallery':''
  if(!maze.active)msg=lower.hint(p,a,t)??msg
+ if(a==='Below')msg='The Descent / Tap Below or press E'
  if(a==='Mall')msg='Crystal Mall / Tap Mall or press E'
  if(balconyPreview)msg='Tap to leave the preview'
  document.body.classList.toggle('balconyPreview',balconyPreview)
@@ -943,6 +952,7 @@ if(location.search.includes('wander')){p.set(-1,0,20);yaw=-PI/2;pitch=.1;blue.ro
 if(location.search.includes('hall')){p.set(0,0,11.75);yaw=PI;blue.rotation.y=0}
 
 if(new URLSearchParams(location.search).has('shadow')){p.set(-.9,0,14);yaw=-PI/2;pitch=.13;blue.rotation.y=PI/2}
+if(new URLSearchParams(location.search).has('spiral')){p.set(-4.4,0,-6.34);yaw=0;pitch=.12;blue.rotation.y=PI}
 if(new URLSearchParams(location.search).has('mallDoor')){p.set(-1.65,0,-5.67);yaw=0;pitch=.14;blue.rotation.y=PI}
 if(location.search.includes('return')){p.set(.05,0,-6.21);yaw=PI;blue.rotation.y=0}
 if(new URLSearchParams(location.search).has('observer')){
