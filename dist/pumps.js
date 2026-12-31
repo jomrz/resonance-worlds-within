@@ -188,8 +188,8 @@ export function pumps({T,GLTFLoader,scene,box,rod,cyl,obj,mat,glow,grain,floorTe
   if(!waiting()&&run<0)return null
   if(abs(p.z-14)>6||p.x>3||p.x< -18||p.y>.75)return null
   const u=run<0?0:t-run
-  if(u>3.06){run=-1;return null}
-  return {x:-2.1,fold:0,angle:PI/2,journey:run<0?undefined:u,fade:1-T.MathUtils.smoothstep(u,2.76,3.06)}
+  if(u>1.04){run=-1;return null}
+  return {x:-2.1,fold:0,angle:PI/2,journey:run<0?undefined:u,fade:1-T.MathUtils.smoothstep(u,.82,1.04)}
  }
  function action(p){
   if(inWing(p)){
@@ -211,11 +211,11 @@ export function pumps({T,GLTFLoader,scene,box,rod,cyl,obj,mat,glow,grain,floorTe
    if(!state.open)return state.stable?'The crossing is rising':'Observe the water to find the cat’s rhythm'
    return p.z<37?'Cross the lit stones':a==='Baths'?'Enter the Sunken Baths':'Walk into the circle of light'
   }
-  if(a==='Call')return 'Send a pulse to the cat'
+  if(a==='Call')return 'Call the cat into the passage'
   if(a==='Hatch')return 'Lift the brass ring'
   if(p.y<.65&&abs(p.z-14)<1.55&&p.x< -2.8&&p.x> -21)
    return !waiting()?'Follow the brass tacks to the hatch':'Call the cat at the hall opening first'
-  if(p.y<.65&&abs(p.x)<2.7&&p.z>7.5&&p.z<18)return state.called?'Follow the brass tacks into the wall':'Find the cat beside the wall opening'
+  if(p.y<.65&&abs(p.x)<2.7&&p.z>7.5&&p.z<18)return state.called?'Follow the brass tacks into the wall':'Call the cat at the wall opening'
   if(p.z<7.5&&p.z>0&&abs(p.x)<3&&t>4&&!state.crossed)return 'Turn toward the Long Hall to find the cat'
  }
  function tick(p,t,dt){

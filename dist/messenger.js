@@ -158,10 +158,10 @@ export function sightings(scene,shade){
  }
  function flow(time,duration,path,fade,blink=false){
   ink.visible=true
-  const melt=smooth(time,0,.42),rise=smooth(time,duration-.52,duration)
-  const liquid=melt*(1-rise)
+  const liquid=path===hallPath&&hallStart< -2.2?1:smooth(time,0,.42)
+
   apparition((1-liquid)*fade,1-.96*liquid)
-  const q=path(time),end=path(duration)
+  const q=path(time)
   crest.position.set(q.x,q.y+.32+q.lift,q.z)
   crest.material.opacity=liquid*fade*(blink?1-smooth(time,.45,.7):1)
   crest.material.rotation=.21*sin(6*time)+q.tilt*.44
@@ -170,7 +170,7 @@ export function sightings(scene,shade){
   shadow.scale.set(1.6,1.15,1)
   for(let i=0;i<pads.length;i++){
    // Stretch along the path, then draw the tail in as the cat reforms.
-   const f=i/(pads.length-1),sample=time-f*.94*(1-rise)
+   const f=i/(pads.length-1),sample=time-f*.94
    const v=path(sample),ahead=path(sample+.035),behind=path(sample-.035)
    const dx=ahead.x-behind.x,dz=ahead.z-behind.z
    const o=pads[i],w=(1-f*.68)*(.95+.09*sin(time*8-f*9))
@@ -187,18 +187,20 @@ export function sightings(scene,shade){
    }
    o.material.opacity=liquid*fade*(.68-.44*f)*(blink?1-smooth(time,.45,.7):1)
   }
-  for(let i=0;i<2;i++){
-   const o=eyes[i]
-   const hall=path===hallPath
-   o.position.set(end.x+(hall?.18:(i-.5)*.22),end.y+1.86+.26*rise,end.z+(hall?(i-.5)*.24:-.14))
-   o.scale.set(hall?.25:.17,hall?.15:.09,1)
-   o.material.opacity=fade*smooth(time,duration-.91,duration-.66)*(1-rise)
-  }
+  for(const eye of eyes)eye.material.opacity=0
+ }
+ // Short glimpses retreat behind the jamb. Longer transfers retain a readable lead.
+ const seconds=distance=>Math.min(1.04,.29+distance*.046)
+ let glimpse=-1,hallStart=-2.1,calling=false
+ function retreat(time){
+  const v=smooth(time,.29,2.05)
+  return {x:-2.1-3.35*v,y:0,z:14+.57*v,lift:0,tilt:0}
  }
  function hallPath(u){
-  const v=smooth(u,.31,2.45),x=-2.1-13.6*v
+  const v=smooth(u,.34,2.2),x=hallStart+(-12.35-hallStart)*v
   const climb=smooth(v,.21,.36)*(1-smooth(v,.52,.69))
-  return {x,y:0,z:14+1.27*climb+.26*sin(v*PI*4)*(1-climb),lift:.92*climb,tilt:1.5*climb}
+  const turn=smooth(u,2.04,2.71)
+  return {x,y:turn*.59,z:14+2.84*turn+1.27*climb+.26*sin(v*PI*4)*(1-climb),lift:.92*climb,tilt:1.5*climb}
  }
 
  // A continuous strip follows the floor, the near face of the post and the upper walk.
@@ -216,7 +218,9 @@ export function sightings(scene,shade){
  ribbon.frustumCulled=false;ribbon.visible=false;scene.add(ribbon)
  const from=route72[0],to=route72.at(-1)
  let transfer=-1,visited=false,previewStart=-1
- function crossShadow(r,t){
+ const crossing=seconds(path.getLength())
+ function crossShadow(elapsed,t){
+  const r=elapsed<0?elapsed:elapsed<crossing?elapsed*1.2/crossing:1.2+elapsed-crossing
   const front=smooth(r,0,.45),back=smooth(r,.84,1.2)
   const melt=smooth(r,.60,.85),rise=smooth(r,.89,1.2),arrived=r>=.85
   const weight=arrived?rise:1-melt,fade=1-smooth(r,2.05,2.42)
@@ -258,7 +262,7 @@ export function sightings(scene,shade){
   actor.add(model.scene);pose=messengerRig(model)
  }).catch(error=>console.warn('Messenger unavailable',error))
  function reset(){
-  transfer=previewStart=-1;visited=false;ribbon.visible=false
+  glimpse=-1;calling=false;transfer=previewStart=-1;visited=false;ribbon.visible=false
   ink.visible=false;active=null;cooldown=0;actor.visible=shadow.visible=false
   for(const spot of spots)spot.seen=false
  }
@@ -270,7 +274,7 @@ export function sightings(scene,shade){
   actor.scale.setScalar(.79)
   if(preview){
    if(previewStart<0)previewStart=t
-   crossShadow((t-previewStart)%3.4-.72,t);return
+   crossShadow((t-previewStart)%(crossing+2.05)-.65,t);return
   }
   if(previewStart>=0){previewStart=-1;visited=true;actor.visible=shadow.visible=false}
   if(p.z<23||p.z>43)visited=false
@@ -283,10 +287,11 @@ export function sightings(scene,shade){
   }
   if(transfer>=0){
    const r=t-transfer-.45
-   if(!guide&&r<2.42&&p.z>25&&p.z<43){crossShadow(r,t);return}
+   if(!guide&&r<crossing+1.22&&p.z>25&&p.z<43){crossShadow(r,t);return}
    transfer=-1;actor.visible=shadow.visible=false;cooldown=2
   }
   if(!pads[0].visible){pads.forEach(o=>o.visible=true);embers.forEach(o=>o.visible=true)}
+  if(!guide||guide.y!==undefined){glimpse=-1;calling=false}
   if(guide){
    guiding=true;active=null
    actor.position.set(guide.x,guide.y||0,guide.z||14)
@@ -297,7 +302,22 @@ export function sightings(scene,shade){
    if(guide.journey!==undefined){
     actor.rotation.y=PI/2
     pose(0,t,.04*sin(t),0,0,.2*sin(t))
-    flow(guide.journey,2.71,hallPath,guide.fade)
+    if(!calling){
+     const elapsed=glimpse<0?0:Math.max(0,t-glimpse-.78)
+     hallStart=retreat(2.12*elapsed/seconds(3.35)).x
+     calling=true
+    }
+    const phase=guide.journey/seconds(12.35+hallStart+2.84)
+    flow(2.71*min(1,phase),2.71,hallPath,guide.fade*(1-smooth(phase,.84,1)))
+   }else if(guide.y===undefined){
+    cam.getWorldDirection(gaze)
+    target.set(guide.x,1.3,14).sub(cam.position).normalize()
+    if(glimpse<0&&gaze.dot(target)>.74&&p.z>9.5)glimpse=t
+    const v=glimpse<0?0:max(0,t-glimpse-.78)/seconds(3.35)
+    if(v>=1){actor.visible=shadow.visible=false;return}
+    pose(0,t,.05*sin(t),0,0,.22*sin(t))
+    flow(v*2.12,2.12,retreat,1-smooth(v,.75,1))
+    if(!v)ink.visible=false
 
    }else{
     apparition(guide.fade)
@@ -325,25 +345,26 @@ export function sightings(scene,shade){
   const a=active,s=a.s,d=s.side
   a.time+=dt
   const u=a.time,near=s.z-p.z
-  if(a.escape<0&&(near<(s.turn?3.2:4.55)||age<.32||u>3.25||abs(p.x-s.x)>3.6))a.escape=max(.66,u)
-  const r=a.escape<0?0:max(0,u-a.escape)
+  if(a.escape<0&&(near<(s.turn?3.2:4.55)||age<.32||u>1.1||abs(p.x-s.x)>3.6))a.escape=max(.66,u)
+  const progress=a.escape<0?0:max(0,u-a.escape)/seconds(s.turn?5.3:s.edge*2+1.3)
+  const r=progress*2.12
   const peek=smooth(u,0,.56)-.24*smooth(u,.96,1.24)+.24*smooth(u,1.28,1.73)-.13*sin(PI*min(1,r/.22))
   const start=s.edge+.84-peek*(s.turn?1.04:1.23)
   const blink=s.z===57.36&&d<0
   function route(time){
    const v=smooth(time,.32,1.69)
    const bend=s.turn?smooth(v,0,.38):0
-   return {x:s.x+d*(s.turn?start*(1-bend):start*(1-2*v)),y:s.y+.012,
+   return {x:s.x+d*(s.turn?start*(1-bend):start-(start+s.edge+1.22)*v),y:s.y+.012,
     z:s.z+(s.turn?5*v*bend:.4*sin(PI*2*v)),lift:0,tilt:0}
   }
-  if(r>2.54||near<-.5||abs(p.y-s.y)>1.2){
+  if(progress>=1||near<-.5||abs(p.y-s.y)>1.2){
    active=null;cooldown=2.8;actor.visible=shadow.visible=false;return
   }
   const q=route(r)
   actor.position.set(q.x,q.y,q.z);actor.rotation.y=PI
   actor.scale.setScalar(.79);shadow.visible=true
   pose(0,u,d*peek*(1-smooth(r,0,.35)),0,0,T.MathUtils.clamp((q.x-p.x)/max(near,1),-.5,.5))
-  flow(r,2.12,route,1-smooth(r,2.19,2.54),blink)
+  flow(r,2.12,route,1-smooth(progress,.8,1),blink)
  }
  return {ready,update,reset}
 }

@@ -2,12 +2,12 @@ import {houseDream} from './houseDream.js?v=73'
 import {placeDesk} from './desk.js?v=63'
 import {vision} from './resonance.js?v=75'
 import {signal,advance,pumpSignal} from './observer.js?v=62'
-import {pumps} from './pumps.js?v=69'
+import {pumps} from './pumps.js?v=76'
 import {origin as X,inWing,floor as serviceFloor,passage as serviceCan} from './undertone.js?v=62'
 import {atelier,characterDetail} from './atelier.js?v=59'
 import {wandering} from './wandering.js?v=74'
 import {joinery} from './joinery.js?v=51'
-import {sightings} from './messenger.js?v=72'
+import {sightings} from './messenger.js?v=76'
 import {reverie} from './reverie.js?v=56'
 import {mansion} from './mansion.js?v=69'
 import * as T from 'three'
@@ -780,7 +780,7 @@ function camera(dt=.016){
  // See the courier through Blue while looking down the narrow passage.
  const u=t-calledAt
  const followInk=!inWing(p)&&abs(yaw+PI/2)<.23&&abs(p.z-14)<1.3&&p.x>-5
-  ?T.MathUtils.smoothstep(u,0,.32)*(1-T.MathUtils.smoothstep(u,2.76,3.34)):0
+  ?T.MathUtils.smoothstep(u,0,.14)*(1-T.MathUtils.smoothstep(u,.78,1.04)):0
  const opacity=viewing?0:T.MathUtils.smoothstep(separation,.68,1.66)*(1-followInk)
  nearFade=opacity<nearFade?opacity:nearFade+(opacity-nearFade)*(1-exp(-15*dt))
  if(nearFade>.997)nearFade=1
