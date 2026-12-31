@@ -51,8 +51,13 @@ footer button:active{background:#217981}
 import {progress} from './undertone.js?v=62'
 const params=new URLSearchParams(location.search)
 const arrived=progress()==='crossed'
-const mansion='./study.html?v=80&seed='+encodeURIComponent(params.get('seed')||'221332')
+const mansion='./study.html?v=81&seed='+encodeURIComponent(params.get('seed')||'221332')
 document.getElementById('mansion').onclick=()=>location.href=mansion+(params.get('from')==='study'?'&mallDoor=1':arrived?'&pump=1':'')
+if(params.get('from')==='resort'){
+ const back=document.getElementById('mansion')
+ back.textContent='Return to resort'
+ back.onclick=()=>location.href='./descent.html?resort=1&v=81&seed='+encodeURIComponent(params.get('seed')||'221332')
+}
 if(!arrived&&params.get('world')!=='mall')location.replace(mansion)
 else import('./bath.js?v=75')
 </script></body></html>

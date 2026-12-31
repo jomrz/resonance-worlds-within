@@ -1,10 +1,13 @@
+import {court} from './court81.js?v=81'
+import {terrace} from './resort.js?v=81'
+import {progress as bathProgress} from './undertone.js?v=62'
 import {flight} from './flight.js?v=80'
 import {floorAt} from './campus.js?v=80'
 import * as T from 'three'
 import {GLTFLoader} from './GLTFLoader.js'
 import {rig} from './poses.js?v=32'
 import {figure,pose} from './cast.js?v=16'
-import {school} from './school.js?v=80'
+import {school} from './school.js?v=81'
 import {forest} from './forest.js?v=79'
 
 // Interpolate a directed shot while keeping dialogue and camera on one clock.
@@ -48,7 +51,32 @@ export function lesson(renderer,cam,button,clear,thud){
  person(-14.8,-11,'resident',0x915886,.5,.91).root.position.y=3.6
  let visits=0,wasInside=false,climbs=0,wasHigh=false
  const walkers=[person(-1.26,-1,'dreamer',0x753c34,0,.89),person(1.5,-15,'resident',0x445984,0,.93)]
- for(let i=0;i<5;i++)person(9+3.9*i,-19+Math.sin(i*6.9)*2,'dreamer',i%2?0xaa482f:0x48658c,-1.5,.91)
+ const straw=new T.MeshStandardMaterial({color:0xeac68f,roughness:.94})
+ const brim=new T.CylinderGeometry(.32,.32,.032,24)
+ const crown=new T.CylinderGeometry(.15,.19,.16,24)
+ const hats=walkers.map(a=>{
+  const hat=new T.Group()
+  const top=new T.Mesh(crown,straw)
+  top.position.y=.078
+  hat.add(new T.Mesh(brim,straw),top)
+  hat.position.y=.17
+  a.head.add(hat)
+  return hat
+ })
+ const game=court(hall.scene,person)
+ let hotel=null,changed=false
+ function arrive(s){
+  hotel??=terrace()
+  world=hotel
+  changed=true
+  place(s,0,8.8,0,-.27)
+ }
+ function travel(action){
+  const seed=encodeURIComponent(new URLSearchParams(location.search).get('seed')||'221332')
+  if(action==='Baths'&&bathProgress()!=='crossed'){
+   location.href='./study.html?v=81&hall=1&seed='+seed
+  }else location.href='./?v=81&from=resort&seed='+seed+'&world='+action.toLowerCase()
+ }
  const aim=new T.Vector3(),offset=new T.Vector3()
  function place(s,X,Z,angle,tilt){
   clear();held=false;progress=0;world.scene.add(blue)
@@ -57,7 +85,9 @@ export function lesson(renderer,cam,button,clear,thud){
  function enter(s){
   started=true
   const preview=new URLSearchParams(location.search)
-  if(preview.has('gym'))place(s,13.7,-19,-Math.PI/2,-.25)
+  if(preview.has('resort'))arrive(s)
+  else if(preview.has('court'))place(s,23,-19,-Math.PI/2,-.16)
+  else if(preview.has('gym'))place(s,13.7,-19,-Math.PI/2,-.25)
   else if(preview.has('commons'))place(s,-3.64,-3,Math.PI/2,-.23)
   else place(s,0,3,0,-.23)
  }
@@ -67,6 +97,9 @@ export function lesson(renderer,cam,button,clear,thud){
  }
  function near(s){
   if(world===woods)return Math.hypot(s.x,s.z)<3.85?'Focus':''
+  if(world===hotel)return hotel.action(s)
+  if(s.x< -13.65&&Math.abs(s.z+9)<8.7)return 'Terrace'
+  if(flying.height<.16&&game.action(s))return game.action(s)
   if(s.z< -22.1&&Math.abs(s.x)<1.85)return 'Forest'
   if(learned&&Math.hypot(s.x-7,s.z+7.14)<3.1)return 'Focus'
   return ''
@@ -74,11 +107,14 @@ export function lesson(renderer,cam,button,clear,thud){
  function update(s,dt,t,f,r,fast,touch){
   if(!started)enter(s)
   const outside=world===woods
+  const resort=world===hotel
+  const atSchool=world===hall
   const time=speech<0?99:t-speech
   const cut=time<praise.duration
-  const boost=outside?0:flying.guide(s,dt,f,r,fast)
-  const altitude=outside?0:flying.height
+  const boost=!atSchool?0:flying.guide(s,dt,f,r,fast)
+  const altitude=!atSchool?0:flying.height
   function legal(X,Z){
+   if(resort)return hotel.canStep(X,Z)
    if(outside)return world.fits(X,Z)
    if(altitude>.1&&X<12.45)return false
    return hall.canStep(s.x,s.z,X,Z,p.y)
@@ -87,7 +123,7 @@ export function lesson(renderer,cam,button,clear,thud){
   if(!cut&&(!held||!near(s))){
    const len=Math.max(1,Math.hypot(f,r))
    // The return walk from the courtyard stretches as the far doors recede.
-   const returning=!outside&&Math.abs(s.x)<1.9&&Math.cos(s.yaw)<-.65
+   const returning=atSchool&&Math.abs(s.x)<1.9&&Math.cos(s.yaw)<-.65
    const stretch=returning?1+.96*Math.exp(-((s.z+11)**2)/24):1
    const step=((fast?5.3:2.93)+boost)*dt/(len*stretch)
    const dx=(Math.cos(s.yaw)*r-Math.sin(s.yaw)*f)*step
@@ -105,8 +141,8 @@ export function lesson(renderer,cam,button,clear,thud){
     walk+=dist
    }
   }
-  let floor=outside?0:floorAt(s.x,s.z,p.y)
-  if(!outside){
+  let floor=resort?hotel.height(s.z):outside?0:floorAt(s.x,s.z,p.y)
+  if(atSchool){
    const high=floor>3.54
    if(high&&!wasHigh){
     climbs++
@@ -120,7 +156,7 @@ export function lesson(renderer,cam,button,clear,thud){
    const inside=s.x>3&&s.x<11.5&&Math.abs(s.z+12)<3.35
    if(inside&&!wasInside)visits++
    wasInside=inside
-   hall.resort.visible=climbs>0
+   hall.resort.visible=climbs>0||changed
    hall.dream.visible=visits>=2
   }
   p.set(s.x,floor+altitude,s.z)
@@ -143,6 +179,12 @@ export function lesson(renderer,cam,button,clear,thud){
    friend.lower[3].rotation.x=-1.55
   }
   if(cut)teacher.head.rotation.x+=.085*Math.sin(time*4.8)
+  const gameHint=atSchool?game.update(t,s):''
+  if(atSchool){
+   hall.transform(dt,changed||game.won||climbs>0,t)
+   for(const hat of hats)hat.scale.setScalar(hall.amount)
+  }
+  const terraceHint=resort?hotel.update(t,p):''
   let action=cut?'':near(s)
   if(!action)held=false
   button.hidden=!action
@@ -153,9 +195,21 @@ export function lesson(renderer,cam,button,clear,thud){
   let msg=outside?'Follow the blue light':s.z> -6&&s.x<2?'Courtyard  ·  Through the far doors':''
   if(!outside&&s.x< -2.7)msg=wasHigh?'Pool terrace':friend.root.position.distanceTo(p)<2.5?'“You’re back.”':''
   if(!outside&&s.x<2&&s.x> -2&&s.z< -15.5&&s.z> -21.4)msg='Gymnasium  →'
-  if(!outside&&((s.x>3&&s.z< -15.55)||s.x>12)){
+  if(atSchool&&((s.x>3&&s.z< -15.55)||s.x>12)){
    msg=altitude>.35?'Flying laps  ·  '+flying.laps+'   /   Ease off to land':touch?'Push the stick fully forward to fly':'Hold Shift + W to fly'
   }
+  const hold=touch?'Hold ':'Hold E · '
+  if(gameHint&&altitude<.2)msg=gameHint
+  if(atSchool&&s.x>12.4&&s.x<22&&altitude<.2)msg=touch?'Walk to the coral player · Full stick to fly':'Walk to the coral player · Shift + W to fly'
+  if(resort)msg=terraceHint
+  if(action==='Invite')msg=hold+'Invite Coral to play together'
+  if(action==='Pass')msg=hold+'Pass to Tide'
+  if(action==='Share')msg=hold+'Share the points'
+  if(action==='Terrace')msg=hold+'Enter the pool terrace'
+  if(action==='Mall')msg=hold+'Enter Crystal Mall'
+  if(action==='Baths')msg=hold+(bathProgress()==='crossed'?'Enter the Baths':'Find the Observer passage in the mansion')
+  if(action==='School')msg=hold+'Return to the school'
+  if(action==='Trust')msg=hold+'Trust the missing floor'
   if(action==='Forest')msg=touch?'Hold Forest to go outside':'Hold E to enter the forest'
   if(action==='Focus')msg=touch?'Hold Focus':'Hold E to focus'
 
@@ -165,7 +219,7 @@ export function lesson(renderer,cam,button,clear,thud){
   offset.set(Math.sin(s.yaw)*Math.cos(tilt),-Math.sin(tilt),Math.cos(s.yaw)*Math.cos(tilt))
   let d=.06
   while(d<3.15&&world.fits(s.x+offset.x*d,s.z+offset.z*d,.065))d+=.05
-  if(!outside&&s.x< -2.7&&floor<2.7){
+  if(atSchool&&s.x< -2.7&&floor<2.7){
    while(d>.15&&floorAt(s.x+offset.x*d,s.z+offset.z*d)>floor+.6)d-=.1
   }
   cam.position.copy(aim).addScaledVector(offset,Math.max(.045,d-.08))
@@ -189,9 +243,19 @@ export function lesson(renderer,cam,button,clear,thud){
   cam.fov=68+altitude*1.7-q*17-(cut?14:0);cam.updateProjectionMatrix()
   if(progress>=1){
    thud(true)
-   if(outside){
+   held=false
+   progress=0
+   if(['Invite','Pass','Share'].includes(action))game.play(t)
+   else if(action==='Terrace')arrive(s)
+   else if(action==='Trust')hotel.trust()
+   else if(action==='School'){
+    world=hall
+    wasHigh=true
+    place(s,-15.5,-9,-Math.PI/2,-.21)
+   }else if(action==='Mall'||action==='Baths')travel(action)
+   else if(outside){
     world=hall;place(s,7,-5.84,0,-.16);speech=t;learned=true
-   }else{
+   }else if(action==='Forest'||action==='Focus'){
     world=woods;place(s,0,action==='Forest'?6.45:3.34,0,-.4);speech=-1;capture()
    }
    return update(s,0,t,0,0,false,touch)

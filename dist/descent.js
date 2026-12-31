@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {lesson} from './lesson.js?v=80'
+import {lesson} from './lesson.js?v=81'
 const {sin,cos,min,max,hypot,PI,exp}=Math,clamp=T.MathUtils.clamp
 const $=id=>document.getElementById(id),touch=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0
 if(touch)document.documentElement.classList.add('touch')
@@ -124,7 +124,7 @@ below.add(new T.Mesh(geo,concrete))
 
 const upstairs=lesson(renderer,camera,$('eye'),clear,thud)
 const student={}
-const schoolStart=['school','gym','commons'].some(key=>new URLSearchParams(location.search).has(key))
+const schoolStart=['school','gym','commons','resort','court'].some(key=>new URLSearchParams(location.search).has(key))
 let mode=schoolStart?'school':'ramp',a=top-.65,l=0,x=0,z=0,yaw=0,pitch=-.095,eye=1.47,step=0,arrival=-100
 const keys=new Set()
 let sx=0,sy=0,drag,stick,dx,dy

@@ -6,6 +6,19 @@ export function school(){
  scene.background=new T.Color(0xfff6d9)
  scene.fog=new T.FogExp2(0xffedcc,.019)
  const color=new T.Color()
+ const suites=new T.Group()
+ const lockers=[]
+ const stone=new T.Color(0xe2c9a6)
+ const doors=new T.MeshPhongMaterial({color:0x905135})
+ const trim=new T.MeshStandardMaterial({color:0xe2ad65,metalness:.4})
+ scene.add(suites)
+ function suite(z){
+  for(const [x,y,w,h,d,mat] of [[-2.41,1.26,.2,2.52,1.5,doors],[-2.29,1.04,.09,.23,.09,trim],[-2.29,2.45,.08,.04,1.56,trim]]){
+   const mesh=new T.Mesh(new T.BoxGeometry(w,h,d),mat)
+   mesh.position.set(x,y,z)
+   suites.add(mesh)
+  }
+ }
  function box(x,y,z,w,h,d,tint,angle=0){
   const g=new T.BoxGeometry(w,h,d)
   g.rotateY(angle);g.translate(x,y,z)
@@ -16,6 +29,7 @@ export function school(){
    for(let i=0;i<24;i++)a.push(color.r,color.g,color.b)
    g.setAttribute('color',new T.Float32BufferAttribute(a,3))
   }
+  if(x< -1.95&&x> -2.51&&d<.5&&y<=2.1&&z> -24&&z<6)lockers.push(g)
   if(!groups.has(tag))groups.set(tag,[])
   groups.get(tag).push(g)
  }
@@ -139,12 +153,28 @@ export function school(){
  }
  dream.visible=false
  scene.add(dream)
+ for(const z of [1.18,-5.6,-7.54,-10.45,-12.35,-18.1,-20,-22,-23.9])suite(z)
  const resort=campus(scene,box,sign,glow)
  for(let z of [-3,-15])sign('COMMONS',-2.41,3.26,z,2.1,.45,Math.PI/2)
  for(let j=0;j<3;j++){
   for(let k=0;k<5;k++)box(3.7+k*.55,1.8,-1.6-7*j,.42,.6,.024,[0xcf7655,0x618c84,0xdbb656][k%3],.06)
  }
  for(let [tag,parts] of groups){
+  if(tag==='wall'){
+   const set=new Set(lockers)
+   for(const g of parts){
+    const pos=g.attributes.position
+    const target=pos.clone(),tint=g.attributes.color.clone()
+    for(let i=0;i<pos.count;i++){
+     if(set.has(g))target.setX(i,-2.63)
+     if(Math.abs(pos.getY(i))<.04&&Math.abs(pos.getX(i))<3){
+      tint.setXYZ(i,stone.r,stone.g,stone.b)
+     }
+    }
+    g.morphAttributes.position=[target]
+    g.morphAttributes.color=[tint]
+   }
+  }
   scene.add(new T.Mesh(mergeGeometries(parts),tag==='wall'?surfaces(new T.MeshPhongMaterial({vertexColors:true,specular:0x39302a,shininess:33})):tag))
   parts.forEach(g=>g.dispose())
  }
@@ -175,6 +205,24 @@ export function school(){
  function canStep(x,z,X,Z,previous){
   return fits(X,Z)&&Math.abs(floorAt(X,Z,previous)-floorAt(x,z,previous))<.13
  }
- return {scene,fits,canStep,resort,dream}
+ const walls=scene.children.find(m=>m.morphTargetInfluences?.length)
+ const warm=new T.Color(0xffb966)
+ const day=light.color.clone()
+ let amount=0
+ function transform(dt,active,t){
+  amount=Math.min(1,amount+(active?dt*.32:0))
+  walls.morphTargetInfluences[0]=amount
+  suites.visible=amount>.02
+  suites.scale.y=amount
+  light.color.copy(day).lerp(warm,amount)
+  light.intensity=1.65+amount*.88
+  poolRipple(t)
+  if(amount>.6)dream.visible=true
+ }
+ function poolRipple(t){
+  water.position.y=.16+.025*Math.sin(t*1.4)
+  water.material.opacity=.67+.09*Math.sin(t*2)
+ }
+ return {scene,fits,canStep,resort,dream,transform,get amount(){return amount}}
 }
 const sun=new T.MeshBasicMaterial({color:0xffcf98,transparent:true,opacity:.17,blending:T.AdditiveBlending,depthWrite:false})
