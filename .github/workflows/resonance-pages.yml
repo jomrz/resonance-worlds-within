@@ -1,41 +1,23 @@
-name: Publish Resonance
+name: Check Resonance
 on:
   push:
     branches: [development]
     paths: ['dist/**', '.github/workflows/resonance-pages.yml']
 permissions:
   contents: read
-  pages: write
-  id-token: write
 concurrency:
-  group: resonance-pages
-  cancel-in-progress: false
+  group: resonance-check
+  cancel-in-progress: true
 jobs:
-  publish:
+  verify:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.publish.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: main
           persist-credentials: false
-          path: previous
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-          path: source
-      - name: Keep prototype links and publish the tested game
+      - name: Check game pages, model and JavaScript syntax
         run: |
           set -eu
-          test -s source/dist/index.html
-          test -s source/dist/blue.glb
-          mkdir public
-          git -C previous archive HEAD -- . ':!dist' | tar -x -C public
-          cp -R source/dist public/dist
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: public
-      - id: publish
-        uses: actions/deploy-pages@v4
+          for file in index.html study.html descent.html atrium.html blue.glb; do test -s "dist/$file"; done
+          for file in dist/*.js; do node --input-type=module --check < "$file"; done
+          test -z "$(find dist -type l -print -quit)"
