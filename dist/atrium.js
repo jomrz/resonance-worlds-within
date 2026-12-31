@@ -9,7 +9,9 @@ const sun=new T.DirectionalLight(0xffe0b3,1.92)
 sun.position.set(-9,17,8);scene.add(sun)
 const floors=[],shell=[],people=[],blocks=[],deck=[],batches=new Map()
 const brass=0xb28b55,cream=0xdccab1,wood=0x664335,ink=0x302d33,stone=0xb7a691
-const tint=[1,.71,.42,.155],carpet=[0xb99f87,0x804f47,0x724044,0x4c4049]
+const tint=[1,.71,.42,.155]
+const ivory=0xeeeef0,rose=0xa64c70
+const floorFinish=[ivory,rose,rose,rose]
 let group,k
 function box(x,y,z,w,h,d,c,angle=0,slope=0,lit=false){
  const key=group.id+':'+lit
@@ -41,7 +43,7 @@ function bow(y,inner,outer,h,c){
  mesh.rotation.x=-Math.PI/2;mesh.position.set(-14,y-h,0);group.add(mesh)
 }
 function curve(y){
- bow(y,k?6:0,10,.4,carpet[k])
+ bow(y,k?6:0,10,.4,floorFinish[k])
  bow(y-.08,9.96,10.08,.29,cream)
  bow(y-.09,10.07,10.1,.04,brass)
  if(k)bow(y-.06,5.94,6.05,.28,cream)
@@ -145,7 +147,7 @@ for(k=0;k<4;k++){
  const y=k*H
  group=new T.Group();scene.add(group);floors.push(group)
  function slab(x,z,w,d){
-  box(x,y-.25,z,w,.44,d,cream);box(x,y-.029,z,w,.058,d,carpet[k])
+  box(x,y-.25,z,w,.44,d,cream);box(x,y-.029,z,w,.058,d,floorFinish[k])
   for(let i=-1;i<=1;i+=2)box(x,y-.16,z+i*d/2,w,.07,.04,brass)
  }
  curve(y)
@@ -176,7 +178,7 @@ for(k=0;k<4;k++){
  }
  if(!k){
   gathering()
-  for(let i=0;i<8;i++)box(-12+i*3.3,.009,6.6,1.97,.012,6.2,0xe2c8a1,-.22)
+  for(let i=0;i<8;i++)box(-12+i*3.3,.009,6.6,1.97,.012,6.2,0xfffcf5,-.22)
  }
  if(k===3){
   for(let i=0;i<5;i++){
@@ -189,15 +191,21 @@ for(k=0;k<4;k++){
   for(let i=0;i<6;i++)box(9.2+i*.27,y+.012,7.14+.31*Math.sin(i),.23,.016,.32,cream,i)
   wall(-10,y,8,1.4,.66,1.1,0xa08260)
  }
- box(15,y-.14,5,2.5,.28,2.5,stone)
+ box(15,y-.16,5,2.5,.24,2.5,stone)
+ box(15,y-.02,5,2.5,.04,2.5,rose)
  if(k<3)for(let j=0;j<4;j++){
   const i=4*k+j,a=j*pi/2
   const gap=[1,4,6,9,11].includes(i)
   const [x,,z]=ramp(i,0)
-  if(j)box(x,i-.14,z,2.5,.28,2.5,stone)
+  if(j){
+   box(x,i-.16,z,2.5,.24,2.5,stone)
+   box(x,i-.02,z,2.5,.04,2.5,rose)
+  }
   for(const [l,r] of gap?[[1.25,3.3],[6.7,8.75]]:[[1.25,8.75]]){
    const [u,h,v]=ramp(i,(l+r)/2)
-   box(u,h-.14,v,(r-l)*1.009,.28,2.5,stone,a,Math.atan(1/7.5))
+   const angle=Math.atan(1/7.5),run=(r-l)/Math.cos(angle)
+   box(u,h-.16,v,run,.24,2.5,stone,a,angle)
+   box(u,h-.02,v,run,.04,2.5,rose,a,angle)
    for(let side of [-1,1]){
     const dx=Math.sin(a)*side*1.17,dz=Math.cos(a)*side*1.17
     glass(u+dx,h,v+dz,(r-l)*1.009,a,1,Math.atan(1/7.5))
@@ -335,7 +343,7 @@ for(const {group,lit,items,round} of batches.values()){
  group.add(mesh)
 }
 
-const wash=new T.PointLight(0xffe4b8,28,12)
+const wash=new T.PointLight(0xffe4b8,7,12)
 wash.position.set(17,3,5);scene.add(wash)
 const sky=new T.PointLight(0xfff4da,65,15)
 sky.position.set(-3,3,8);scene.add(sky)
