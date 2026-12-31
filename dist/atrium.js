@@ -60,6 +60,87 @@ function ramp(i,u){
  const j=i%4,[x,z]=corners[j],a=j*pi/2
  return [x+Math.cos(a)*u,i+T.MathUtils.clamp((u-1.25)/7.5,0,1),z-Math.sin(a)*u]
 }
+const seated=[]
+function gathering(){
+ // Round furniture and the stage share cylinder geometry in each material batch.
+ function drum(x,y,z,r,h,c,lit=false){
+  const key='round'+lit
+  if(!batches.has(key))batches.set(key,{group,lit,round:true,items:[]})
+  const m=new T.Matrix4().makeScale(r,h,r).setPosition(x,y,z)
+  batches.get(key).items.push([m,new T.Color(c)])
+ }
+ const sx=3.4,sz=-1.15
+ function obstacle(x,z,r){blocks.push({k,x,z,r})}
+ obstacle(sx,sz,3.18)
+ drum(sx,.28,sz,3.1,.55,0x45212a)
+ drum(sx,.06,sz,3.14,.08,brass)
+ drum(sx,.55,sz,3.15,.05,0xffca78,true)
+ drum(sx,.61,sz,3.18,.09,0x845339)
+ drum(sx,.661,sz,2.97,.016,0x68303a)
+ for(let i=0;i<96;i++){
+  const a=i*pi/48
+  drum(sx+3.095*Math.cos(a),.3,sz+3.095*Math.sin(a),.05,.42,0x622935)
+ }
+ for(const side of [-1,1]){
+  const z=sz+side*2.27
+  box(4.24,1.29,z,.63,1.23,.62,ink)
+  box(3.91,1.29,z,.045,1.12,.55,0x17161b)
+  box(3.88,.82,z,.03,.04,.12,brass)
+  for(let j=0;j<3;j++){
+   const x=5.8+j*.38
+   box(x,.48-j*.19,sz,1,.18,1.55,wood)
+   box(x+.49,.56-j*.19,sz,.04,.02,1.55,brass)
+   obstacle(x,sz,.83)
+  }
+ }
+ drum(2.38,.69,sz,.21,.045,ink)
+ drum(2.38,1.42,sz,.021,1.47,ink)
+ box(2.4,2.14,sz,.28,.063,.067,ink,0,.32)
+ box(2.51,2.18,sz,.11,.09,.09,stone)
+ for(let j=-3;j<=3;j++){
+  const x=sx-2.85*Math.cos(j*.34),z=sz+2.85*Math.sin(j*.34)
+  drum(x,.715,z,.116,.09,ink)
+  drum(x,.775,z,.085,.034,0xffdc94,true)
+ }
+ // Suspended pool of light over the unoccupied microphone.
+ const ring=new T.Mesh(new T.TorusGeometry(2.82,.055,8,64),new T.MeshBasicMaterial({color:0xffdf9e}))
+ ring.rotation.x=pi/2;ring.position.set(sx,6.65,sz);group.add(ring)
+ for(let j=0;j<8;j++){
+  const x=sx+2.82*Math.cos(j*pi/4),z=sz+2.82*Math.sin(j*pi/4)
+  drum(x,6.55,z,.14,.24,ink);drum(x,6.42,z,.115,.035,0xffe7ab,true)
+  if(j%2===0)drum(x,11.3,z,.014,9.3,ink)
+ }
+ const light=new T.PointLight(0xffc075,32,8)
+ light.position.set(2.25,3.25,sz);group.add(light)
+ const shadow=new T.MeshBasicMaterial({color:0x2e1716,transparent:true,opacity:.16,depthWrite:false})
+ const disk=new T.CircleGeometry(1,32)
+ function shade(x,z,r){
+  const m=new T.Mesh(disk,shadow);m.rotation.x=-pi/2;m.scale.set(r,r*.84,1);m.position.set(x,.023,z);group.add(m)
+ }
+ shade(sx,sz,3.55)
+ const tables=[[-11,-3.9,1],[-10,3.65,2],[-6.8,-2.6,2],[-5.45,3.32,1],[-1.2,5.48,0],[2,-6.7,1],[5.6,6.72,0]]
+ tables.forEach(([x,z,count],i)=>{
+  shade(x,z,1.12);obstacle(x,z,.74)
+  drum(x,.053,z,.36,.074,ink);drum(x,.4,z,.067,.72,brass)
+  drum(x,.745,z,.76,.078,wood);drum(x,.794,z,.77,.025,brass)
+  drum(x,.818,z,.753,.03,i%2?0xdfc7a1:0xece1ca)
+  drum(x,.91,z,.1,.16,brass);drum(x,1.06,z,.084,.16,0xffd689,true)
+  for(let j=0;j<3;j++){
+   const a=pi+.21*Math.sin(i*2)+[0,1.88,-1.88][j],u=Math.cos(a),v=Math.sin(a)
+   const X=x+1.12*u,Z=z+1.12*v,angle=pi/2-a
+   shade(X,Z,.39);obstacle(X,Z,.305)
+   box(X,.45,Z,.52,.12,.5,0x4f313b,angle)
+   box(X+u*.23,.72,Z+v*.23,.53,.53,.065,0x693640,angle)
+   box(X+u*.23,.996,Z+v*.23,.54,.026,.072,brass,angle)
+   for(let p of [-1,1])for(let q of [-1,1])box(X+.2*(p*u-q*v),.2,Z+.2*(p*v+q*u),.03,.4,.03,wood,angle)
+   if(j<count){
+    seated.push([X,Z,angle+pi])
+    drum(x+.51*u,.845,z+.51*v,.15,.023,0xfff8df)
+    drum(x+.41*u-.22*v,.906,z+.41*v+.22*u,.052,.145,0x7a9b97)
+   }
+  }
+ })
+}
 for(k=0;k<4;k++){
  const y=k*H
  group=new T.Group();scene.add(group);floors.push(group)
@@ -93,13 +174,8 @@ for(k=0;k<4;k++){
   }
 
  }
- // A screen hides the gathering on the ground floor.
  if(!k){
-  for(let [x,z,w,d] of [[0,1,9,.45],[-4.3,-1,.45,4],[3.8,-3,3,.5]]){
-   wall(x,y,z,w,3.35,d,wood)
-   box(x,3.34,z,w+.07,.07,d+.07,brass)
-  }
-  for(let i=0;i<38;i++)box(-4.42+i*.237,1.64,1.25,.085,3.27,.08,stone)
+  gathering()
   for(let i=0;i<8;i++)box(-12+i*3.3,.009,6.6,1.97,.012,6.2,0xe2c8a1,-.22)
  }
  if(k===3){
@@ -253,8 +329,8 @@ for(let i=0;i<=10;i++){
 for(let i=0;i<5;i++)for(let s of [-1,1])box(-36,i*3,s*13.5,40,.09,.1,frameColor)
 for(let i=0;i<9;i++)glass(-56,0,-12+i*3,3,pi/2,16)
 for(let s of [-1,1])box(-15,7.5,s*11.9,2,16,3.8,cream)
-for(const {group,lit,items} of batches.values()){
- const mesh=new T.InstancedMesh(new T.BoxGeometry(),lit==='glass'?new T.MeshPhongMaterial({transparent:true,opacity:.215,depthWrite:false,specular:0xffffff,shininess:75}):lit?new T.MeshBasicMaterial():new T.MeshLambertMaterial(),items.length)
+for(const {group,lit,items,round} of batches.values()){
+ const mesh=new T.InstancedMesh(round?new T.CylinderGeometry(1,1,1,32):new T.BoxGeometry(),lit==='glass'?new T.MeshPhongMaterial({transparent:true,opacity:.215,depthWrite:false,specular:0xffffff,shininess:75}):lit?new T.MeshBasicMaterial():new T.MeshLambertMaterial(),items.length)
  items.forEach(([m,c],i)=>{mesh.setMatrixAt(i,m);mesh.setColorAt(i,c)})
  group.add(mesh)
 }
@@ -263,7 +339,11 @@ const wash=new T.PointLight(0xffe4b8,28,12)
 wash.position.set(17,3,5);scene.add(wash)
 const sky=new T.PointLight(0xfff4da,65,15)
 sky.position.set(-3,3,8);scene.add(sky)
-for(let i=0;i<9;i++)people.push(figure(scene,'resident',[0x613731,0x42605e,0x906742,0x36354a][i%4],i+1))
+for(let i=0;i<9+seated.length;i++){
+ const role=i>=9?'familiar':i%2?'resident':'dreamer'
+ const guest=figure(scene,role,[0x8a4936,0x326b69,0xc08d52,0x434668,0x663549][i%5],i+1)
+ people.push({...guest,role,phase:i*1.73})
+}
 const daylight=new T.Color(0xdce7e3),interior=new T.Color(0x22282b)
 const pos=new T.Vector3(),keys=new Set()
 let mode=0,level=0,yaw=0,pitch=0,orbit=.39,elevation=.63,zoom=1,dx=0,dz=0,turn,stick,ctx,gain,filter
@@ -282,7 +362,7 @@ function height(x,z,prev){
  const n=Math.round(prev/4)
  if(x<=13.8){
   if(Math.abs(prev-4*n)>.2||n&&x<8.28&&Math.abs(z)<6.27)return
-  if(blocks.some(b=>b.k===n&&Math.abs(x-b.x)<b.w/2+.24&&Math.abs(z-b.z)<b.d/2+.24))return
+  if(blocks.some(b=>b.k===n&&(b.r?Math.hypot(x-b.x,z-b.z)<b.r+.21:Math.abs(x-b.x)<b.w/2+.24&&Math.abs(z-b.z)<b.d/2+.24)))return
   return n*4
  }
  if(x<14&&Math.abs(z-5)<1.04&&Math.abs(prev-4*n)<.21)return n*4
@@ -366,6 +446,10 @@ $('sound').onclick=async()=>{
 }
 onresize=()=>{cam.aspect=innerWidth/innerHeight;renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.setSize(innerWidth,innerHeight)}
 onresize();entrance()
+if(new URLSearchParams(location.search).has('hall')){
+ pos.set(-14.8,0,.65);yaw=-pi/2+.09;pitch=-.005
+ $('hint').textContent='Drag to look · Joystick or WASD to walk'
+}
 let last=0
 function frame(ms){
  const t=ms/1000,dt=Math.min(.05,t-last);last=t
@@ -400,7 +484,7 @@ function frame(ms){
  }
  cam.updateProjectionMatrix()
  if(ctx){
-  const distance=mode===1?Math.hypot(pos.x,pos.z+2,pos.y*2):16
+  const distance=mode===1?Math.hypot(pos.x-2.38,pos.z+1.15,pos.y*2):16
   filter.frequency.setTargetAtTime(175+1100*Math.exp(-distance/8),ctx.currentTime,.15)
   gain.gain.setTargetAtTime(.47/(1+distance*.14),ctx.currentTime,.15)
  }
@@ -408,8 +492,12 @@ function frame(ms){
   const p=a.root.position
   let stride=0
   if(i<5){
-   p.set(-2.6+i*1.16,0,-.52-.45*Math.sin(i*5))
-   a.root.rotation.y=pi+.24*Math.cos(i)
+   const [x,z]=[[-2.6,-3.1],[-1.95,-2.37],[-2.6,-1.83],[-1.36,.68],[-1.91,1.21]][i]
+   p.set(x,.022*Math.max(0,Math.sin(5*t+i)),z)
+   a.root.rotation.y=Math.atan2(2.38-x,-1.15-z)+.14*Math.sin(t+i)
+  }else if(i>=9){
+   const [x,z,angle]=seated[i-9]
+   p.set(x,.025,z);a.root.rotation.y=angle
   }else if(i<7){
    p.set(7*Math.sin(t*.16+i),4*(i-4),7.2)
    a.root.rotation.y=Math.sign(Math.cos(t*.16+i))*pi/2;stride=.32*Math.sin(t*6+i)
@@ -420,7 +508,11 @@ function frame(ms){
   }
   a.root.visible=mode===1||floors[Math.floor(p.y/4)].visible
   pose(a,t,stride,false,false,false,0,cam.position)
-  if(i<5)a.limbs[3].rotation.z=1.8+.43*Math.sin(t*4+i)
+  if(i<5){
+   a.limbs[3].rotation.z=.33+1.91*Math.max(0,Math.sin(t*1.8+i))
+   a.lower[3].rotation.x=-1.24+.35*Math.sin(t*5+i)
+  }
+  if(i>=9)a.head.rotation.y=.51*Math.sin(t*.7+i)
  })
  renderer.render(scene,cam);requestAnimationFrame(frame)
 }
