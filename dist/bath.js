@@ -25,7 +25,7 @@ $('open').onclick=()=>visit(shopping,+$('seed').value||seed);
 const canvas=document.createElement('canvas'),context=canvas.getContext('webgl2',{antialias:true});
 import {signal,advance} from './observer.js?v=62';
 const flightTone=signal();
-import {vision} from './resonance.js?v=32';
+import {vision} from './resonance.js?v=75';
 import {floatingSheet} from './float.js';
 import {chart,view} from './atlas.js?v=19';
 const flat=context?null:chart(canvas);

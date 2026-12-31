@@ -1,4 +1,4 @@
-import {field,sheetLayer} from './echo.js?v=23';
+import {field} from './echo.js?v=23';
 import * as T from 'three';
 
 // Reconstruct the visible surface at each pixel with the same projection used in play.
@@ -6,7 +6,7 @@ export function vision(renderer,scene,camera,overlay){
  const depth=new T.DepthTexture(1,1,T.UnsignedIntType);
  const capture=new T.WebGLRenderTarget(1,1,{depthTexture:depth,minFilter:T.LinearFilter,magFilter:T.LinearFilter});
  const raster=new T.Scene(), ortho=new T.OrthographicCamera(-1,1,1,-1,0,2);
- const u={dream:{value:new T.Vector2()},fronts:{value:null},now:{value:0},
+ const u={house:{value:false},dream:{value:new T.Vector2()},fronts:{value:null},now:{value:0},
   drift:{value:new T.Vector3()},answer:{value:new T.Vector3()},age:{value:0},calm:{value:0},releaseAge:{value:99},
   colorMap:{value:capture.texture},zMap:{value:depth},invProjection:{value:camera.projectionMatrixInverse},
   world:{value:camera.matrixWorld},origin:{value:new T.Vector3()},tick:{value:0},strength:{value:0},
@@ -16,7 +16,7 @@ export function vision(renderer,scene,camera,overlay){
  vertexShader:`varying vec2 st;
  void main(){st=uv;gl_Position=vec4(position.xy,0.,1.);}`,
  fragmentShader:`varying vec2 st;
- uniform sampler2D colorMap,zMap;uniform vec2 dream;
+ uniform bool house;uniform sampler2D colorMap,zMap;uniform vec2 dream;
  uniform mat4 invProjection,world;
  uniform float tick,strength,now;uniform vec4 fronts[3];
  uniform int count;
@@ -24,6 +24,11 @@ export function vision(renderer,scene,camera,overlay){
  uniform vec4 band;uniform vec3 gain;
  uniform vec3 origin,knots[3];
  ${field}
+ // A virtual source beyond the wall gives the returning wave its longer path.
+ float reflected(float distanceToSource){
+  return cos((band.w*distanceToSource-tick)*.59)*smoothstep(0.,1.,age*6.-distanceToSource)
+   *exp(-.056*distanceToSource)*(1.-.75*calm);
+ }
  float eyeZ(vec2 q){vec4 a=invProjection*vec4(q*2.-1.,texture2D(zMap,q).x*2.-1.,1.);return a.z/a.w;}
  void main(){
  vec3 old=texture2D(colorMap,st).rgb;
@@ -67,61 +72,48 @@ export function vision(renderer,scene,camera,overlay){
  old=texture2D(colorMap,warped).rgb+shine*vec3(.035,.22,.27);
  if(strength>.001){
  float d=distance(p,origin);
- float rim=0.;
- for(int i=0;i<2;i++){
- vec2 axis=i==0?vec2(delta.x,0.):vec2(0.,delta.y);
- float diff=abs(eyeZ(st+axis)+eyeZ(st-axis)-2.*eye.z);
- rim=max(rim,smoothstep(.009,.055,diff/max(1.,-eye.z)));
- }
  vec2 dir=p.xz-origin.xz;
- float wave=fieldAt(p.xz);
- float halo=0.;
- for(int i=0;i<3;i++){
-  if(i>=count)break;
-  halo+=gain[i]*exp(-.94*distance(p,knots[i]));
- }
- // Half of the directional signal defines the illuminated sector.
  float range=length(dir);
- float facing=dot(dir/max(.001,range),band.xy);
- float limit=1.-.69314718/max(.0001,6.*band.z);
- float inside=smoothstep(limit-.024,limit+.024,facing);
- float edge=exp(-abs(facing-limit)*69.)*smoothstep(-1.,-.92,limit);
- float reach=(1.-smoothstep(10.,22.,range))*smoothstep(.4,1.,range);
- reach*=1.-smoothstep(.4,2.6,p.y-origin.y);
- float fan=inside*reach;
- float nearBlue=1.-smoothstep(.78,1.49,d);
+ float lens=smoothstep(1.,1.75,d)*(1.-smoothstep(12.,25.,d));
+ float wave=fieldAt(p.xz);
+ // Preserve tuned replies from the three puzzle sources.
+ float echo=0.;
+ if(house&&abs(origin.x)<2.7&&origin.z>8.&&origin.z<26.){
+  float wall=5.4-abs(origin.x+p.x);
+  echo=reflected(length(vec3(wall,p.y-origin.y,dir.y)));
+ }else if(house&&abs(origin.x)<7.&&abs(origin.z)<8.){
+  echo=reflected(length(vec3(p.x+origin.x+14.2,p.y-origin.y,dir.y)));
+ }
+ float phase=band.w*d*.59-tick*.59;
+ float moving=cos(phase)*smoothstep(0.,1.,age*6.-d)*(1.-.76*calm);
+ float surface=mix(wave,moving,house?.36:.08)+.42*echo;
  float ripple=bloomAt(range);
- float lens=(1.-nearBlue)*(1.-smoothstep(12.,25.,range))*(1.-smoothstep(2.,6.,abs(p.y-origin.y)));
- vec2 offset=vec2(dot(dir/max(.01,range),world[0].xz)*.64,1.)*delta*(wave*5.5+ripple*4.)*lens;
- vec2 uv=clamp(st+offset,vec2(.001),vec2(.999));
- vec3 bent=texture2D(colorMap,uv).rgb;
- float bend=abs(eyeZ(uv)-eye.z);
- vec3 image=mix(old,bent,1.-smoothstep(2.,6.,bend));
- float luma=dot(image,vec3(.2126,.7152,.0722));
- vec3 col=vec3(.004,.013,.036)+vec3(.045,.14,.205)*sqrt(max(luma,0.))+image*vec3(.027,.058,.074);
- col+=vec3(.038,.112,.14)*rim*(.26+.53*fan);
- float crest=smoothstep(.52,1.24,wave);
- col+=vec3(.017,.19,.21)*fan*(.73+.27*wave);
- col+=vec3(.12,.48,.54)*crest*lens;
- col+=vec3(.23,.77,.68)*edge*reach*.87;
- col+=vec3(.69,.35,.12)*min(1.,halo)*(1.+.36*rim);
- col=mix(col,image+vec3(.07,.042,.008),min(.88,.61*calm+.74*ripple+.35*halo));
- col+=vec3(.62,.34,.09)*ripple;
- col=mix(col,vec3(.003,.012,.032),smoothstep(14.,48.,-eye.z));
- col=mix(col,old*.85+vec3(.052,.24,.29)+rim*vec3(.12,.49,.52),nearBlue);
+ vec2 axis=vec2(dot(p-origin,world[0].xyz),dot(p-origin,world[1].xyz))/max(.1,d);
+ vec2 shift=(axis+vec2(0.,.45))*vec2(delta.x/delta.y,1.)*.009*lens*(surface+ripple);
+ vec2 uv=clamp(warped+shift,vec2(.001),vec2(.999));
+ float boundary=abs(eyeZ(uv)-eye.z);
+ vec3 refracted=mix(texture2D(colorMap,uv).rgb,old,smoothstep(.45,2.,boundary));
+ vec3 col=refracted*mix(vec3(.46,.57,.66),vec3(.91,.94,.96),calm);
+ float crest=smoothstep(.55,1.12,surface);
+ float returning=smoothstep(.38,.86,echo);
+ float light=.32+.68*sqrt(clamp(dot(refracted,vec3(.21,.72,.07)),0.,1.));
+ col+=lens*light*(vec3(.052,.25,.27)*crest+vec3(.18,.095,.032)*returning);
+ col+=vec3(.58,.32,.086)*ripple*lens;
+ col=mix(old,col,smoothstep(.85,1.6,d));
  old=mix(old,col,strength);}
  gl_FragColor=vec4(old,1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
  }`});
  raster.add(new T.Mesh(new T.PlaneGeometry(2,2),effect));
- const sheet=sheetLayer(T,u);
+
  const size=new T.Vector2(),p=new T.Vector3(),c=overlay.getContext('2d');
  function project(q){
  p.copy(q).project(camera);
  return [(p.x+1)*overlay.width/2,(1-p.y)*overlay.height/2,p.z<1&&p.z>-1]
  }
  return (pos,t,tone,zoom,fronts,now,flux)=>{
+ u.house.value=!!flux;
  u.dream.value.set(flux?.drift||0,flux?.time||0);
  u.fronts.value=fronts;u.now.value=now;
  renderer.getDrawingBufferSize(size);
@@ -139,23 +131,15 @@ export function vision(renderer,scene,camera,overlay){
  points.forEach((q,i)=>{u.knots.value[i].set(q.x,q.y,q.z);u.gain.value.setComponent(i,q.power)});
  renderer.setRenderTarget(capture);renderer.render(scene,camera);renderer.setRenderTarget(null);
  renderer.render(raster,ortho);if(zoom<=.01)return;
- const clear=renderer.autoClear;
- renderer.autoClear=false;
- renderer.render(sheet,camera);
- renderer.autoClear=clear;
+
  c.clearRect(0,0,overlay.width,overlay.height);
- c.globalAlpha=zoom;c.lineCap='round';c.lineWidth=2.6;c.shadowBlur=9;c.shadowColor='#55fcff';
+ c.globalAlpha=zoom;c.lineCap='round';c.lineWidth=1.6;c.shadowBlur=4;c.shadowColor='#55fcff';
  for(let i=0;i<points.length;i++){
  const [x,y,show]=project(u.knots.value[i]);if(!show)continue;
  const voice=points[i],lit=voice.held||voice.hold>0;
- c.globalAlpha=zoom*(voice.held?1:.42+voice.power*.55);c.fillStyle=c.strokeStyle=lit?'#ffdc89':'#b3fffa';c.beginPath();c.arc(x,y,4,0,Math.PI*2);c.fill();
- c.beginPath();c.arc(x,y,11,-Math.PI/2,Math.PI*(2*(voice.held?1:voice.hold||.04)-.5));c.stroke();
- if(voice.held){
-  for(let j=0;j<4;j++){
-   const phase=(t*.46+j*.25)%1;
-   c.globalAlpha=zoom*(1-phase);c.beginPath();c.arc(x+Math.sin(phase*7+j)*14,y-17-phase*43,2.3,0,Math.PI*2);c.fill()
-  }
- }
+ c.globalAlpha=zoom*(voice.held?1:.42+voice.power*.55);c.fillStyle=c.strokeStyle=lit?'#ffdc89':'#b3fffa';c.beginPath();c.arc(x,y,2.6,0,Math.PI*2);c.fill();
+ c.beginPath();c.arc(x,y,8,-Math.PI/2,Math.PI*(2*(voice.held?1:voice.hold||.04)-.5));c.stroke();
+
  }
  };
 }
