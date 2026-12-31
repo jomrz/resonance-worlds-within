@@ -35,10 +35,10 @@ export function houseDream(scene,cam,soft,paper,grain,floorTex,still){
   const o=new T.Sprite(new T.SpriteMaterial({map:soft,color:0xffc676,transparent:true,depthWrite:false,blending:T.AdditiveBlending}))
   o.scale.set(1.5,2.8,1);lights.push({o,x,z});scene.add(o)
  }
- return function update(renderer,p,dt,t,yaw,scanning,wing,tier,age){
+ return function update(renderer,p,dt,t,yaw,scanning,wing,tier,age,wandering){
   panel.hidden=!scanning||wing
   const hz=+dial.value,lock=Math.exp(-5*(hz-4)**2)
-  if(!panel.hidden)panel.lastElementChild.textContent=hz.toFixed(1)+' Hz · '+(lock>.9?'The west doors glow':'Steady the house at 4 Hz')
+  if(!panel.hidden)panel.lastElementChild.textContent=hz.toFixed(1)+' Hz · '+(wandering?(Math.abs(hz-4)<.21?'Hall held · Study return':'Hold the hall at 4 Hz'):lock>.9?'The west doors glow':'Steady the house at 4 Hz')
   const target=wing||still?0:(1-lock)*(1-.87*Math.exp(-Math.max(0,age)*.86))
   drift=damp(drift,target,3,dt)
   time+=dt*drift

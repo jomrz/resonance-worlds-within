@@ -1,11 +1,11 @@
-import {houseDream} from './houseDream.js?v=69'
+import {houseDream} from './houseDream.js?v=73'
 import {placeDesk} from './desk.js?v=63'
 import {vision} from './resonance.js?v=71'
 import {signal,advance,pumpSignal} from './observer.js?v=62'
 import {pumps} from './pumps.js?v=69'
 import {origin as X,inWing,floor as serviceFloor,passage as serviceCan} from './undertone.js?v=62'
 import {atelier,characterDetail} from './atelier.js?v=59'
-import {wandering} from './wandering.js?v=57'
+import {wandering} from './wandering.js?v=73'
 import {joinery} from './joinery.js?v=51'
 import {sightings} from './messenger.js?v=72'
 import {reverie} from './reverie.js?v=56'
@@ -393,7 +393,7 @@ function toggleView(){
 }
 $('observe').onclick=toggleView
 function drawField(dt){
- const flux=houseState(renderer,p,dt,t,yaw,scanning,inWing(p),tier,t-beat)
+ const flux=houseState(renderer,p,dt,t,yaw,scanning,inWing(p),tier,t-beat,maze.active)
  if(!inWing(p))amber.color.g+=.067*flux.drift*sin(flux.time*.78)
  const next=tuning.observing?'pump':scanning?'house':''
  if(next!==mode){
@@ -559,7 +559,7 @@ function action(){
   return
  }
  if(a==='Open'){
-  maze.build(p.z<21.4?20:22.8);crossDoor([110,0,14,PI/2]);return
+  maze.build(p.z<21.4?20:22.8);crossDoor([111.25,0,14,PI/2]);return
  }
  if(a==='Through'){
   p.set(-11.7,level,34);yaw=PI/2;pitch=.05;blue.rotation.y=PI/2;clear();beat=-6
@@ -728,7 +728,8 @@ function walk(dt){
   const dx=v.x/steps,dz=v.y/steps
   if(can(p.x+dx,p.z+dz)){p.x+=dx;p.z+=dz}
   else slide(dx,dz)
-  if(inWing(p))p.y=serviceFloor(p.z)
+  if(maze.active)p.y=maze.height(p.x)
+  else if(inWing(p))p.y=serviceFloor(p.z)
   else if(!maze.active&&!up&&p.z>=7.4)p.y=house.height(p.x,p.z,p.y)
  }
  function slide(dx,dz){
@@ -823,7 +824,7 @@ function aimCamera(dt=.016){
   continue
  }
  if(maze.active){
-  if(!maze.can(q.x,q.z,.39)||q.y<.16||q.y>4.08){d=max(.06,a-.1);break}
+  if(!maze.can(q.x,q.z,.39)||q.y<maze.height(q.x)+.18||q.y>4.08+maze.height(q.x)){d=max(.06,a-.1);break}
   continue
  }
  if(!up&&q.z>7.52){
@@ -873,6 +874,7 @@ function frame(now){
  threshold()
  lower.tick(p,t,dt)
  camera(dt)
+ if(maze.active)maze.update(t,dt,p,cam,+$('houseHz').value)
  if(balconyPreview){
   if(speed>.03||drag||scanning||abs(p.z-33)>.1)balconyPreview=false
   else{
@@ -895,8 +897,8 @@ function frame(now){
  dream.update(t,age,maze.active||inWing(p)?stillRoom:p,ring.position);weather()
  messenger.update(dt,t,p,cam,age,lower.cue(p,t),balconyPreview)
  house.portraits?.(cam,t,still||inWing(p))
- let msg=maze.active?'':a==='Open'?'The Wandering Hall / Tap Open or press E':a==='Through'?'Step through to the little round window':p.z>55&&age>5?'Pulse to call the pages':climb?(climb.auto?'Spiral staircase':'Forward to continue / Back to reverse'):viewing?'Drag to look around / Move to return':a==='Look'?'Look through the round window':a==='Enter'?'The Round Window / Enter the scribble lab':a!=='Pulse'?'Walk onto the stairs or tap '+a:t<7?help:p.z<7.4&&!up&&t<16?'The Long Hall is behind the starting spot':age<2&&p.z<8?'The instrument answers':up?'Upper gallery':''
- msg=lower.hint(p,a,t)??msg
+ let msg=maze.active?maze.hint(t,p):a==='Open'?'The Wandering Hall / Tap Open or press E':a==='Through'?'Step through to the little round window':p.z>55&&age>5?'Pulse to call the pages':climb?(climb.auto?'Spiral staircase':'Forward to continue / Back to reverse'):viewing?'Drag to look around / Move to return':a==='Look'?'Look through the round window':a==='Enter'?'The Round Window / Enter the scribble lab':a!=='Pulse'?'Walk onto the stairs or tap '+a:t<7?help:p.z<7.4&&!up&&t<16?'The Long Hall is behind the starting spot':age<2&&p.z<8?'The instrument answers':up?'Upper gallery':''
+ if(!maze.active)msg=lower.hint(p,a,t)??msg
  if(balconyPreview)msg='Tap to leave the preview'
  document.body.classList.toggle('balconyPreview',balconyPreview)
  if($('msg').textContent!==msg)$('msg').textContent=msg
@@ -909,12 +911,15 @@ function frame(now){
  details.undo()
  anim(dt,t,gait,0,false,max(0,1-age*2),max(0,1-age*3),0,false,0,0,turnLean,0,0,0)
  details.pose(dt,t,blue,gait,climb,turnLean,still)
- shadow.rotation.x=-PI/2-(inWing(p)?(p.z>17&&p.z<25?-Math.atan(.45):0):p.z>15.35&&p.z<27&&(p.x< -20||p.x< -10.7&&p.x> -14&&p.y>.01)?Math.atan2(4.1,11.65):0);shadow.visible=!climb&&blue.visible;shadow.material.opacity=.88*nearFade;shadow.position.set(p.x,p.y+(p.z>71?.055:.035),p.z)
+ shadow.rotation.y=maze.active&&p.y>0&&p.y<1.32?-Math.atan(.3):0;shadow.rotation.x=-PI/2-(maze.active?0:inWing(p)?(p.z>17&&p.z<25?-Math.atan(.45):0):p.z>15.35&&p.z<27&&(p.x< -20||p.x< -10.7&&p.x> -14&&p.y>.01)?Math.atan2(4.1,11.65):0);shadow.visible=!climb&&blue.visible;shadow.material.opacity=.88*nearFade;shadow.position.set(p.x,p.y+(p.z>71?.055:.035),p.z)
  if(!drawField(dt))renderer.render(scene,cam)
  requestAnimationFrame(frame)
 }
 reset()
 
+if(new URLSearchParams(location.search).has('shifting')){
+ maze.build(20);crossDoor([111.25,0,14,PI/2])
+}
 if(balconyPreview){p.set(3.55,0,33);yaw=0;pitch=-.17}
 if(new URLSearchParams(location.search).has('lamp')){
  p.set(-3.48,0,2.68);yaw=-1.1;pitch=.09;blue.rotation.y=PI-yaw
