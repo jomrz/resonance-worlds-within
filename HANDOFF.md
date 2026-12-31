@@ -2,19 +2,19 @@
 
 **December 29, 2026 · Build 63 · Green Study and mansion**
 
-Start with the [live study](https://resonance-baths.etherealfrond3.chatgpt.site/study?v=62&quality=fine). The current priority is making exploration feel effortless and the house feel like a physical place. Preserve the contrast between a believable, slightly unsettling mansion and Blue, a silly creature who loves being there.
+Start with the [live study](https://jomrz.github.io/resonance-worlds-within/dist/study.html?v=62&quality=fine). The current priority is making exploration feel effortless and the house feel like a physical place. Preserve the contrast between a believable, slightly unsettling mansion and Blue, a silly creature who loves being there.
 
 **Build 63 · Green Study furnishings**
 
-[Desk view](https://resonance-baths.etherealfrond3.chatgpt.site/study?v=63&desk=1). Choose convincing silhouettes, scale, wear and light response from gameplay distance. The mansion uses late Victorian through 1940s references. Keep other worlds grounded but distinct. Source free assets directly first. Use tools/pack.mjs with Node 24 and ImageMagick 6 to fetch or read the two reviewed Khronos assets from an external cache, then run node tests/desk.mjs and node tests/route.mjs. The generated dist/writing-desk.glb contains five material groups. Retain dist/credits.html and its link for the Wayfair license. Fit and loader checks passed. Visual review and phone performance remain open.
+[Desk view](https://jomrz.github.io/resonance-worlds-within/dist/study.html?v=63&desk=1). Choose convincing silhouettes, scale, wear and light response from gameplay distance. The mansion uses late Victorian through 1940s references. Keep other worlds grounded but distinct. Source free assets directly first. Use tools/pack.mjs with Node 24 and ImageMagick 6 to fetch or read the two reviewed Khronos assets from an external cache, then run node tests/desk.mjs and node tests/route.mjs. The generated dist/writing-desk.glb contains five material groups. Retain dist/credits.html and its link for the Wayfair license. Fit and loader checks passed. Visual review and phone performance remain open.
 
 **Build 62 · Observer**
 
-[Try Observer](https://resonance-baths.etherealfrond3.chatgpt.site/study?v=62&observer=1). Fresh players start with the field in the study. Once the cat has answered, this opens the pump tuner. Observe or O switches the mansion field while walking. The pump remains tunable after crossing. Bubble vision now uses the original resonance.js lens and echo.js sheet with live return points. The route test checks pass selection and inputs with a stub renderer. GPU visuals and phone performance still need review.
+[Try Observer](https://jomrz.github.io/resonance-worlds-within/dist/study.html?v=62&observer=1). Fresh players start with the field in the study. Once the cat has answered, this opens the pump tuner. Observe or O switches the mansion field while walking. The pump remains tunable after crossing. Bubble vision now uses the original resonance.js lens and echo.js sheet with live return points. The route test checks pass selection and inputs with a stub renderer. GPU visuals and phone performance still need review.
 
 **Build 61 · The pump room**
 
-[Begin in the study](https://resonance-baths.etherealfrond3.chatgpt.site/study?v=62). Turn around and walk down the Long Hall to the cat at the opening (z 14). Call, follow the brass tacks, lift the hatch at x -15.7, descend to the water and Observe. Match the waves at 4 Hz for 1.25 seconds. The bridge rises, then control returns to Blue. Cross to the round light and use Baths. Dreams includes Return to mansion.
+[Begin in the study](https://jomrz.github.io/resonance-worlds-within/dist/study.html?v=62). Turn around and walk down the Long Hall to the cat at the opening (z 14). Call, follow the brass tacks, lift the hatch at x -15.7, descend to the water and Observe. Match the waves at 4 Hz for 1.25 seconds. The bridge rises, then control returns to Blue. Cross to the round light and use Baths. Dreams includes Return to mansion.
 
 The browser stores progress under `resonance.undertone.1`. Fresh Baths links route through the mansion until the first crossing. Mall links remain direct. Use a fresh browser profile to replay. `dist/undertone.js` manages state and walkable boundaries. `dist/pumps.js` builds the new wing and drives its action prompts. GitHub development is canonical. The laptop is for Blender.
 
@@ -34,14 +34,14 @@ Open [localhost study](http://127.0.0.1:8080/study.html). Use HTTP so WebGL can 
 
 | Where to start | What to try |
 | --- | --- |
-| [Green Study](https://resonance-baths.etherealfrond3.chatgpt.site/study?v=62) | Walk to the desk, climb the spiral and inspect the glowing circular opening by the books. Turn around from spawn for the Long Hall. |
-| [Portrait hall](https://resonance-baths.etherealfrond3.chatgpt.site/study?v=62&hall=1) | Check camera clearance and the changing light along the runner. |
-| [Wandering Hall doors](https://resonance-baths.etherealfrond3.chatgpt.site/study?v=62&wander=1) | Use Open. Take the glowing round-pane exit, then try a second trip and backtrack. |
-| [Inside the walls](https://resonance-baths.etherealfrond3.chatgpt.site/study?v=62&walls=1) | Find the coat button. The lower path runs under the ramp to the gallery. The far sloping beam leads up to the window nook. Face the broken lath to peek through. |
-| [Round-window room](https://resonance-baths.etherealfrond3.chatgpt.site/study?v=62&window=1) | Test Look, Back, the doorway button and walking around the books, spool and seat. |
-| [Upper gallery](https://resonance-baths.etherealfrond3.chatgpt.site/study?v=62&dream=1) | Follow the surreal wing. Test the pages, Pulse and Through. |
-| [Mobile diagnostics](https://resonance-baths.etherealfrond3.chatgpt.site/study?v=62&quality=balanced&fps=1) | Watch frame rate, slowest frame time and movement speed. |
-| [Scribble lab](https://resonance-baths.etherealfrond3.chatgpt.site/nook.html?from=study) | Separate 2D scene reached from the study. Distinct from the 3D window room. |
+| [Green Study](https://jomrz.github.io/resonance-worlds-within/dist/study.html?v=62) | Walk to the desk, climb the spiral and inspect the glowing circular opening by the books. Turn around from spawn for the Long Hall. |
+| [Portrait hall](https://jomrz.github.io/resonance-worlds-within/dist/study.html?v=62&hall=1) | Check camera clearance and the changing light along the runner. |
+| [Wandering Hall doors](https://jomrz.github.io/resonance-worlds-within/dist/study.html?v=62&wander=1) | Use Open. Take the glowing round-pane exit, then try a second trip and backtrack. |
+| [Inside the walls](https://jomrz.github.io/resonance-worlds-within/dist/study.html?v=62&walls=1) | Find the coat button. The lower path runs under the ramp to the gallery. The far sloping beam leads up to the window nook. Face the broken lath to peek through. |
+| [Round-window room](https://jomrz.github.io/resonance-worlds-within/dist/study.html?v=62&window=1) | Test Look, Back, the doorway button and walking around the books, spool and seat. |
+| [Upper gallery](https://jomrz.github.io/resonance-worlds-within/dist/study.html?v=62&dream=1) | Follow the surreal wing. Test the pages, Pulse and Through. |
+| [Mobile diagnostics](https://jomrz.github.io/resonance-worlds-within/dist/study.html?v=62&quality=balanced&fps=1) | Watch frame rate, slowest frame time and movement speed. |
+| [Scribble lab](https://jomrz.github.io/resonance-worlds-within/dist/nook.html?from=study) | Separate 2D scene reached from the study. Distinct from the 3D window room. |
 
 The query parameter `v` helps refresh cached files. It does **not** pin an old deployment. For an exact comparison, serve the corresponding Git commit in a separate checkout.
 
@@ -80,7 +80,7 @@ All paths below are relative to `dist/`.
 
 ### Other worlds
 
-[Sunken Baths](https://resonance-baths.etherealfrond3.chatgpt.site/?world=baths&seed=221332) and [Mall World](https://resonance-baths.etherealfrond3.chatgpt.site/?world=mall&seed=221332) share a repeatable test seed. The [Baths plan editor](https://sunken-baths-plan.etherealfrond3.chatgpt.site/) is a separate project.
+[Sunken Baths](https://jomrz.github.io/resonance-worlds-within/dist/?world=baths&seed=221332) and [Mall World](https://jomrz.github.io/resonance-worlds-within/dist/?world=mall&seed=221332) share a repeatable test seed. The [Baths plan editor](https://sunken-baths-plan.etherealfrond3.chatgpt.site/) is a separate project.
 
 The Baths emphasize vertical sightlines, a sparse column grid, suspended crossings, streams, waterfalls and a deep flooded bottom with a perimeter climb. Observer mode is intended to reveal resonance from Blue’s current position. The bubble idea connects smooth steering, pulse and a well-timed burst. Mall World draws on dream reports, with unstable lettering, humanlike NPCs, distinct mannequins and a Ferris wheel deck. Verify current controls in these scenes before assuming a design idea shipped.
 
@@ -105,6 +105,5 @@ The Baths emphasize vertical sightlines, a sparse column grid, suspended crossin
 
 - Inspect the working tree and remote branch. Keep unrelated edits intact. Check modified JavaScript with `node --check` and review `git diff --check`.
 - Serve `dist/` and run the relevant routes. Check actual buttons, console errors, model loading, movement and camera clearance. Test quality changes without losing position. Bump affected import and entry script query versions together.
-- Commit the tested files to `development`. GitHub and Sites have separate histories. A push alone does not update the live site.
-- For a release, open the current Resonance Baths Sites project (`appgprj_6b1d838a894081919de21dbd4202a2e5`), compare its source with the Git baseline and reconcile any drift. Transfer only the tested changes. Preserve public access, publish, verify the reported version and open the affected live route.
+- Commit tested changes to development. GitHub Pages is the live host. Check Resonance validates changes to dist, then Publish Resonance on main deploys that commit. Verify both runs and the live URL. Leave the old ChatGPT Site unchanged.
 - Record the game commit, deployed version, direct play link, checks performed and any device or visual caveats. Keep this handoff outside the published game directory.
