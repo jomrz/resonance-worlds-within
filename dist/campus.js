@@ -44,7 +44,7 @@ export function campus(scene,box,sign,glow){
  const pool=new T.Mesh(new T.PlaneGeometry(3.4,17),new T.MeshBasicMaterial({color:0x60cec6}))
  pool.rotation.y=Math.PI/2;pool.rotation.z=Math.PI/2;pool.position.set(-17.22,5.66,-9)
  resort.add(pool)
- sign('POOL   /   03',-17.12,5.1,-9,2.6,.65,Math.PI/2)
+
  for(let i=0;i<10;i++){
   const z=-1.15-i*1.74
   box(-17.05,5.8,z,.1,4,.09,bronze)

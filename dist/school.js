@@ -1,4 +1,4 @@
-import {campus,floorAt,surfaces} from './campus.js?v=80'
+import {campus,floorAt,surfaces} from './campus.js?v=82'
 import * as T from 'three'
 import {mergeGeometries} from './BufferGeometryUtils.js'
 export function school(){
@@ -209,15 +209,32 @@ export function school(){
  const warm=new T.Color(0xffb966)
  const day=light.color.clone()
  let amount=0
+ const ease=T.MathUtils.smootherstep
+ const evening=new T.Color(0xffe4be)
+ const morning=scene.fog.color.clone()
  function transform(dt,active,t){
-  amount=Math.min(1,amount+(active?dt*.32:0))
-  walls.morphTargetInfluences[0]=amount
-  suites.visible=amount>.02
-  suites.scale.y=amount
-  light.color.copy(day).lerp(warm,amount)
-  light.intensity=1.65+amount*.88
+  amount=Math.min(1,amount+(active?dt/12:0))
+  const wash=ease(amount,0,.74)
+  walls.morphTargetInfluences[0]=ease(amount,.15,.84)
+  suites.visible=amount>.32
+  // Door faces emerge through the wall at different times, at full height.
+  suites.children.forEach((mesh,i)=>{
+   const phase=.32+Math.floor(i/3)*.032
+   const reveal=ease(amount,phase,phase+.4)
+   mesh.visible=reveal>0
+   mesh.position.x=[-2.41,-2.29,-2.29][i%3]-.8*(1-reveal)
+  })
+  light.color.copy(day).lerp(warm,wash)
+  light.intensity=1.65+wash*.88
+  scene.fog.color.copy(morning).lerp(evening,wash)
+  scene.fog.density=.019+.007*wash
   poolRipple(t)
-  if(amount>.6)dream.visible=true
+  const flood=dream.visible?1:ease(amount,.42,.92)
+  dream.visible=flood>0
+  dream.position.y=-.65*(1-flood)
+  water.material.opacity*=flood
+  resort.children[0].material.transparent=true
+  resort.children[0].material.opacity=wash*.75
  }
  function poolRipple(t){
   water.position.y=.16+.025*Math.sin(t*1.4)

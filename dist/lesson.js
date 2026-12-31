@@ -2,12 +2,12 @@ import {court} from './court81.js?v=81'
 import {terrace} from './resort.js?v=81'
 import {progress as bathProgress} from './undertone.js?v=62'
 import {flight} from './flight.js?v=80'
-import {floorAt} from './campus.js?v=80'
+import {floorAt} from './campus.js?v=82'
 import * as T from 'three'
 import {GLTFLoader} from './GLTFLoader.js'
 import {rig} from './poses.js?v=32'
 import {figure,pose} from './cast.js?v=16'
-import {school} from './school.js?v=81'
+import {school} from './school.js?v=82'
 import {forest} from './forest.js?v=79'
 
 // Interpolate a directed shot while keeping dialogue and camera on one clock.
@@ -65,6 +65,47 @@ export function lesson(renderer,cam,button,clear,thud){
  })
  const game=court(hall.scene,person)
  let hotel=null,changed=false
+ // The gallery and pool share a sight line. Rotate west into north.
+ const through=new T.PerspectiveCamera()
+ const guestEye=new T.Vector3()
+ const turn=new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),-Math.PI/2)
+ const paneX=-16.74
+ let pane,view
+ function windowView(s,t){
+  if(!pane){
+   hotel??=terrace()
+   view=new T.WebGLRenderTarget(1,1)
+   pane=new T.Mesh(new T.PlaneGeometry(1,1),new T.ShaderMaterial({
+    uniforms:{pool:{value:view.texture},veil:{value:0}},
+    vertexShader:`
+     varying vec4 clip;
+     void main(){clip=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position=clip;}`,
+    fragmentShader:`
+     varying vec4 clip;uniform sampler2D pool;uniform float veil;
+     void main(){
+      vec3 c=texture2D(pool,.5+.5*clip.xy/clip.w).rgb;
+      gl_FragColor=vec4(mix(c,vec3(.46,.84,.81),veil),1.);
+      #include <colorspace_fragment>
+     }`
+   }))
+   pane.rotation.y=Math.PI/2
+   pane.position.set(paneX,5.65,-9)
+   hall.scene.add(pane)
+  }
+  const near=T.MathUtils.smootherstep(-s.x,14,16.66)*(1-T.MathUtils.smootherstep(Math.abs(s.z+9),1.2,2.2))
+  pane.scale.set(3.35+near*12,4.1+near*5,1)
+  pane.material.uniforms.veil.value=(1-near)*.23
+  const scale=Math.min(1,(near>.5?960:480)/Math.max(innerWidth,innerHeight))
+  view.setSize(Math.round(innerWidth*scale),Math.round(innerHeight*scale))
+  through.copy(cam)
+  through.position.set(-cam.position.z-9,cam.position.y+2.4,8.8+cam.position.x-paneX)
+  through.quaternion.premultiply(turn)
+  hotel.update(t,guestEye.set(-s.z-9,6,8.8+s.x-paneX))
+  const old=renderer.getRenderTarget()
+  renderer.setRenderTarget(view)
+  renderer.render(hotel.scene,through)
+  renderer.setRenderTarget(old)
+ }
  function arrive(s){
   hotel??=terrace()
   world=hotel
@@ -98,7 +139,7 @@ export function lesson(renderer,cam,button,clear,thud){
  function near(s){
   if(world===woods)return Math.hypot(s.x,s.z)<3.85?'Focus':''
   if(world===hotel)return hotel.action(s)
-  if(s.x< -13.65&&Math.abs(s.z+9)<8.7)return 'Terrace'
+  if(s.x< -13.65)return ''
   if(flying.height<.16&&game.action(s))return game.action(s)
   if(s.z< -22.1&&Math.abs(s.x)<1.85)return 'Forest'
   if(learned&&Math.hypot(s.x-7,s.z+7.14)<3.1)return 'Focus'
@@ -141,6 +182,18 @@ export function lesson(renderer,cam,button,clear,thud){
     walk+=dist
    }
   }
+  if(atSchool&&s.x<paneX+.1&&Math.abs(s.z+9)<1.15&&Math.sin(s.yaw)>.55&&dist>0){
+   hotel??=terrace()
+   world=hotel
+   changed=true
+   s.x=-s.z-9
+   s.z=8.9
+   s.yaw-=Math.PI/2
+   blue.rotation.y-=Math.PI/2
+   hotel.scene.add(blue)
+   held=false;progress=0
+   return update(s,0,t,0,0,false,touch)
+  }
   let floor=resort?hotel.height(s.z):outside?0:floorAt(s.x,s.z,p.y)
   if(atSchool){
    const high=floor>3.54
@@ -181,8 +234,8 @@ export function lesson(renderer,cam,button,clear,thud){
   if(cut)teacher.head.rotation.x+=.085*Math.sin(time*4.8)
   const gameHint=atSchool?game.update(t,s):''
   if(atSchool){
-   hall.transform(dt,changed||game.won||climbs>0,t)
-   for(const hat of hats)hat.scale.setScalar(hall.amount)
+   hall.transform(dt,changed||game.won||climbs>0||s.x< -3&&floor>.2||hall.amount>0,t)
+   hats.forEach((hat,i)=>hat.scale.setScalar(T.MathUtils.smootherstep(hall.amount,.5+i*.07,.76+i*.07)))
   }
   const terraceHint=resort?hotel.update(t,p):''
   let action=cut?'':near(s)
@@ -193,7 +246,7 @@ export function lesson(renderer,cam,button,clear,thud){
   const q=T.MathUtils.smootherstep(progress,0,1)
   button.style.background=action?'linear-gradient(to top,#368888 '+progress*100+'%,#13293399 0)':''
   let msg=outside?'Follow the blue light':s.z> -6&&s.x<2?'Courtyard  ·  Through the far doors':''
-  if(!outside&&s.x< -2.7)msg=wasHigh?'Pool terrace':friend.root.position.distanceTo(p)<2.5?'“You’re back.”':''
+  if(!outside&&s.x< -2.7)msg=wasHigh?(Math.abs(s.z+9)>1.3?'Follow the light to the middle window':'Walk through the glass'):friend.root.position.distanceTo(p)<2.5?'“You’re back.”':''
   if(!outside&&s.x<2&&s.x> -2&&s.z< -15.5&&s.z> -21.4)msg='Gymnasium  →'
   if(atSchool&&((s.x>3&&s.z< -15.55)||s.x>12)){
    msg=altitude>.35?'Flying laps  ·  '+flying.laps+'   /   Ease off to land':touch?'Push the stick fully forward to fly':'Hold Shift + W to fly'
@@ -260,6 +313,9 @@ export function lesson(renderer,cam,button,clear,thud){
    }
    return update(s,0,t,0,0,false,touch)
   }
+  const looking=atSchool&&s.x< -3&&s.x>paneX&&floor>1.3&&cam.position.x>paneX
+  if(looking)windowView(s,t)
+  if(pane)pane.visible=looking
   renderer.render(world.scene,cam)
   return msg
  }
