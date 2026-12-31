@@ -91,6 +91,59 @@ export function wandering({T,scene,mergeGeometries,mat,paper,grain,floorTex,carp
    put(new T.PlaneGeometry(3,3),0,2.53,.81,glow)
   }
  }
+ // Two connected side galleries branch off the first crossroads.
+ const fork=origin+size,mid=14
+ const blue=new T.MeshBasicMaterial({color:0x83e3ff})
+ const rose=new T.MeshBasicMaterial({color:0xff7963})
+ const runners=[mat(0x467798,carpet),mat(0xa73536,carpet)]
+ const edges=[]
+ function galleries(){
+  edges.length=0
+  for(const side of [-1,1]){
+   const cold=side<0,tint=cold?blue:rose,runner=runners[cold?0:1]
+   const a=mid+side*size,b=mid+2*side*size
+   edges.push([fork,mid,fork,b],[fork,a,fork+size,a],[fork+size,a,fork+size,mid])
+   for(const [x,z] of [[fork,a],[fork,b],[fork+size,a]]){
+    box(x,-.095,z,size,.19,size,floorMat)
+    box(x,4.71,z,size,.18,size,dark)
+    box(x,.012,z,3.8,.024,3.8,runner)
+    for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){
+     const open=x===fork?(z===a?(dx===1||dx===0):dz===-side):(dx===-1||dz===-side)
+     if(open){
+      box(x+dx*(h-.15),.012,z+dz*(h-.15),dx?.3:3.8,.024,dz?.3:3.8,runner)
+      continue
+     }
+     const exit=z===b&&dz===side
+     wall(x,z,dx,dz,wallpapers[cold?2:1],exit?'end':dx===-1||dz===side?(cold?'glass':'portrait'):'lamp')
+    }
+    box(x,4.13,z,.045,1,.045,gold)
+    add(new T.SphereGeometry(.22,16,10),tint,x,3.62,z)
+    add(new T.CylinderGeometry(.26,.34,.1,16),gold,x,3.82,z)
+   }
+   // The colored inlay runs across the threshold and continues to each door.
+   for(const x of [fork,fork+size]){
+    const z=mid+side*h
+    box(x,.012,z-side*.15,3.8,.024,.3,runner)
+    box(x,4.25,z,4.4,.73,.32,walnut)
+    box(x,3.88,z,4.4,.06,.36,gold)
+    for(const sign of [-1,1]){
+     box(x+sign*2.09,1.93,z,.21,3.86,.32,oak)
+     box(x+sign*2.09,2.55,z,.225,.42,.34,tint)
+     for(const y of [2.33,2.77])box(x+sign*2.09,y,z,.28,.065,.39,gold)
+     box(x+sign*2.09,2.55,z,.23,.028,.35,walnut)
+    }
+    box(x,.035,mid+side*1.33,.064,.015,1.72,tint)
+    for(const sign of [-1,1])add(new T.BoxGeometry(.064,.015,.59),tint,x+.19*sign,.036,mid+side*1.55,-side*sign*.74)
+   }
+   for(const sign of [-1,1])box(fork+sign*1.26,.035,mid+side*5.35,.04,.016,6.28,tint)
+   add(new T.TorusGeometry(.55,.045,8,36),tint,fork,2.44,b+side*1.68,side<0?0:PI)
+  }
+  for(const x of [fork,fork+size]){
+   add(new T.TorusGeometry(.55,.035,8,44).rotateX(-PI/2),gold,x,.05,mid)
+   box(x+1.34,.035,mid,1.6,.015,.06,amber)
+  }
+  flush(root)
+ }
  function build(z){
   stop()
   entry=z;shifted=extended=steady=seen=false;away=until=0;notice=''
@@ -125,6 +178,7 @@ export function wandering({T,scene,mergeGeometries,mat,paper,grain,floorTex,carp
   flush(entrance)
   route=[[origin-2*size,14],[origin-size,14],...base]
   furnish(extension,false,2)
+  galleries()
   route=base;active=true
  }
  function furnish(group,alternate,offset=0){
@@ -155,6 +209,7 @@ export function wandering({T,scene,mergeGeometries,mat,paper,grain,floorTex,carp
    if(landing)box(x-h,4.62+top/2,z,.18,top,size,walnut)
    if(!stair)box(x,.012+level,z,size-.6,.024,size-.6,rug)
    for(let [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){
+    if(!offset&&(i===1||i===2)&&dz)continue
     if([prev,next].some(a=>a&&abs(a[0]-x-dx*size)<.01&&abs(a[1]-z-dz*size)<.01)){
      if(!stair)box(x+dx*(h-.15),.012+level,z+dz*(h-.15),dx?.3:3.8,.024,dz?.3:3.8,rug)
      continue
@@ -165,8 +220,6 @@ export function wandering({T,scene,mergeGeometries,mat,paper,grain,floorTex,carp
     let detail=!prev&&dx<0?'start':!next&&dx>0?'end':turn||pick(3)===0?'lamp':pick(3)?'portrait':'glass'
     if(!offset&&i===3&&dx===1)detail='glass'
     if(alternate&&i===5&&dx===1)detail='portrait'
-    if(i-offset===2&&dz)detail=(dz>0)!==alternate?'glass':'portrait'
-    if(i-offset===1&&dz)detail=dz<0?'glass':'lamp'
     if(stair)detail='lamp'
     if(landing&&dz)detail='portrait'
     wall(x,z,dx,dz,wallpapers[style],detail,level)
@@ -186,16 +239,20 @@ export function wandering({T,scene,mergeGeometries,mat,paper,grain,floorTex,carp
  function can(x,z,r=.49){
   const w=h-r
   if(x>route.at(-1)[0]-size-h-r&&x<route.at(-1)[0]-h+r&&abs(z-route.at(-1)[1])>1.77-r)return false
+  for(const [a,b,c,d] of edges)if(abs(x-(a+c)/2)<=w+abs(a-c)/2&&abs(z-(b+d)/2)<=w+abs(b-d)/2)return true
   return route.some(([a,b],i)=>{
    const [c,d]=route[i+1]||[a,b]
    return abs(x-(a+c)/2)<=w+abs(a-c)/2&&abs(z-(b+d)/2)<=w+abs(b-d)/2
   })
  }
  function stop(){
-  root.traverse(o=>o.geometry?.dispose());layouts.length=0;entrance.clear();extension.clear()
+  edges.length=0;root.traverse(o=>o.geometry?.dispose());layouts.length=0;entrance.clear();extension.clear()
   root.clear();lamp.intensity=0;active=false
  }
  function exit(p){
+  if(abs(p.x-fork)<1.18&&abs(p.z-mid)>2*size+1.22){
+   return p.z<mid?[-11.65,4.1,34,0]:[0,0,27.9,PI]
+  }
   if(p.x<route[0][0]-1.22)return [0,0,entry,PI/2]
   const [x,z]=route.at(-1)
   if(p.x<=x+1.22)return
@@ -211,12 +268,12 @@ export function wandering({T,scene,mergeGeometries,mat,paper,grain,floorTex,carp
   cam.getWorldDirection(view)
   if(view.x>.65&&p.x<origin+5)seen=true
   // Only change bays behind the camera plane. Never move the current floor.
-  const blind=seen&&!extended&&!shifted&&p.x<origin+5&&view.x<-.88&&cam.position.x<origin+5.7
+  const blind=abs(p.z-mid)<1.9&&seen&&!extended&&!shifted&&p.x<origin+5&&view.x<-.88&&cam.position.x<origin+5.7
   away=blind?away+dt:0
   if(away>.24){
    shifted=true;layouts[0].group.visible=false;layouts[1].group.visible=true
    route=layouts[1].path
-   notice='Where did the window go?';until=t+2.2
+   notice='The far window has vanished';until=t+2.2
   }
   if(!extended&&p.x>origin+9&&view.x>.75&&cam.position.x>origin+4.6){
    extended=true
@@ -227,6 +284,10 @@ export function wandering({T,scene,mergeGeometries,mat,paper,grain,floorTex,carp
   }
  }
  function hint(t,p){
+  if(p.x<fork+size+h&&p.x>origin-h){
+   if(abs(p.z-mid)>2.05)return p.z<mid?'Blue gallery · Round Window':'Red gallery · Grand Stair Hall'
+   if(t>=until)return 'Blue · Window  /  Gold · Stairs  /  Red · Hall'
+  }
   if(t<until&&!steady)return notice
   if(p.x>route.at(-1)[0]-size*1.7)return steady?'The stairs return to the Green Study':'The stairs lead somewhere familiar'
   if(steady)return '4 Hz · The hall holds still'

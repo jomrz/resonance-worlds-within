@@ -12,6 +12,20 @@ let dir=1,checks=0,old=''
 const cam={position:{x:114.8},getWorldDirection:v=>v.set(dir,0,0)}
 const look=(p,hz)=>{for(let i=0;i<20;i++)hall.update(i/60,1/60,p,cam,hz)}
 function traverse(){
+ for(const side of [-1,1]){
+  const points=[[114.4,14],[114.4,14+side*4.4],[118.8,14+side*4.4],[118.8,14],[114.4,14],[114.4,14+side*8.8]]
+  for(let i=1;i<points.length;i++){
+   const [x,z]=points[i-1],[a,b]=points[i]
+   for(let j=0;j<=88;j++){
+    const px=x+(a-x)*j/88,pz=z+(b-z)*j/88
+    assert(hall.can(px,pz));assert(hall.can(px,pz,.39))
+    assert.equal(hall.height(px),0)
+    assert(!hall.exit({x:px,z:pz}));checks++
+   }
+  }
+  assert.deepEqual(hall.exit({x:114.4,z:14+side*10.2}),side<0?[-11.65,4.1,34,0]:[0,0,27.9,Math.PI])
+  assert(!hall.can(118.8,14+side*7))
+ }
  const r=hall.path
  for(let i=1;i<r.length;i++){
   const [x,z]=r[i-1],[a,b]=r[i]
