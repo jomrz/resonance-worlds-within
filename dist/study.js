@@ -1,3 +1,4 @@
+import {shafts,pools} from './air.js?v=90'
 import {houseDream} from './houseDream.js?v=73'
 import {placeDesk} from './desk.js?v=63'
 import {vision} from './resonance.js?v=75'
@@ -485,6 +486,23 @@ const stranger=new T.Mesh(new T.PlaneGeometry(1.96,3.85),new T.MeshBasicMaterial
 stranger.rotation.y=-PI/2;scene.add(stranger)
 const stillRoom=new V(0,0,0)
 const still=matchMedia('(prefers-reduced-motion: reduce)').matches
+// Let the sconces spill onto the runner without adding six point lights.
+const lamplight=new T.Group();scene.add(lamplight)
+const amberPools=[],corners=[],cones=[]
+for(const side of [-1,1]){
+ for(const z of [10,18,24]){
+  amberPools.push([side*1.98,.042,z,2.83,3.74,.177])
+  cones.push([[side*2.24,2.25,z],[side*1.95,-.15,z],.13,1.13,.081])
+ }
+ for(const z of [27,31,37,42.8])corners.push([side*6.24,.028,z,2.82,2.22,.36])
+}
+pools(lamplight,amberPools,0xffab4c,true)
+pools(lamplight,corners,0x110d15)
+shafts(lamplight,cones,0xffb457)
+shafts(lamplight,[[[-8.4,8.2,32.5],[2,-.4,36],1.45,2.52,.072],[[-8.4,8.2,35],[2,-.4,38],.55,1.1,.055]],0xaac2cc)
+oak.shininess=21;oak.specular.setHex(0x4a3120)
+walnut.shininess=16;walnut.specular.setHex(0x36221a)
+gold.shininess=83;gold.specular.setHex(0xffda8c)
 const houseState=houseDream(scene,cam,soft,paper,grain,floorTex,still)
 let nextBolt=9+Math.random()*9,bolt=-10
 function weather(){
@@ -930,6 +948,7 @@ function frame(now){
  anim(dt,t,gait,0,false,max(0,1-age*2),max(0,1-age*3),0,false,0,0,turnLean,0,0,0)
  details.pose(dt,t,blue,gait,climb,turnLean,still)
  shadow.rotation.y=maze.active&&p.y>0&&p.y<1.32?-Math.atan(.3):0;shadow.rotation.x=-PI/2-(maze.active?0:inWing(p)?(p.z>17&&p.z<25?-Math.atan(.45):0):p.z>15.35&&p.z<27&&(p.x< -20||p.x< -10.7&&p.x> -14&&p.y>.01)?Math.atan2(4.1,11.65):0);shadow.visible=!climb&&blue.visible;shadow.material.opacity=.88*nearFade;shadow.position.set(p.x,p.y+(p.z>71?.055:.035),p.z)
+ lamplight.visible=!maze.active&&!inWing(p)&&blend<.08
  if(!drawField(dt))renderer.render(scene,cam)
  requestAnimationFrame(frame)
 }

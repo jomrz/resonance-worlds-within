@@ -1,13 +1,14 @@
+import {shafts,pools} from './air.js?v=90'
 import * as T from 'three'
 import {garden} from './grove.js?v=88'
-export function forest(){
+export function forest(renderer){
  const scene=new T.Scene(),trees=[]
  let seed=43
  function rand(){seed=seed*16807%2147483647;return seed/2147483647}
- scene.background=new T.Color(0xb8d7c8);scene.fog=new T.FogExp2(0x94b6a5,.064)
- scene.add(new T.HemisphereLight(0xfff7d6,0x628378,1.52))
- const sunlight=new T.DirectionalLight(0xffecb0,2.3)
- sunlight.position.set(5,8,-4);scene.add(sunlight)
+ scene.background=new T.Color(0xb8d7c8);scene.fog=new T.FogExp2(0x83aa9e,.057)
+ scene.add(new T.HemisphereLight(0xd7eeff,0x658a7b,1.23))
+ const sunlight=new T.DirectionalLight(0xffe2a2,3.1)
+ sunlight.position.set(12,17,-9);scene.add(sunlight)
  const parts=[],dummy=new T.Object3D()
  function add(x,y,z,w,h,d,color,rx=0,ry=0,rz=0){
   dummy.position.set(x,y,z);dummy.scale.set(w,h,d);dummy.rotation.set(rx,ry,rz,'YXZ');dummy.updateMatrix()
@@ -134,6 +135,27 @@ export function forest(){
   add(Math.sin(a)*r,.014,Math.cos(a)*r,.03+rand()*.06,.009,.056+rand()*.103,[0x985f32,0x75683b,0x53502c][i%3],.04,a)
  }
  batch(new T.IcosahedronGeometry(1,0))
+ // Only static objects contribute. The high crown shells would block the
+ // whole clearing, so the split limbs define gaps in the lower canopy.
+ scene.traverse(o=>{
+  if(!o.isMesh||o.material.transparent)return
+  o.receiveShadow=true
+  o.castShadow=o.isInstancedMesh&&o.count<4000&&o.geometry.parameters?.radialSegments!==17
+ })
+ renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap
+ sunlight.castShadow=true
+ Object.assign(sunlight.shadow.camera,{left:-11,right:11,bottom:-11,top:11,near:.1,far:44})
+ sunlight.shadow.mapSize.setScalar(innerWidth<760?1024:1536)
+ sunlight.shadow.normalBias=.028;sunlight.shadow.bias=-.00025
+ sunlight.shadow.autoUpdate=false;sunlight.shadow.needsUpdate=true
+ renderer.domElement.addEventListener('webglcontextrestored',()=>{sunlight.shadow.needsUpdate=true})
+ const roots=trees.filter(([x,z])=>Math.hypot(x,z)<8).map(([x,z,w])=>[x,.026,z,w*6,w*5,.58])
+ pools(scene,roots,0x0b1914)
+ const paths=[]
+ for(const [x,z,w,a] of [[-3.1,1.1,1.4,.115],[-2.3,1.8,.35,.085],[1,-2.8,.92,.09],[1.8,-2,.22,.08],[-5,-5,1.7,.11],[-3.2,-3.1,.55,.115],[-2.3,-2.5,.18,.11],[3.8,4,.57,.07]]){
+  paths.push([[x+8.4,12,z-6.35],[x,-.35,z],w*.45,w,a*1.55])
+ }
+ shafts(scene,paths,0xffedbc)
  const target=new T.WebGLRenderTarget(512,512)
  const clock={value:0},focus={value:0}
  const water=new T.Mesh(new T.CircleGeometry(2.24,128),new T.ShaderMaterial({
@@ -146,13 +168,16 @@ export function forest(){
  vec3 sea=mix(vec3(.003,.036,.16),vec3(.025,.71,.99),smoothstep(.04,.48,r+.02*f));
  sea+=vec3(.35,.94,1.)*pow(max(0.,f*.5),6.)*.38;
  sea+=vec3(.09,.48,.69)*exp(-abs(r-.31-.071*sin(t))*105.);
+ float rim=smoothstep(.37,.5,r);
+ sea*=.82+.18*smoothstep(.07,.35,r);
+ sea+=vec3(.34,.69,.69)*rim*pow(max(0.,sin(115.*r+f*1.35-t)),8.)*.35;
  vec3 image=texture2D(picture,q+vec2(f*.014*(1.-focus),0.)).rgb;
  gl_FragColor=vec4(mix(sea,image,(.13+.87*focus)*(1.-smoothstep(.32,.5,r))),1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
  }`}))
  water.rotation.x=-Math.PI/2;water.position.y=-.025;scene.add(water)
- let light=new T.PointLight(0x11ceff,12,5);light.position.y=.63;scene.add(light)
+ let light=new T.PointLight(0x22d8ff,18,5.8);light.position.y=.63;scene.add(light)
  function fits(x,z,r=.23){
   const d=Math.hypot(x,z)
   return d>2.26+r&&d<8.6-r&&!trees.some(([a,b,w])=>Math.hypot(x-a,z-b)<w+r)

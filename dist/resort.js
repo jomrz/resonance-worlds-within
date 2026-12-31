@@ -1,3 +1,4 @@
+import {shafts,pools} from './air.js?v=90'
 import * as T from 'three'
 import {mergeGeometries} from './BufferGeometryUtils.js'
 import {figure,pose} from './cast.js?v=16'
@@ -113,7 +114,25 @@ export function terrace(){
  }
  box(0,7.7,12.1,18,3.5,.28,teak)
  sign('SCHOOL',0,7.55,11.9,3.5,Math.PI)
- scene.add(new T.Mesh(mergeGeometries(pieces),new T.MeshPhongMaterial({vertexColors:true,shininess:32})))
+ const travertine=new T.MeshPhongMaterial({vertexColors:true,shininess:47,specular:0x34302b})
+ travertine.onBeforeCompile=s=>{
+  s.vertexShader='varying vec3 spa;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n spa=position;')
+  s.fragmentShader='varying vec3 spa;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
+   vec2 q=spa.xz;
+   float grain=fract(sin(dot(floor(q*120.),vec2(46.3,87.6)))*2894.);
+   float ripple=sin(q.y*2.17+sin(q.x*3.11)+grain*.18);
+   float tile=min(abs(fract(q.x*.69)-.5),abs(fract(q.y*.86)-.5));
+   float edge=smoothstep(.001,.011,tile);
+   if(abs(spa.y-6.)<.01||abs(spa.y)<.01){
+    outgoingLight*=.75+.21*edge+.04*grain-.09*pow(abs(ripple),18.);
+    outgoingLight*=.74+.26*smoothstep(0.,1.25,abs(spa.z-12.));
+   }
+   outgoingLight+=vec3(.006,.077,.089)*smoothstep(-1.,2.,spa.y)*(1.-smoothstep(3.,7.,spa.y))*(.6+.4*ripple);
+   #include <opaque_fragment>`)
+ }
+ scene.add(new T.Mesh(mergeGeometries(pieces),travertine))
+ shafts(scene,[[[-11,17,2],[1,-1,-4],1,3.4,.115],[[-7,17,6],[5,-1,0],.5,1.65,.08]],0xffedbf)
+ pools(scene,[-8,8].map(x=>[x,6.015,-11.35,5.1,1.3,.33]),0x423144)
  pieces.forEach(g=>g.dispose())
  scene.add(new T.HemisphereLight(0xfff2d9,0xa9d0d3,1.65))
  const light=new T.DirectionalLight(0xffd093,2.1)

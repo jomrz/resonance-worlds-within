@@ -1,3 +1,4 @@
+import {shafts,pools} from './air.js?v=90'
 import {garden} from './grove.js?v=88'
 import * as T from 'three'
 import {figure,pose} from './cast.js?v=16'
@@ -47,6 +48,14 @@ function pavilionFinish(material){
   shader.fragmentShader='varying vec3 roomP;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
    vec3 P=roomP;
    vec2 cell=fract(P.xz/1.28);
+    if(P.y<.01&&P.x> -24.&&abs(P.z)<10.){
+     float cover=max(abs(P.z)/6.,P.x/8.);
+     float roof=smoothstep(.72,1.17,cover);
+     float rim=1.-smoothstep(0.,2.8,10.-P.z);
+     outgoingLight*=1.-.32*roof+.23*rim;
+     float sunstripe=smoothstep(.08,.17,abs(sin((P.x-P.z*.23)*1.122)));
+     outgoingLight+=vec3(.21,.155,.066)*sunstripe*smoothstep(3.,8.,P.z);
+    }
    float seam=min(min(cell.x,1.-cell.x),min(cell.y,1.-cell.y));
    float grain=fract(sin(dot(floor(P.xz*128.),vec2(12.23,43.79)))*3841.);
    if(abs(P.y)<.003&&P.x> -24.01&&diffuseColor.g>.42){
@@ -406,6 +415,20 @@ for(const {group,lit,items,round} of batches.values()){
  group.add(mesh)
 }
 
+// Roof bays cast onto the entry and soften into the lobby.
+const daylightFX=new T.Group();scene.add(daylightFX)
+const bays=[],windows=[],footings=[]
+for(let i=0;i<6;i++){
+ const x=-50+i*5
+ bays.push([[x+4,19,-9],[x,-1,3],.65,2.35,.074])
+}
+for(let x=-12;x<=12;x+=2.8){
+ windows.push([[x,3.37,9.8],[x-1.25,-.1,4.4],.67,1.21,.088])
+}
+for(const x of [-14,-4,8])for(const z of [-6,6])footings.push([x-.21,.029,z-.31,2.36,2.47,.48])
+shafts(daylightFX,bays,0xfff1cd);shafts(daylightFX,windows,0xffe3ac)
+pools(daylightFX,footings,0x2f1b19)
+shafts(daylightFX,[[[3.4,6.6,-1.15],[2.38,.63,-1.15],.22,2.19,.104]],0xffce85)
 const wash=new T.PointLight(0xffe4b8,7,12)
 wash.position.set(-26,4,0);scene.add(wash)
 const sky=new T.PointLight(0xfff4da,65,15)
@@ -453,7 +476,7 @@ function mark(id,n){Array.from($(id).children).forEach((b,i)=>b.setAttribute('ar
 let plan=false
 function select(m,l){
  if(plan)zoom=1;plan=false;$('plan').setAttribute('aria-pressed',false)
- mode=m;level=l;mark('modes',m);mark('levels',l)
+ daylightFX.visible=m===1;mode=m;level=l;mark('modes',m);mark('levels',l)
  pos.set(-23.5,l*4,6);yaw=l===3?-pi/2:pi/2;pitch=-.17
  floors.forEach((g,i)=>g.visible=m===1||(m===2?i===l:i<=l))
  shell.forEach(g=>g.visible=m===1)

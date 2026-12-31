@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {lesson} from './lesson.js?v=89'
+import {lesson} from './lesson.js?v=90'
 const {sin,cos,min,max,hypot,PI,exp}=Math,clamp=T.MathUtils.clamp
 const $=id=>document.getElementById(id),touch=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0
 if(touch)document.documentElement.classList.add('touch')
@@ -43,6 +43,8 @@ const concrete=new T.ShaderMaterial({
  float wet=depth*depth*(1.-.81*smoothstep(7.,17.,-P.z));
  float wave=sin(p.x*4.+sin(p.y*3.+t)+t)+sin(p.y*5.+noise(p*1.4-t*.4)*4.-t);
  float ripple=pow(max(0.,1.-abs(wave)*.47),6.);
+ light*=.82+.18*smoothstep(0.,.24,rim);
+ light+=.059*(1.-depth)*smoothstep(.23,.97,cos(P.x*.71+P.y*.53+P.z*.37));
  vec3 col=mix(vec3(1.,.987,.94),vec3(.63,.79,.84),depth)*(light+grain);
  col+=vec3(.4,.88,1.)*wet*(ripple*.14+.032*wave)*smoothstep(.3,2.,K+U.y*.6);
  if(P.z<0.&&P.z> -7.01&&P.y<2.&&P.y>0.&&K>.5&&K<1.5)

@@ -1,5 +1,6 @@
+import {shafts,pools,contactMap} from './air.js?v=90'
 import {court} from './court81.js?v=81'
-import {terrace} from './resort.js?v=81'
+import {terrace} from './resort.js?v=90'
 import {progress as bathProgress} from './undertone.js?v=62'
 import {flight} from './flight.js?v=80'
 import {floorAt} from './campus.js?v=82'
@@ -8,7 +9,7 @@ import {GLTFLoader} from './GLTFLoader.js'
 import {rig} from './poses.js?v=32'
 import {figure,pose} from './cast.js?v=16'
 import {school} from './school.js?v=89'
-import {forest} from './forest.js?v=89'
+import {forest} from './forest.js?v=90'
 
 // Interpolate a directed shot while keeping dialogue and camera on one clock.
 function shot(camera,sequence,time){
@@ -23,11 +24,33 @@ const praise={
  lines:[[.55,''],[3.1,'“Yes. That’s how you do it.”'],[4.85,'“Now go back.”']]
 }
 export function lesson(renderer,cam,button,clear,thud){
- const hall=school(),woods=forest(),people=[],blue=new T.Group(),p=blue.position
+ const hall=school(),woods=forest(renderer),people=[],blue=new T.Group(),p=blue.position
  let world=hall,animate,progress=0,held=false,speech=-1,learned=false,started=false,walk=0
+ const deskShadows=[],windowRays=[],sunPatches=[]
+ for(const z of [2,-5,-12]){
+  for(const x of [4.55,7,9.45])for(const dz of [.28,1.96])deskShadows.push([x-.14,.026,z+dz+.2,2.28,1.65,.48])
+  for(const shift of [-2,0,2]){
+   windowRays.push([[11.3,3.06,z+shift],[3.1,-.18,z+shift+1.3],.51,1.24,.07])
+   sunPatches.push([5.42,.018,z+shift+1.1,6.25,1.46,.115,.16])
+  }
+ }
+ for(const z of [2,-5,-12]){
+  for(const offset of [-2.38,-1.04,1.15,2.46]){
+   sunPatches.push([.68,.018,z+offset+.41,4.48,1.28,.19,.21])
+  }
+  windowRays.push([[2.6,3.18,z-1.87],[-1.75,-.12,z-.78],.43,1.04,.087])
+ }
+ for(let i=0;i<24;i++){
+  const h=.15*(i+1)
+  for(const z of [-2,-16])deskShadows.push([-5.305-i*.36,h+.015,z,.18,3.2,.43])
+ }
+ pools(hall.scene,deskShadows,0x221822)
+ pools(hall.scene,sunPatches,0xffdf95,true)
+ shafts(hall.scene,windowRays,0xffe4b8)
+ shafts(hall.scene,[[[-17.2,7,-3],[-4,0,-1],1.1,2.1,.105],[[-17.2,7,-15],[-5,0,-12],.9,1.95,.103]],0xffdf99)
  const teacherView=new T.PerspectiveCamera(54,1,.04,40)
  teacherView.position.set(7,1.49,-4.72);teacherView.lookAt(7,1.28,-7.14)
- const shade=new T.Mesh(new T.CircleGeometry(.31,24),new T.MeshBasicMaterial({color:0x211824,transparent:true,opacity:.29,depthWrite:false}))
+ const shade=new T.Mesh(new T.PlaneGeometry(1.18,.86),new T.MeshBasicMaterial({map:contactMap(),color:0x171422,transparent:true,opacity:.29,depthWrite:false}))
  shade.rotation.x=-Math.PI/2;shade.position.y=.022;blue.add(shade)
  new GLTFLoader().loadAsync('./blue.glb').then(model=>{
   model.scene.scale.setScalar(.385);blue.add(model.scene);animate=rig(model)
@@ -215,7 +238,7 @@ export function lesson(renderer,cam,button,clear,thud){
   }
   p.set(s.x,floor+altitude,s.z)
   shade.position.y=.022-altitude
-  shade.material.opacity=.29/(1+.52*altitude)
+  shade.material.opacity=.58/(1+.52*altitude)
   blue.rotation.z=-flying.bank*Math.min(1,altitude)*.53
   animate?.(dt,t,Math.min(1,dist/Math.max(dt,.001)/3),0,altitude>.1,0,0,0,false,Math.min(1,altitude),0,flying.bank)
   for(let a of people){

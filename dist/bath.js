@@ -1,3 +1,4 @@
+import {shafts,pools as lightPools} from './air.js?v=90'
 import * as T from 'three';
 import {GLTFLoader} from './GLTFLoader.js';
 import {contacts} from './contacts.js?v=36';
@@ -80,6 +81,28 @@ if(shopping&&!flat){
  renderer.domElement.addEventListener('webglcontextrestored',()=>{renderer.shadowMap.needsUpdate=true})
 }
 if(deepBath)$('menu').querySelector('p').textContent='Nine terraces circle an open shaft. Follow the gold steps to the sloping wall walk, or leap into the deep pool. Swim to the end of the walk to climb back up. Hold Rise or R for a short lift. Hold Jump through landing to float.'
+const airLight=new T.Group();scene.add(airLight)
+if(shopping){
+ const skylights=[],patches=[]
+ for(let j=-4;j<=4;j++){
+  const z=j*8
+  skylights.push([[2.5,13.4,z+3.7],[-1.65,-.22,z-1.8],.9,2.48,.048])
+  patches.push([-1.64,.038,z-1.93,5,3.6,.081,.12])
+ }
+ shafts(airLight,skylights,0xffe8bb)
+ lightPools(airLight,patches,0xffda99,true)
+}else if(deepBath){
+ const shaftsBelow=[]
+ for(let j=-3;j<=3;j++)for(let k=-3;k<=3;k++){
+  if((j*3+k+12)%4!==0)continue
+  const x=j*6.4,z=k*6.4
+  shaftsBelow.push([[x+3,9.16,z-2],[x-2,-3.8,z+2],.53,2.27,.115])
+  shaftsBelow.push([[x+4.22,9.16,z-2],[x-.78,-3.8,z+2],.19,.74,.064])
+ }
+ shafts(airLight,shaftsBelow,0xa9e4e9)
+ sun.intensity=1.93
+ scene.children.find(o=>o.isHemisphereLight).intensity=1.61
+}
 const fx=contacts(scene);
 let lastContact=-1,lift=null;
 const surface=z=>room(z).y;
@@ -627,6 +650,7 @@ function loop(){
 
  }
  if(!shopping)pools.update(renderer,scene,camera,room(pos.z),pos,blend,focus,visualTone);
+ airLight.visible=blend<.05;
  if(blend>.01||time-fronts[0].w<1.32)spirit(pos,focus,visualTone,blend,fronts,time);else renderer.render(scene,camera)}
  requestAnimationFrame(loop)}
 if(flat){$('load').remove();loop()}else new GLTFLoader().load('./blue.glb',model=>{
