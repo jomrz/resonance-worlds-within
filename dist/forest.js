@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {garden} from './grove.js?v=88'
 export function forest(){
  const scene=new T.Scene(),trees=[]
  let seed=43
@@ -26,7 +27,21 @@ export function forest(){
   colors.push(...new T.Color(0x405436).multiplyScalar(.55+rand()*.66+.21*Math.cos(x+z)).toArray())
  }
  soil.setAttribute('color',new T.Float32BufferAttribute(colors,3));soil.computeVertexNormals()
- scene.add(new T.Mesh(soil,new T.MeshLambertMaterial({vertexColors:true})))
+ const duff=new T.MeshLambertMaterial({vertexColors:true})
+ duff.onBeforeCompile=s=>{
+  s.vertexShader='varying vec3 soilP;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n soilP=position;')
+  s.fragmentShader='varying vec3 soilP;\n'+s.fragmentShader.replace('#include <color_fragment>',`
+    #include <color_fragment>
+    vec2 uv=soilP.xz;
+    float fleck=fract(sin(dot(floor(uv*137.),vec2(17.1,57.24)))*13241.7);
+    float patchy=sin(uv.x*2.1+sin(uv.y*4.))+cos(uv.y*2.6+sin(uv.x*3.));
+    float canopy=sin(uv.x*9.+uv.y*11.)*cos(uv.x*14.-uv.y*7.)+.3*fleck;
+    float shafts=smoothstep(.85,1.6,patchy+canopy*.57);
+    diffuseColor.rgb*=vec3(.64,.65,.63)+fleck*.32+vec3(1.15,.91,.48)*shafts;
+    diffuseColor.rgb+=vec3(.003,.047,.072)*exp(-abs(length(uv)-2.23)*3.);
+  `)
+ }
+ scene.add(new T.Mesh(soil,duff))
  for(let i=0;i<420;i++){
   let a=rand()*6.283,r=4.1+rand()*31,x=r*Math.sin(a),z=r*Math.cos(a)
   if(Math.abs(x)<1.8&&z>0)continue
@@ -38,6 +53,28 @@ export function forest(){
    add(x+w*.98*Math.sin(a),.68,z+w*.98*Math.cos(a),w*.41,1.88,w*.42,0x3d3a24,-.44,a)
   }
  }
+ // Split and sag the lower limbs of the trees nearest the clearing.
+ const V=T.Vector3,up=new V(0,1,0)
+ function limb(a,b,r){
+  const direction=b.clone().sub(a)
+  dummy.position.lerpVectors(a,b,.5)
+  dummy.scale.set(r,direction.length,r)
+  dummy.quaternion.setFromUnitVectors(up,direction.normalize());dummy.updateMatrix()
+  parts.push([dummy.matrix.clone(),0x584737])
+ }
+ const tips=[]
+ for(const [x,z,w,h] of trees){
+  if(Math.hypot(x,z)>13)continue
+  for(let j=0;j<7;j++){
+   const a=j*2.4+x,base=new V(x,2.65+j*.63+rand(),z)
+   const elbow=base.clone().add(new V(Math.sin(a),.23,Math.cos(a)).multiplyScalar(1.1+rand()))
+   limb(base,elbow,w*.23)
+   for(const side of [-1,1]){
+    const d=a+side*.47,end=elbow.clone().add(new V(Math.sin(d),.17+rand()*.48,Math.cos(d)))
+    limb(elbow,end,w*.11);tips.push([end,d])
+   }
+  }
+ }
  const bark=document.createElement('canvas');bark.width=256;bark.height=1024
  const ctx=bark.getContext('2d');ctx.fillStyle='#dfd4c6';ctx.fillRect(0,0,256,1024)
  for(let i=0;i<3800;i++){
@@ -47,17 +84,23 @@ export function forest(){
  }
  const map=new T.CanvasTexture(bark)
  batch(new T.CylinderGeometry(.53,1.1,1,12),new T.MeshLambertMaterial({map}))
- for(let [x,z,w,h] of trees)if(Math.hypot(x,z)<17)for(let i=0;i<20;i++){
-  const a=i*2.4,y=3.6+rand()*5,l=1.2+rand()*1.5
-  add(x+Math.sin(a)*l*.5,y,z+Math.cos(a)*l*.5,.06,l,.06,0x382e23,1.3,a)
-  add(x+Math.sin(a)*l*.87,y+.28,z+Math.cos(a)*l*.87,.67,l,.19,0x285436,1.56,a)
+ for(const [p,a] of tips)for(let j=0;j<6;j++){
+  const d=a+(j%2?1:-1)*.86,r=.35+rand()*.36
+  add(p.x+.29*Math.sin(d),p.y-j*.052,p.z+.29*Math.cos(d),.24,r,.088,[0x255238,0x406634,0x598241][j%3],1.88,d)
  }
- batch(new T.ConeGeometry(1,1,6))
+ batch(new T.ConeGeometry(1,1,5))
  for(let [x,z,w,h] of trees)for(let j=0;j<6;j++){
   let a=j*2.4
   add(x+Math.sin(a)*.4,h*(.34+j*.085),z+Math.cos(a)*.4,2.7-j*.29,4.7,2.9-j*.25,[0x184437,0x203b2b,0x325139][j%3],.13,a)
  }
- batch(new T.ConeGeometry(1,1,9))
+ const crown=new T.ConeGeometry(1,1,17,4, true)
+ const crownPos=crown.attributes.position
+ for(let i=0;i<crownPos.count;i++){
+  const x=crownPos.getX(i),z=crownPos.getZ(i),a=Math.atan2(z,x)
+  const scale=.83+.18*Math.sin(7*a)+.12*Math.cos(4*a)
+  crownPos.setXYZ(i,x*scale,crownPos.getY(i)+.13*Math.sin(6*a)*Math.hypot(x,z),z*scale)
+ }
+ crown.computeVertexNormals();batch(crown)
  for(let i=0;i<680;i++){
   let a=i*2.4,r=i<110?2.32+rand()*.15:2.8+rand()*9.2,w=.12+rand()*.32
   if(r>2.6&&Math.cos(a)>0&&Math.abs(r*Math.sin(a))<1.25)continue
@@ -79,6 +122,18 @@ export function forest(){
   }
  }
  batch(leaf)
+ const fernBeds=[]
+ for(let i=0;i<20;i++){
+  const a=.51+i*.276,r=3.8+rand()*3.6
+  fernBeds.push([r*Math.sin(a),r*Math.cos(a),0])
+ }
+ garden(scene,fernBeds,107)
+ // Broad fallen leaves and scattered pieces of bark around the pool.
+ for(let i=0;i<540;i++){
+  const a=i*2.4,r=2.4+rand()*5.5
+  add(Math.sin(a)*r,.014,Math.cos(a)*r,.03+rand()*.06,.009,.056+rand()*.103,[0x985f32,0x75683b,0x53502c][i%3],.04,a)
+ }
+ batch(new T.IcosahedronGeometry(1,0))
  const target=new T.WebGLRenderTarget(512,512)
  const clock={value:0},focus={value:0}
  const water=new T.Mesh(new T.CircleGeometry(2.24,128),new T.ShaderMaterial({

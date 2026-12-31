@@ -7,8 +7,8 @@ import * as T from 'three'
 import {GLTFLoader} from './GLTFLoader.js'
 import {rig} from './poses.js?v=32'
 import {figure,pose} from './cast.js?v=16'
-import {school} from './school.js?v=82'
-import {forest} from './forest.js?v=79'
+import {school} from './school.js?v=89'
+import {forest} from './forest.js?v=89'
 
 // Interpolate a directed shot while keeping dialogue and camera on one clock.
 function shot(camera,sequence,time){
@@ -126,7 +126,8 @@ export function lesson(renderer,cam,button,clear,thud){
  function enter(s){
   started=true
   const preview=new URLSearchParams(location.search)
-  if(preview.has('resort'))arrive(s)
+  if(preview.has('forest')){world=woods;place(s,0,6.45,0,-.38);capture()}
+  else if(preview.has('resort'))arrive(s)
   else if(preview.has('court'))place(s,23,-19,-Math.PI/2,-.16)
   else if(preview.has('gym'))place(s,13.7,-19,-Math.PI/2,-.25)
   else if(preview.has('commons'))place(s,-3.64,-3,Math.PI/2,-.23)

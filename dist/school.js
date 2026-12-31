@@ -1,4 +1,4 @@
-import {campus,floorAt,surfaces} from './campus.js?v=82'
+import {campus,floorAt,surfaces} from './campus.js?v=89'
 import * as T from 'three'
 import {mergeGeometries} from './BufferGeometryUtils.js'
 export function school(){
@@ -114,6 +114,21 @@ export function school(){
   }
   box(7,1.67,z-3.39,5.8,1.78,.1,wood)
   box(7,1.67,z-3.32,5.63,1.64,.06,0x194342)
+  // Chalk ledge, eraser, pinned assignments and an analog clock.
+  box(7,.855,z-3.22,5.78,.061,.18,frame)
+  box(7.94,.925,z-3.19,.28,.08,.1,wood)
+  box(6.1,.908,z-3.19,.15,.03,.029,0xf4eacd)
+  for(let i=0;i<5;i++){
+   const x=8.06+(i%3)*.47,y=i<3?2.08:1.52
+   box(x,y,z-3.274,.399,.48,.021,[0xefe2bc,0xcbdadd,0xd9bb9e][i%3])
+   box(x,y+.2,z-3.246,.04,.04,.028,0x9d3832)
+   for(let l=0;l<4;l++)box(x-.02,y+.081-l*.06,z-3.26,.275-l*.024,.01,.012,0x6a756e)
+  }
+  const clock=new T.Mesh(new T.CircleGeometry(.245,32),new T.MeshBasicMaterial({color:0xfff4d7}))
+  clock.position.set(7,2.94,z-3.37);scene.add(clock)
+  for(let i=0;i<12;i++)box(7+.203*Math.cos(i*.524),2.94+.203*Math.sin(i*.524),z-3.36,.022,.022,.025,frame)
+  box(7.058,2.94,z-3.35,.13,.022,.025,frame)
+  box(7,3.02,z-3.35,.016,.17,.025,frame)
   if(j!==1)sign('ROOM '+(201+j),7,1.7,z-3.27,2.25,.56)
   else for(let n=0;n<4;n++){
    const ring=new T.Mesh(new T.RingGeometry(.13+n*.122,.14+n*.122,56),new T.MeshBasicMaterial({color:0xbed7bf}))
@@ -126,6 +141,11 @@ export function school(){
    box(x,.72,z+dz+.86,.57,.54,.065,0x2e6c67)
    box(x,.25,z+dz+.63,.08,.5,.08,frame)
    box(x+.24,.855,z+dz,.42,.034,.29,0xfff3d8,.14)
+   if((Math.round(x)+j+Math.floor(dz))%3){
+    box(x-.39,.87,z+dz,.38,.071,.3,[0x854737,0x305a65,0xb58441][j],-.09)
+    box(x-.39,.91,z+dz,.358,.023,.281,0xffebc5,-.09)
+    box(x+.24,.881,z+dz,.3,.018,.018,0xd58a32,.32)
+   }
    obstacles.push([x,z+dz])
   }
  }

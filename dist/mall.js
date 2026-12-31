@@ -1,6 +1,6 @@
 import {crowd} from './crowd.js?v=17';
 import {arcade} from './arcade.js?v=16';
-import {finishes} from './atrium.js?v=17';
+import {finishes} from './mallFinishes.js?v=89';
 import {script} from './lettering.js?v=15';
 import {figure,pose} from './cast.js?v=26';
 import {wings} from './wings.js?v=24';
@@ -76,6 +76,29 @@ export function mall(scene,seed,rings=Array.from({length:7},()=>new T.Vector4(0,
       const g=new T.CylinderGeometry(.425,.425,.05,24);g.rotateZ(PI/2);solid(g,ink,s*13.88,y+h,z+dz);
       const b=new T.CylinderGeometry(.142,.142,.06,12);b.rotateZ(PI/2);solid(b,brass,s*13.84,y+h,z+dz)
      }
+    }else if((j+y/6+(s+1)/2)%3===1){
+     // Packing up. Bare shelving, display cases and scattered shoe boxes.
+     for(const side of [-1,1]){
+      box(14.58*s,y+1.52,z+side*3.28,.1,3,.09,brass)
+      box(13.74*s,y+.36,z+side*2.28,.86,.72,1.54,ink)
+      box(13.74*s,y+.74,z+side*2.28,.91,.04,1.59,creamTrim)
+     }
+     for(let row=0;row<4;row++){
+      const h=y+.45+.68*row
+      box(14.35*s,h,z,.75,.055,6.6,ivory)
+      box(14.01*s,h-.044,z,.06,.041,6.6,lit)
+      for(let i=0;i<9;i++){
+       if((i*7+row*5+j)%11<5+row)continue
+       const v=z-2.87+i*.7
+       for(let stack=0;stack<1+(i+row)%2;stack++){
+        const b=h+.14+stack*.23
+        box(14.27*s,b,v,.45,.21,.53,[rose,sea,ink][(row+i)%3])
+        box(14.27*s,b+.108,v,.48,.046,.56,creamTrim)
+        box(14.04*s,b,v,.015,.076,.17,ivory)
+       }
+      }
+     }
+     sign('FINAL DAYS',13.37*s,y+2.57,z,2.24,.63,-s*PI/2,'#732e40')
     }else for(const k of [-1,0,1]){
      box(s*14,y+.48,z+k*2,.94,.96,1.35,ivory);
      const dress=k?col:brass;

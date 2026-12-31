@@ -1,4 +1,4 @@
-import {court,current} from './court.js?v=30'
+import {court,current} from './court.js?v=89'
 import * as T from 'three'
 import {kit} from './kit.js'
 import {deepBath,ramp} from './deepPlan.js'
@@ -19,6 +19,19 @@ export function spiral(scene,rand,water,falls,pos){
  r.posts.push(p);solids.push(p)
  if(i===0){
  pillar(x,-16*H-2,z,16*H+11,.39)
+ // Small trailing colonies cling to the damp sides of selected columns.
+ if((j*11+k*7)%5===0){
+  const side=x>0?-1:1
+  for(let n=0;n<3;n++){
+   const sy=3.5-((j+2*k)%4)*H-.21*n
+   for(let leaf=0;leaf<8+n*2;leaf++){
+    const a=leaf*2.4+n,dy=sy-.108*leaf
+    const px=x+side*(.405+.053*Math.sin(a)),pz=z+(n-1)*.14
+    box(px,dy,pz,.018,.15,.019,0x416351)
+    box(px+side*.043,dy-.025,pz+.048*Math.cos(a),.095,.046,.125,leaf%2?0x397765:0x648b63)
+   }
+  }
+ }
  if(j<9&&k%2===0)arch(x+S/2,5.7,z,S/2)
  if(k<9&&j%3===0)arch(x,5.7,z+S/2,S/2,PI/2)
  }

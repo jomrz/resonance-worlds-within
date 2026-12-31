@@ -34,6 +34,40 @@ function rail(x,y,z,len,a){
  }
 }
 // The gallery is a half annulus, concentric with the curved entrance.
+// Keep stone seams continuous across the round lobby and straight hall.
+function pavilionFinish(material){
+ material.onBeforeCompile=shader=>{
+  shader.vertexShader='varying vec3 roomP;\n'+shader.vertexShader.replace('#include <project_vertex>',`
+   vec4 localP=vec4(transformed,1.);
+   #ifdef USE_INSTANCING
+   localP=instanceMatrix*localP;
+   #endif
+   roomP=(modelMatrix*localP).xyz;
+   #include <project_vertex>`)
+  shader.fragmentShader='varying vec3 roomP;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+   vec3 P=roomP;
+   vec2 cell=fract(P.xz/1.28);
+   float seam=min(min(cell.x,1.-cell.x),min(cell.y,1.-cell.y));
+   float grain=fract(sin(dot(floor(P.xz*128.),vec2(12.23,43.79)))*3841.);
+   if(abs(P.y)<.003&&P.x> -24.01&&diffuseColor.g>.42){
+    float vein=sin(P.x*2.+sin(P.z*2.3)+sin(P.x*.9+P.z*1.7)+.08*grain);
+    outgoingLight*=.93+.055*grain-.085*pow(abs(vein),22.);
+    outgoingLight*=.84+.16*smoothstep(.001,.006,seam);
+    vec3 ray=normalize(P-cameraPosition);
+    vec2 image=P.xz+ray.xz*6.65/max(.04,-ray.y);
+    float ring=abs(length(image-vec2(3.4,-1.15))-2.82);
+    outgoingLight+=vec3(.38,.24,.09)*exp(-ring*3.);
+    outgoingLight*=.81+.19*smoothstep(0.,1.2,abs(P.z-9.9));
+   }else if(P.y>=-.005&&diffuseColor.r>diffuseColor.g*2.6){
+    float weave=cos(P.z*110.)*sin(P.x*90.);
+    float fade=1.-smoothstep(.02,.08,length(fwidth(P.xz)));
+    outgoingLight*=.953+fade*(.085*grain+.033*weave)+.027*sin(3.*P.z+P.x);
+   }
+   #include <opaque_fragment>`)
+ }
+ material.customProgramCacheKey=()=> 'pavilion-stone-89'
+ return material
+}
 function bow(y,inner,outer,h,c){
  const shape=new T.Shape()
  shape.absarc(0,0,outer,Math.PI/2,3*Math.PI/2,false)
@@ -41,6 +75,7 @@ function bow(y,inner,outer,h,c){
  shape.closePath()
  const geo=new T.ExtrudeGeometry(shape,{depth:h,bevelEnabled:false,curveSegments:30})
  const mesh=new T.Mesh(geo,new T.MeshLambertMaterial({color:new T.Color(c).multiplyScalar(tint[k])}))
+ pavilionFinish(mesh.material)
  mesh.rotation.x=-Math.PI/2;mesh.position.set(-14,y-h,0);group.add(mesh)
 }
 function curve(y){
@@ -127,6 +162,8 @@ function gathering(){
   drum(x,.053,z,.36,.074,ink);drum(x,.4,z,.067,.72,brass)
   drum(x,.745,z,.76,.078,wood);drum(x,.794,z,.77,.025,brass)
   drum(x,.818,z,.753,.03,i%2?0xdfc7a1:0xece1ca)
+  box(x+.25,.844,z+.17,.25,.016,.15,cream,i*.61)
+  box(x+.25,.857,z+.17,.19,.01,.018,wood,i*.61)
   drum(x,.91,z,.1,.16,brass);drum(x,1.06,z,.084,.16,0xffd689,true)
   for(let j=0;j<3;j++){
    const a=pi+.21*Math.sin(i*2)+[0,1.88,-1.88][j],u=Math.cos(a),v=Math.sin(a)
@@ -191,6 +228,17 @@ for(k=0;k<4;k++){
   box(10,y+.87,7.8,1.68,.07,.8,wood)
   for(let i=0;i<6;i++)box(9.2+i*.27,y+.012,7.14+.31*Math.sin(i),.23,.016,.32,cream,i)
   wall(-10,y,8,1.4,.66,1.1,0xa08260)
+  // Storage labels, old tape and an unplugged brass desk lamp.
+  for(const dz of [-.42,0,.42])box(-10,y+.667,8+dz,1.4,.012,.076,0xc8ac7e)
+  box(-10,y+.41,7.441,.44,.24,.014,cream)
+  for(let j=0;j<4;j++)box(-10.04,y+.47-j*.043,7.428,.28-j*.031,.012,.015,ink)
+  box(10.52,y+.96,7.78,.32,.09,.25,brass)
+  box(10.52,y+1.21,7.78,.035,.52,.035,brass)
+  box(10.52,y+1.46,7.78,.42,.19,.26,0x466155)
+  for(let j=0;j<4;j++){
+   box(9.58,y+.93+j*.066,7.8,.48,.059,.31,[wood,stone][j%2],.07*j)
+   box(9.58,y+.93+j*.066,7.64,.35,.034,.014,cream,.07*j)
+  }
  }
  for(const wing of [-1,1]){
  const z0=6*wing
@@ -353,6 +401,7 @@ for(let i=0;i<15;i++)glass(-56,0,-18.9+i*2.7,2.7,pi/2,20)
 
 for(const {group,lit,items,round} of batches.values()){
  const mesh=new T.InstancedMesh(round?new T.CylinderGeometry(1,1,1,32):new T.BoxGeometry(),lit==='glass'?new T.MeshPhongMaterial({transparent:true,opacity:.215,depthWrite:false,specular:0xffffff,shininess:75}):lit?new T.MeshBasicMaterial():new T.MeshLambertMaterial(),items.length)
+ if(!lit&&!round)pavilionFinish(mesh.material)
  items.forEach(([m,c],i)=>{mesh.setMatrixAt(i,m);mesh.setColorAt(i,c)})
  group.add(mesh)
 }

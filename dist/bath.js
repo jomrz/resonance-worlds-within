@@ -3,7 +3,7 @@ import {GLTFLoader} from './GLTFLoader.js';
 import {contacts} from './contacts.js?v=36';
 const $=id=>document.getElementById(id),V=T.Vector3,pi=Math.PI,tau=pi*2,{sin,cos,abs,max,min,hypot}=Math,clamp=T.MathUtils.clamp;
 const seed=clamp(Math.floor(+new URLSearchParams(location.search).get('seed')||Math.random()*899999+100000),1,999999);
-import {mall} from './mall.js?v=26';
+import {mall} from './mall.js?v=89';
 const shopping=new URLSearchParams(location.search).get('world')==='mall';
 const visit=(m,n)=>location.search='?world='+(m?'mall':'baths')+'&seed='+n+(location.search.includes('bubble=0')?'&bubble=0':'');
 $('switch').onclick=()=>visit(!shopping,seed);
@@ -66,7 +66,7 @@ const orbs=[0xffc14d,0x52fff1,0xe9a1ff].map((c,i)=>{
  const o=mesh(new T.SphereGeometry(.16,16,12),neon(c),0,0,0);glow(o,c,shopping?1.05:1.4).material.opacity=shopping?.36:1;o.userData.index=i;return o});
 const blue=new T.Group();scene.add(blue);let mixer,idle,walk;
 const pos=blue.position,move=new T.Vector2(),keys=new Set();
-import {spiral} from './spiral.js?v=34';
+import {spiral} from './spiral.js?v=89';
 const deepBath=!flat&&!shopping&&new URLSearchParams(location.search).get('layout')!=='classic';
 import {halls} from './halls.js';
 import {physics} from './physics.js?v=25';

@@ -42,6 +42,17 @@ export function mansion({T,box,ball,rod,cyl,obj,mat,texture,grit,block,shade,lam
  box(0,-.11,17,5.6,.22,18,floorMat);box(0,5.1,17,5.7,.2,18,dark)
  solid(0,4.29,8.15,5.6,1.42,.21,walnut)
  solid(0,4.55,26,3.61,.9,.2,silk);arch(0,0,26,3.55,4.05)
+ for(let s of [-1,1]){
+  for(let i=0;i<60;i++){
+   const z=8.2+i*.296
+   box(s*1.17,.034,z,.056,.009,.22,i%5?wine:gold)
+  }
+  for(let i=0;i<15;i++){
+   const z=8.6+i*1.14
+   box(s*2.55,4.72,z,.26,.17,.44,oak)
+   box(s*2.53,4.61,z,.29,.046,.46,gold)
+  }
+ }
  for(let z of [10.25,14.75,19.25,23.75]){
   box(0,.015,z,2.46,.03,4.5,rug);box(0,4.83,z,5.6,.26,.24,oak)
   for(let s of [-1,1])box(s*2.52,4.5,z,.23,.9,.24,oak)
@@ -78,6 +89,26 @@ export function mansion({T,box,ball,rod,cyl,obj,mat,texture,grit,block,shade,lam
   box(-2.64,1.77,z,.18,3.54,2.14,dark)
   for(let y of [.89,2.53])box(-2.51,y,z,.1,1.41,1.84,walnut)
   ball(-2.36,1.33,z+.72,.089,.089,.089,gold)
+ }
+ // A paired set of shallow letter cabinets against the hall wall.
+ for(const z of [28.9,40.64]){
+  const x=8.47
+  solid(x,.61,z,.65,1.16,2.64,walnut)
+  box(x,1.24,z,.81,.11,2.8,oak)
+  box(x,1.18,z,.75,.025,2.77,gold)
+  for(let i=-2;i<=2;i++)for(let j=0;j<3;j++){
+   const y=.32+j*.33,v=z+i*.5,open=(i===1&&j===2)?.11:0
+   box(8.12-open,y,v,.11+open*2,.293,.464,oak)
+   box(8.054-open*2,y,v,.03,.094,.176,gold)
+   box(8.034-open*2,y,v,.012,.063,.143,linen)
+  }
+  for(let i=0;i<6;i++){
+   const h=1.34+i*.07
+   box(8.42,h,z-.77+.014*i,.42,.062,.56,[green,cream,wine][i%3],i*.036)
+   box(8.21,h,z-.77+.014*i,.023,.04,.49,linen)
+  }
+  for(let i=0;i<3;i++)box(8.41,1.31+i*.009,z+.46+i*.09,.31,.007,.46,linen,.17*i)
+  shade(x,.02,z,1.35,3.35)
  }
  // Three-storey central volume and upper walk
  box(0,-.15,35,18,.3,18,floorMat)

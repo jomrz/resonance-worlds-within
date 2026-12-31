@@ -29,6 +29,14 @@ export function court(root,clock,rand,box,cyl,gold,deep){
  float joint=smoothstep(.002,.016,min(seam.x,seam.y));
  float block=fract(sin(dot(floor(q),vec2(41.41,32.318)))*151.6);
  vec3 base=texture2D(grain,st*.21+block).rgb;
+ // Mineral blooms around the old tide marks and green seams below.
+ float tide=abs(mod(p.y+.23+.075*sin(st.x*2.)+.12*base.r+2.2,4.4)-2.2);
+ float wet=(1.-smoothstep(.02,.69,tide))*(1.-nrm.y);
+ float scaleBand=1.-smoothstep(.012,.07,abs(tide-.29+base.g*.085));
+ float moss=(1.-joint)*smoothstep(.38,.9,base.r)*(1.-nrm.y);
+ base=mix(base,vec3(.17,.42,.35),moss*.65);
+ base*=1.-.29*wet;
+ base+=vec3(.29,.25,.18)*scaleBand*wet;
  float t=sunTime*.23;
  float u=p.x+.34*p.z+.4*p.y+1.35*sin(t);
  float band=abs(mod(u+6.4,12.8)-6.4);
@@ -38,6 +46,7 @@ export function court(root,clock,rand,box,cyl,gold,deep){
  outgoingLight*=base*(.83+.17*block)*(.52+.48*joint)*vec3(.53,.69,.8);
  outgoingLight+=base*vec3(.99,.64,.28)*beam*(.65+.29*sin(t*2.+p.z*.21))*(.6+.4*joint);
  outgoingLight+=vec3(.045,.14,.13)*pow(max(0.,1.-abs(ca)),6.);
+ outgoingLight+=wet*pow(max(0.,dot(normal,normalize(vViewPosition))),22.)*vec3(.05,.13,.17);
  #include <opaque_fragment>`)
  }
  const pane=new T.ShaderMaterial({uniforms:{clock},side:T.DoubleSide,vertexShader:`

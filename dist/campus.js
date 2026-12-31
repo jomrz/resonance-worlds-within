@@ -113,6 +113,11 @@ export function surfaces(material,glass=false){
     vec3 reflection=campusPoint+reflect(ray,vec3(0,1,0))*3.45/max(.12,-ray.y);
     float sheen=exp(-1.7*abs(reflection.x))*smoothstep(-.12,.66,cos((reflection.z-4.)*.982));
     float grain=fract(sin(dot(floor(campusPoint.xz*88.),vec2(17.71,81.73)))*1724.);
+    vec2 uv=reflection.xz;
+    float lightBar=(1.-smoothstep(.31,.55,abs(uv.x)))*(1.-smoothstep(1.09,1.47,abs(mod(uv.y-.8,6.4)-3.2)));
+    float window=exp(-1.4*abs(uv.x-2.55))*smoothstep(.18,.38,abs(sin(uv.y*2.48)));
+    outgoingLight+=vec3(.23,.19,.135)*lightBar+vec3(.081,.138,.15)*window;
+    outgoingLight*=.74+.26*smoothstep(0.,.48,2.51-abs(campusPoint.x));
     outgoingLight+=vec3(.19,.15,.105)*sheen+(grain-.5)*.021;
    }
   `
