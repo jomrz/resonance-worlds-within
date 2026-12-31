@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {lesson} from './lesson.js?v=79'
+import {lesson} from './lesson.js?v=80'
 const {sin,cos,min,max,hypot,PI,exp}=Math,clamp=T.MathUtils.clamp
 const $=id=>document.getElementById(id),touch=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0
 if(touch)document.documentElement.classList.add('touch')
@@ -124,11 +124,32 @@ below.add(new T.Mesh(geo,concrete))
 
 const upstairs=lesson(renderer,camera,$('eye'),clear,thud)
 const student={}
-const schoolStart=new URLSearchParams(location.search).has('school')
+const schoolStart=['school','gym','commons'].some(key=>new URLSearchParams(location.search).has(key))
 let mode=schoolStart?'school':'ramp',a=top-.65,l=0,x=0,z=0,yaw=0,pitch=-.095,eye=1.47,step=0,arrival=-100
 const keys=new Set()
 let sx=0,sy=0,drag,stick,dx,dy
-let audio,bus,filter,pressure
+let audio,bus,filter,pressure,voices,formant
+let lastStep=-1
+function schoolSound(t,x,z){
+ const indoors=!upstairs.outside
+ const crowd=indoors?Math.exp(-Math.abs(x+3)*.22-Math.abs(z+6)*.13):0
+ const now=audio.currentTime
+ const syllables=.45+.25*sin(t*17)+.19*sin(t*28)+.09*sin(t*41)
+ voices.gain.setTargetAtTime(crowd*syllables*.068,now,.046)
+ formant.frequency.setTargetAtTime(620+180*sin(t*7)+85*sin(t*15),now,.04)
+ const step=Math.floor(t*1.72)
+ if(indoors&&step!==lastStep&&Math.abs(x)<2.6){
+  const distance=Math.abs(z+9-12*sin(t*.119))
+  const foot=audio.createOscillator(),level=audio.createGain()
+  foot.frequency.setValueAtTime(155,now)
+  foot.frequency.exponentialRampToValueAtTime(73,now+.095)
+  level.gain.setValueAtTime(.038/(1+distance*.32),now)
+  level.gain.exponentialRampToValueAtTime(.0001,now+.15)
+  foot.connect(level).connect(audio.destination)
+  foot.start(now);foot.stop(now+.16)
+ }
+ lastStep=step
+}
 function audioStart(){
  audio=new AudioContext()
  bus=audio.createGain();bus.gain.value=0;bus.connect(audio.destination)
@@ -138,6 +159,9 @@ function audioStart(){
  const src=audio.createBufferSource();src.buffer=noise;src.loop=true
  filter=audio.createBiquadFilter();filter.type='lowpass';filter.frequency.value=160
  src.connect(filter).connect(bus);src.start()
+ voices=audio.createGain();voices.gain.value=0
+ formant=audio.createBiquadFilter();formant.type='bandpass';formant.Q.value=4
+ src.connect(formant).connect(voices).connect(audio.destination)
  pressure=audio.createOscillator();pressure.frequency.value=57
  let gain=audio.createGain();gain.gain.value=.083
  pressure.connect(gain).connect(bus);pressure.start()
@@ -252,7 +276,7 @@ function move(forward,right){
 }
 let prev=performance.now()
 function frame(now){
- const dt=min(.05,(now-prev)/1000);prev=now
+ const dt=clamp((now-prev)/1000,0,.05);prev=now
  const t=clock.value+=dt
  const k=name=>Number(keys.has(name))
  let f=k('KeyW')+k('ArrowUp')-k('KeyS')-k('ArrowDown')+sy,r=k('KeyD')-k('KeyA')+sx
@@ -264,6 +288,7 @@ function frame(now){
   $('tip').hidden=!msg
   if($('tip').textContent!==msg)$('tip').textContent=msg
   if(audio){
+   schoolSound(t,x,z)
    filter.frequency.setTargetAtTime(upstairs.outside?1600+340*sin(t*.91):950,audio.currentTime,.17)
    pressure.frequency.setTargetAtTime(upstairs.outside?64:120,audio.currentTime,.17)
    bus.gain.setTargetAtTime(upstairs.outside?.088:.054,audio.currentTime,.17)

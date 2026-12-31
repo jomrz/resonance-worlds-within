@@ -558,7 +558,7 @@ function startStairs(auto,v=new T.Vector2(0,-1)){
 }
 function action(){
  const a=nearby()
- if(a==='Below'){location.href='./descent.html?v=79&seed='+encodeURIComponent(new URLSearchParams(location.search).get('seed')||'221332');return}
+ if(a==='Below'){location.href='./descent.html?v=80&seed='+encodeURIComponent(new URLSearchParams(location.search).get('seed')||'221332');return}
  if(a==='Mall'){location.href='./?world=mall&from=study&v=77&seed='+encodeURIComponent(new URLSearchParams(location.search).get('seed')||'221332');return}
  if(a==='Call'){
   clear();speed=0

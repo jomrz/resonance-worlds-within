@@ -1,8 +1,10 @@
+import {flight} from './flight.js?v=80'
+import {floorAt} from './campus.js?v=80'
 import * as T from 'three'
 import {GLTFLoader} from './GLTFLoader.js'
 import {rig} from './poses.js?v=32'
 import {figure,pose} from './cast.js?v=16'
-import {school} from './school.js?v=79'
+import {school} from './school.js?v=80'
 import {forest} from './forest.js?v=79'
 
 // Interpolate a directed shot while keeping dialogue and camera on one clock.
@@ -39,6 +41,12 @@ export function lesson(renderer,cam,button,clear,thud){
  for(let i=0;i<3;i++){
   for(let j=0;j<3;j++)person(4.55+j*2.45,2-7*i+(j===1?2.57:.89),'familiar',[0x773653,0x3c576a,0xaf7a3a][j],Math.PI,.94)
  }
+ const flying=flight()
+ const friend=person(-4,-5.2,'resident',0x9a5a42,1.4,.96)
+ person(-4.6,-5.95,'dreamer',0x526978,.5,.93)
+ person(-10,-5.7,'familiar',0x995a41,0,.94)
+ person(-14.8,-11,'resident',0x915886,.5,.91).root.position.y=3.6
+ let visits=0,wasInside=false,climbs=0,wasHigh=false
  const walkers=[person(-1.26,-1,'dreamer',0x753c34,0,.89),person(1.5,-15,'resident',0x445984,0,.93)]
  for(let i=0;i<5;i++)person(9+3.9*i,-19+Math.sin(i*6.9)*2,'dreamer',i%2?0xaa482f:0x48658c,-1.5,.91)
  const aim=new T.Vector3(),offset=new T.Vector3()
@@ -47,7 +55,11 @@ export function lesson(renderer,cam,button,clear,thud){
   s.x=X;s.z=Z;s.yaw=angle;s.pitch=tilt;blue.rotation.y=angle+Math.PI;p.set(X,0,Z)
  }
  function enter(s){
-  started=true;place(s,0,3,0,-.23)
+  started=true
+  const preview=new URLSearchParams(location.search)
+  if(preview.has('gym'))place(s,13.7,-19,-Math.PI/2,-.25)
+  else if(preview.has('commons'))place(s,-3.64,-3,Math.PI/2,-.23)
+  else place(s,0,3,0,-.23)
  }
  function capture(){
   const old=renderer.getRenderTarget()
@@ -64,36 +76,71 @@ export function lesson(renderer,cam,button,clear,thud){
   const outside=world===woods
   const time=speech<0?99:t-speech
   const cut=time<praise.duration
+  const boost=outside?0:flying.guide(s,dt,f,r,fast)
+  const altitude=outside?0:flying.height
+  function legal(X,Z){
+   if(outside)return world.fits(X,Z)
+   if(altitude>.1&&X<12.45)return false
+   return hall.canStep(s.x,s.z,X,Z,p.y)
+  }
   let dist=0
   if(!cut&&(!held||!near(s))){
    const len=Math.max(1,Math.hypot(f,r))
-   const step=(fast?5.3:2.93)*dt/len
+   // The return walk from the courtyard stretches as the far doors recede.
+   const returning=!outside&&Math.abs(s.x)<1.9&&Math.cos(s.yaw)<-.65
+   const stretch=returning?1+.96*Math.exp(-((s.z+11)**2)/24):1
+   const step=((fast?5.3:2.93)+boost)*dt/(len*stretch)
    const dx=(Math.cos(s.yaw)*r-Math.sin(s.yaw)*f)*step
    const dz=(-Math.cos(s.yaw)*f-Math.sin(s.yaw)*r)*step
    let oldX=s.x,oldZ=s.z
    for(let i=0;i<4;i++){
-    if(world.fits(s.x+dx/4,s.z))s.x+=dx/4
-    if(world.fits(s.x,s.z+dz/4))s.z+=dz/4
+    if(legal(s.x+dx/4,s.z))s.x+=dx/4
+    if(legal(s.x,s.z+dz/4))s.z+=dz/4
    }
    dist=Math.hypot(s.x-oldX,s.z-oldZ)
    if(dist>.001){
     const d=Math.atan2(dx,dz)-blue.rotation.y
     blue.rotation.y+=Math.atan2(Math.sin(d),Math.cos(d))*(1-Math.exp(-14*dt))
-    if(Math.floor(walk/.87)!==Math.floor((walk+dist)/.87))thud(false)
+    if(altitude<.15&&Math.floor(walk/.87)!==Math.floor((walk+dist)/.87))thud(false)
     walk+=dist
    }
   }
-  p.set(s.x,0,s.z)
-  animate?.(dt,t,Math.min(1,dist/Math.max(dt,.001)/3),0,false,0,0,0,false)
+  let floor=outside?0:floorAt(s.x,s.z,p.y)
+  if(!outside){
+   const high=floor>3.54
+   if(high&&!wasHigh){
+    climbs++
+    if(climbs%2===0){
+     s.x=-14.85;s.z=-18-s.z
+     clear()
+    }
+   }
+   if(high)wasHigh=true
+   if(floor<2.7)wasHigh=false
+   const inside=s.x>3&&s.x<11.5&&Math.abs(s.z+12)<3.35
+   if(inside&&!wasInside)visits++
+   wasInside=inside
+   hall.resort.visible=climbs>0
+   hall.dream.visible=visits>=2
+  }
+  p.set(s.x,floor+altitude,s.z)
+  shade.position.y=.022-altitude
+  shade.material.opacity=.29/(1+.52*altitude)
+  blue.rotation.z=-flying.bank*Math.min(1,altitude)*.53
+  animate?.(dt,t,Math.min(1,dist/Math.max(dt,.001)/3),0,altitude>.1,0,0,0,false,Math.min(1,altitude),0,flying.bank)
   for(let a of people){
    let n=walkers.indexOf(a),stride=0
    if(n>=0){
     let phase=t*.119+n*2.8
     a.root.position.z=-9+12*Math.sin(phase)
-    a.root.rotation.y=Math.cos(phase)>0?0:Math.PI
-    stride=.33*Math.sin(t*7+n)
+    a.root.rotation.y=Math.atan2(.08,Math.cos(phase))
+    stride=.39*Math.sin(t*7+n)*Math.min(1,Math.abs(Math.cos(phase))*3)
    }
    pose(a,t,stride,false,false,false,0,p)
+  }
+  if(friend.root.position.distanceTo(p)<3.5){
+   friend.limbs[3].rotation.z=1.85+.24*Math.sin(t*5)
+   friend.lower[3].rotation.x=-1.55
   }
   if(cut)teacher.head.rotation.x+=.085*Math.sin(time*4.8)
   let action=cut?'':near(s)
@@ -104,19 +151,27 @@ export function lesson(renderer,cam,button,clear,thud){
   const q=T.MathUtils.smootherstep(progress,0,1)
   button.style.background=action?'linear-gradient(to top,#368888 '+progress*100+'%,#13293399 0)':''
   let msg=outside?'Follow the blue light':s.z> -6&&s.x<2?'Courtyard  ·  Through the far doors':''
+  if(!outside&&s.x< -2.7)msg=wasHigh?'Pool terrace':friend.root.position.distanceTo(p)<2.5?'“You’re back.”':''
+  if(!outside&&s.x<2&&s.x> -2&&s.z< -15.5&&s.z> -21.4)msg='Gymnasium  →'
+  if(!outside&&((s.x>3&&s.z< -15.55)||s.x>12)){
+   msg=altitude>.35?'Flying laps  ·  '+flying.laps+'   /   Ease off to land':touch?'Push the stick fully forward to fly':'Hold Shift + W to fly'
+  }
   if(action==='Forest')msg=touch?'Hold Forest to go outside':'Hold E to enter the forest'
   if(action==='Focus')msg=touch?'Hold Focus':'Hold E to focus'
 
   if(outside&&learned)msg=action?(touch?'Hold Focus to revisit the classroom':'Hold E to revisit the classroom'):''
   const tilt=T.MathUtils.clamp(s.pitch,-.92,.36)
-  aim.set(s.x,.93,s.z)
+  aim.set(s.x,p.y+.93,s.z)
   offset.set(Math.sin(s.yaw)*Math.cos(tilt),-Math.sin(tilt),Math.cos(s.yaw)*Math.cos(tilt))
   let d=.06
   while(d<3.15&&world.fits(s.x+offset.x*d,s.z+offset.z*d,.065))d+=.05
+  if(!outside&&s.x< -2.7&&floor<2.7){
+   while(d>.15&&floorAt(s.x+offset.x*d,s.z+offset.z*d)>floor+.6)d-=.1
+  }
   cam.position.copy(aim).addScaledVector(offset,Math.max(.045,d-.08))
-  cam.position.y=Math.max(.28,cam.position.y)
+  cam.position.y=Math.max(floor+.28,cam.position.y)
   if(d<1.59){
-   aim.y=1.38
+   aim.y=p.y+1.38
    cam.position.copy(aim).addScaledVector(offset,Math.min(.16,d*.55))
   }
   cam.lookAt(aim)
@@ -131,7 +186,7 @@ export function lesson(renderer,cam,button,clear,thud){
    }
   }
   if(cut)msg=shot(cam,praise,time)
-  cam.fov=68-q*17-(cut?14:0);cam.updateProjectionMatrix()
+  cam.fov=68+altitude*1.7-q*17-(cut?14:0);cam.updateProjectionMatrix()
   if(progress>=1){
    thud(true)
    if(outside){
