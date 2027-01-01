@@ -5,6 +5,7 @@ import {script} from './lettering.js?v=15';
 import {figure,pose} from './cast.js?v=26';
 import {wings} from './wings.js?v=24';
 import * as T from 'three';
+import {realMallDetails} from './mallDetails.js?v=1';
 import {mergeGeometries} from './BufferGeometryUtils.js';
 const {sin,cos,abs,PI,hypot,min,max}=Math;
 const ivory=0xffebd3,rose=0xb56f72,brass=0xb88d4c,ink=0x25364a,sea=0x377e80;
@@ -12,7 +13,8 @@ export function mall(scene,seed,rings=Array.from({length:7},()=>new T.Vector4(0,
  const group=new T.Group(),people=[],blocks=[],r={group,i:0,x:0,y:0,tiers:1,strings:[]};
  scene.add(group);scene.background=new T.Color(0xe8bdb1);scene.fog=new T.FogExp2(0xe1bbaa,.017);
  scene.children.find(o=>o.isHemisphereLight).color.set(0xfff0dd);
- const batches=new Map(),mats=new Map();
+ const batches=new Map(),mats=new Map(),plantBatches=new Map(),cafeBatches=new Map();
+ let activeBatches=batches; const plantSpots=[],cafeSpots=[];
  function mat(c){
   if(typeof c!=='number')return c;
   if(!mats.has(c))mats.set(c,new T.MeshStandardMaterial({color:c,roughness:.51,metalness:c===brass?.52:0}));
@@ -21,7 +23,7 @@ export function mall(scene,seed,rings=Array.from({length:7},()=>new T.Vector4(0,
  const light=c=>new T.MeshBasicMaterial({color:c}),lit=light(0xffefbf),sky=light(0xd5edff);sky.color.multiplyScalar(2.24);lit.color.multiplyScalar(1.47);
  function solid(g,c,x,y,z,angle=0){
   if(g.index)g=g.toNonIndexed();g.rotateX(angle);g.translate(x,y,z);
-  if(!batches.has(c))batches.set(c,[]);batches.get(c).push(g)
+  if(!activeBatches.has(c))activeBatches.set(c,[]);activeBatches.get(c).push(g)
  }
  const box=(x,y,z,w,h,d,c,angle)=>solid(new T.BoxGeometry(w,h,d),c,x,y,z,angle);
  const cyl=(x,y,z,a,h,c,b=a)=>solid(new T.CylinderGeometry(a,b,h,16),c,x,y,z);
@@ -31,6 +33,7 @@ export function mall(scene,seed,rings=Array.from({length:7},()=>new T.Vector4(0,
  for(let x=-13;x<=13;x++)box(x,.004,0,.018,.006,80,0xd1b5aa);
  for(let z=-39;z<=39;z++)box(0,.005,z,28,.006,.018,0xd1b5aa);
  for(const s of [-1,1]){
+  activeBatches=batches;
   box(13.65*s,10.53,0,1.25,1.88,80,ivory);
   box(14.9*s,11.53,0,.35,2.4,80,rose);
   box(13.9*s,11.4,0,2.1,.89,80,ivory);
@@ -132,7 +135,7 @@ export function mall(scene,seed,rings=Array.from({length:7},()=>new T.Vector4(0,
   box(0,6,s*40,29,13,.45,rose);
   box(0,5.75,s*35.5,10,.5,9,ivory);
   for(const z of [-26,-18,4,16,29]){
-   const x=s*8.6;blocks.push({x,z,radius:.86});
+   const x=s*8.6;blocks.push({x,z,radius:.86});plantSpots.push({x,z});activeBatches=plantBatches;
    cyl(x,.47,z,.85,.94,rose,.59);cyl(x,.95,z,.89,.1,brass);cyl(x,1.92,z,.095,2,brass);
    for(let j=0;j<15;j++){
     const a=j*2.4,g=new T.PlaneGeometry(1.58,.38,7,2),v=g.attributes.position;
@@ -145,7 +148,8 @@ export function mall(scene,seed,rings=Array.from({length:7},()=>new T.Vector4(0,
    }
   }
  }
- box(0,5.75,-12,10,.5,6,ivory);
+  activeBatches=batches;
+  box(0,5.75,-12,10,.5,6,ivory);
  for(const z of [-15,-9,-31]){
   box(0,7,z,10,.11,.15,brass);for(let x=-4;x<=4;x++)box(x,6.5,z,.08,1,.08,brass)
  }
@@ -171,25 +175,28 @@ export function mall(scene,seed,rings=Array.from({length:7},()=>new T.Vector4(0,
   }
  }
  for(const x of [-4,4])for(const z of [-21,-27,-33]){
-  blocks.push({x,z,radius:1.14});cyl(x,.48,z,.12,.96,brass);cyl(x,.99,z,.88,.11,ivory);
+  blocks.push({x,z,radius:1.14});cafeSpots.push({x,z});activeBatches=cafeBatches;cyl(x,.48,z,.12,.96,brass);cyl(x,.99,z,.88,.11,ivory);
   for(const k of [-1,1])if(x+k!==3||z!==-21)cyl(x+k,.49,z,.38,.72,sea)
  }
- const wing=wings({rings,group,box,cyl,solid,sign,light,seed});
+  activeBatches=batches;
+  const wing=wings({rings,group,box,cyl,solid,sign,light,seed});
  const moveDust=arcade(group,box,cyl,solid,lit,blocks);
  const finish=finishes(scene,group,blocks);
  group.add(new T.Mesh(mergeGeometries(panes),finish.windowMat));
- for(const [c,gs] of batches){
+ const plantFallback=new T.Group(),cafeFallback=new T.Group();group.add(plantFallback,cafeFallback);
+  for(const [batch,target] of [[batches,group],[plantBatches,plantFallback],[cafeBatches,cafeFallback]])for(const [c,gs] of batch){
   const m=mat(c);
   if([0x254936,0x397455,0x779449].includes(c))m.side=T.DoubleSide;
   if(typeof c==='number')finish.dress(m,c===brass);
   const merged=new T.Mesh(mergeGeometries(gs),m);if(typeof c==='number'){
    merged.receiveShadow=true;merged.castShadow=true
   }
-  group.add(merged);occluders.push(merged);
+  target.add(merged);occluders.push(merged);
   gs.forEach(g=>g.dispose())
  }
 
- function person(role,x,y,z,color,tone){
+  realMallDetails({group,plantSpots,cafeSpots,plantFallback,cafeFallback,occluders});
+  function person(role,x,y,z,color,tone){
   const actor=figure(group,role,color,people.length);
 
   actor.body.traverse(o=>{if(o.isMesh)o.receiveShadow=true});
