@@ -228,9 +228,10 @@ export function midway({rings,group,solid,box,cyl,sign,light,wall,post,glow,aqua
  }
  // Share the sky model with the water so the city and sun track the view.
  const horizon=`
+ const vec3 harborHaze=vec3(.145,.114,.168);
  float hash(float x){return fract(sin(x*37.13)*4137.89);}
  vec3 dusk(vec3 ray){
-  float h=max(0.,ray.y);
+  float h=ray.y;
   vec3 col=mix(vec3(1.,.35,.17),vec3(.42,.125,.295),smoothstep(.025,.34,h));
   col=mix(col,vec3(.025,.033,.143),smoothstep(.25,.82,h));
   float sun=length(ray-normalize(vec3(-.69,.215,-1.)));
@@ -241,7 +242,7 @@ export function midway({rings,group,solid,box,cyl,sign,light,wall,post,glow,aqua
   col=mix(col,vec3(.13,.114,.19),1.-smoothstep(shore,shore+.009,h));
   for(int k=0;k<2;k++){
    float layer=float(k);
-   float x=azimuth*(26.+layer*10.)+layer*.57;
+   float x=azimuth*(19.+layer*7.)+layer*.57;
    float id=floor(x),spread=abs(fract(x)-.5);
    float lot=hash(id+layer*113.);
    float width=.25+.22*hash(id*4.+9.);
@@ -255,7 +256,7 @@ export function midway({rings,group,solid,box,cyl,sign,light,wall,post,glow,aqua
    vec3 facade=mix(vec3(.222,.15,.217),vec3(.072,.078,.131),layer);
    col=mix(col,facade+vec3(.63,.33,.14)*windows*(.48+.4*layer),silhouette*city);
   }
-  return col;
+  return mix(harborHaze,col,smoothstep(-.038,.005,h));
  }`;
  const vertexShader=`varying vec3 p;void main(){p=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`;
  const clock={value:0},pulse={value:0};
@@ -285,7 +286,8 @@ export function midway({rings,group,solid,box,cyl,sign,light,wall,post,glow,aqua
   float swell=sin(q.x*1.7+q.y*.63+clock*1.05);
   float chop=sin(q.x*.92-q.y*4.8-clock*1.56);
   float grain=sin(q.y*25.+chop*1.9+clock*2.2);
-  vec2 slope=vec2(swell*.025+chop*.012,chop*.031+grain*.008)+wake.xy;
+  float detail=1.-smoothstep(14.,58.,distance(p,cameraPosition));
+  vec2 slope=(vec2(swell*.025+chop*.012,chop*.031+grain*.008)+wake.xy)*detail;
   vec3 r=reflect(ray,normalize(vec3(slope.x,1.,slope.y)));
   float nearHorizon=smoothstep(0.,.25,r.y);
   vec3 reflected=mix(vec3(.19,.12,.19),dusk(r),.74+.26*nearHorizon);
@@ -317,6 +319,7 @@ export function midway({rings,group,solid,box,cyl,sign,light,wall,post,glow,aqua
   float pools=pow(.5+.5*cos((q.x+17.)*1.05+swell*.34),6.);
   color+=vec3(.39,.17,.049)*pools*exp(-1.18*lampLine)
     *(1.-smoothstep(14.,16.,abs(q.x+32.)))*(.62+.25*grain);
+  color=mix(harborHaze,color,1.-smoothstep(25.,75.,distance(p,cameraPosition)));
 
  `,true);
  sea.rotation.x=-PI/2;sea.position.set(-90,pierWaterline,-51.9);

@@ -4,7 +4,7 @@ import {finishes} from './mallFinishes.js?v=92';
 import {dressFoodCourt, coffeeCart} from './mallCourt.js?v=92';
 import {script} from './lettering.js?v=15';
 import {figure,pose} from './cast.js?v=26';
-import {wings} from './wings.js?v=98';
+import {wings} from './wings.js?v=99';
 import * as T from 'three';
 import {realMallDetails} from './mallDetails.js?v=92';
 import {mergeGeometries} from './BufferGeometryUtils.js';

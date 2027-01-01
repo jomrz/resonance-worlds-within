@@ -1,5 +1,5 @@
 import {ripples} from './ripples.js?v=24';
-import {midway,pierWaterline} from './midway.js?v=98';
+import {midway,pierWaterline} from './midway.js?v=99';
 import {matinee} from './matinee.js?v=17';
 import {extensions} from './extensions.js?v=18';
 import * as T from 'three';
