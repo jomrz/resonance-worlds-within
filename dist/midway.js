@@ -41,7 +41,8 @@ export function midway({rings,group,solid,box,cyl,sign,light,wall,post,glow,aqua
    rod(-4*sin(a),4*cos(a),.68*s,.083,8,.08,brass,a);
    rod(-3.9*sin(a+.114),3.9*cos(a+.114),.68*s,.047,7.55,.05,cream,a-.105);
   }
-  rod(-8*sin(a),8*cos(a),0,.16,.16,1.92,ink,a)
+  rod(-8*sin(a),8*cos(a),0,.16,.16,1.92,ink,a);
+  const b=a+PI/16; rod(-7.73*sin(b),7.73*cos(b),0,.12,.12,1.48,brass,b);
  }
  pack(rotor);
  for(const s of [-1,1]){
@@ -69,13 +70,57 @@ export function midway({rings,group,solid,box,cyl,sign,light,wall,post,glow,aqua
   piece(new T.CylinderGeometry(.94,.94,.088,10),0,.36,0,cream);
   for(let j=0;j<6;j++)rod(.79*sin(j*PI/3),-.11,.79*cos(j*PI/3),.062,1,.062,ink);
   const cabin=pack(rotor);
-  piece(new T.CylinderGeometry(.66,.66,.81,10),0,-.12,0,k%2?0xffda91:0xffb879);
-  pack(cabin,true);
+  // Open-sided gondolas with actual seats, floor and a suspension pivot.
+  rod(0,-.54,0,1.13,.13,.96,ink);
+  for(const side of [-1,1]){
+   rod(0,-.28,side*.48,1.15,.12,.29,0x694539);
+   rod(0,-.04,side*.65,1.18,.48,.09,c);
+  }
+  rod(0,.79,0,.16,.38,.17,ink);
+  piece(new T.CylinderGeometry(.12,.12,1.95,12).rotateX(PI/2),0,.99,0,brass);
+  pack(cabin);
   for(let i=k;i<16;i+=4){
    const o=i===k?cabin:cabin.clone();rotor.add(o);o.position.set(-8*sin(i*PI/8),8*cos(i*PI/8),0);cabins.push(o)
   }
  }
- box(-35,.42,-34,15,.85,5,ink);box(-35,.88,-34,15,.1,5,glow);
+ // A substantial steel-and-timber pier carries the ride rather than floating over the sea.
+ const steel=0x34434b, concrete=0x8d8981;
+ box(-35,-.42,-34,19,1.0,8.8,steel);
+ box(-35,.13,-34,19,.16,8.8,concrete);
+ box(-35,.42,-34,15,.85,5,ink);box(-35,.88,-34,15,.1,5,brass);
+ for(const x of [-43,-39,-35,-31,-27]){
+  for(const z of [-30.4,-37.6]){
+   cyl(x,-2.2,z,.46,4.4,steel);
+   cyl(x,-.24,z,.65,.35,concrete);
+  }
+  box(x,-.8,-34,.28,.65,8.7,steel);
+ }
+ for(const z of [-37.9,-30.1])box(-35,-.26,z,19,.42,.18,brass);
+ // Connect the existing approach to the ride foundation.
+ box(-38.5,-.25,-29.1,6.5,.55,3.6,steel);
+ for(const x of [-41.5,-35.5])cyl(x,-1.7,-29.1,.33,3.4,steel);
+ for(const x of [-41,-29])for(const z of [-35.6,-32.4]){
+  box(x,.98,z,1.1,.2,1.1,concrete);
+  for(const dx of [-.36,.36])for(const dz of [-.36,.36])cyl(x+dx,1.11,z+dz,.055,.1,brass);
+ }
+ // Visible structural fascia and pilings beneath the public boardwalk.
+ for(const z of [-22.94,-17.06]){
+  box(-31.8,-.18,z,32.5,.42,.19,steel);
+  for(let x=-18;x>=-47;x-=4.5)cyl(x,-1.65,z,.23,3.3,steel);
+ }
+ for(const x of [-41.97,-35.03]){
+  box(x,-.17,-16,.18,.43,23.3,steel);
+  for(let z=-26;z<=-6;z+=5)cyl(x,-1.65,z,.26,3.3,steel);
+ }
+ // Guardrails along exposed approach edges, leaving the crossing open.
+ for(const z of [-22.86,-17.14]){
+  const spans=z<-20?[[-47,-42.2],[-34.8,-16]]:[[-47,-42.2],[-34.8,-16]];
+  for(const [a,b] of spans){
+   box((a+b)/2,1.08,z,b-a,.09,.11,brass);
+   box((a+b)/2,.53,z,b-a,.055,.07,steel);
+   for(let x=a;x<=b+.01;x+=1.1)box(x,.55,z,.075,1.05,.075,steel);
+  }
+ }
  box(-38.5,.21,-29.62,5,.47,4,ink);
  for(let j=0;j<5;j++)box(-38.5,.12+j*.17,-27.96-j*.76,5,.24+j*.17,.78,brass);
  for(const x of [-40.95,-36.05])for(let j=0;j<=4;j++)box(x,.58+j*.17,-27.96-j*.76,.11,1.34,.11,glow);
