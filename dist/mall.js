@@ -4,7 +4,7 @@ import {finishes} from './mallFinishes.js?v=92';
 import {dressFoodCourt, coffeeCart} from './mallCourt.js?v=92';
 import {script} from './lettering.js?v=15';
 import {figure,pose} from './cast.js?v=26';
-import {wings} from './wings.js?v=24';
+import {wings} from './wings.js?v=93';
 import * as T from 'three';
 import {realMallDetails} from './mallDetails.js?v=92';
 import {mergeGeometries} from './BufferGeometryUtils.js';
@@ -316,7 +316,9 @@ export function mall(scene,seed,rings=Array.from({length:7},()=>new T.Vector4(0,
  const room=()=>r;
  function floor(x,z,feet=0){
   if(abs(x)>12.46){
-   const wade=wing.sea(x,z)||wing.pool(x,z);
+   const pool=wing.poolFloor(x,z);
+   if(pool)return {r,...pool};
+   const wade=wing.sea(x,z);
    return {r,y:wade?-.13:wing.deck(x,z),wade,swim:false,stair:x< -48&&z< -10}
   }
   const ramp=abs(x)<1.95&&z>=19&&z<31;

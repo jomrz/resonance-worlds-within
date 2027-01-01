@@ -4,7 +4,7 @@ import {GLTFLoader} from './GLTFLoader.js';
 import {contacts} from './contacts.js?v=36';
 const $=id=>document.getElementById(id),V=T.Vector3,pi=Math.PI,tau=pi*2,{sin,cos,abs,max,min,hypot}=Math,clamp=T.MathUtils.clamp;
 const seed=clamp(Math.floor(+new URLSearchParams(location.search).get('seed')||Math.random()*899999+100000),1,999999);
-import {mall} from './mall.js?v=92';
+import {mall} from './mall.js?v=93';
 const shopping=new URLSearchParams(location.search).get('world')==='mall';
 const visit=(m,n)=>location.search='?world='+(m?'mall':'baths')+'&seed='+n+(location.search.includes('bubble=0')?'&bubble=0':'');
 $('switch').onclick=()=>visit(!shopping,seed);
@@ -454,7 +454,7 @@ function update(dt){
  input.multiplyScalar(bubble?.active?7:rising!==null?4.7:sheet.active?4.5:swim?3.8:2.94+3.5*run);
  vel.lerp(input,1-Math.exp(-dt*(bubble?.active?4.6:air&&coast>0?.72:air?4:swim?5:12)));
  let dx=vel.x*dt,dz=vel.y*dt;
- if(!deepBath&&swim&&!air&&!sheet.active&&abs(pos.x-river(pos.z))<1.24){dz-=dt*1.48;dx+=(river(pos.z)-pos.x)*dt*1.55}
+ if(!deepBath&&!shopping&&swim&&!air&&!sheet.active&&abs(pos.x-river(pos.z))<1.24){dz-=dt*1.48;dx+=(river(pos.z)-pos.x)*dt*1.55}
  const x0=pos.x,z0=pos.z
  const hit=body.move(pos,dx,dz,false);
  if(bubble&&hit){if(pos.x===x0)vel.x=0;if(pos.z===z0)vel.y=0}

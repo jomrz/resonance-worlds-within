@@ -3,7 +3,8 @@ import {midway} from './midway.js?v=24';
 import {matinee} from './matinee.js?v=17';
 import {extensions} from './extensions.js?v=18';
 import * as T from 'three';
-const {abs,cos,sin,PI,hypot}=Math;
+import {buildTidalClub, poolBounds, insidePool, poolFloor} from './tidalClub.js?v=93';
+const {abs,PI,hypot}=Math;
 const mint=0x89fff1, gold=0xffcd78, dark=0x222139, wine=0x803952;
 export function wings({rings,group,box,cyl,solid,sign,light,seed}){
  const walls=[],details=[],doors=[],reflections=[];
@@ -15,6 +16,12 @@ export function wings({rings,group,box,cyl,solid,sign,light,seed}){
   if(solid)walls.push({x,z,w,d,h});
   if(!solid||h<4)details.push({x,z,w,d,c})
  }
+ function cutDeck(left,right,near,far,color,height,y){
+  const {west,east,north,south}=poolBounds;
+  for(const [x1,x2,z1,z2] of [[left,west,near,far],[east,right,near,far],[west,east,near,north],[west,east,south,far]]){
+   rect((x1+x2)/2,(z1+z2)/2,x2-x1,z2-z1,color,height,y);
+  }
+ }
  function wall(x,z,w,d,c=dark,h=10){rect(x,z,w,d,c,h,0,true)}
  function post(x,z,r,h,c){
   cyl(x,h/2,z,r,h,c);walls.push({x,z,w:r*2,d:r*2,h});details.push({x,z,w:r*2,d:r*2,c})
@@ -22,7 +29,8 @@ export function wings({rings,group,box,cyl,solid,sign,light,seed}){
  const names=[['LUNA CINEMA','WEST PIER'],['TIDAL CLUB','RESIDENCES']];
  for(const [i,s] of [-1,1].entries()){
   const color=i?0x275865:0x553148;
-  rect(31*s,-4,34,48,color,.3,-.31);
+  if(s>0)cutDeck(14,48,-28,20,color,.3,-.31);
+  else rect(31*s,-4,34,48,color,.3,-.31);
   for(const [j,z] of paths.entries()){
    sign(names[i][j],12.59*s,4.4,z,7,1.16,-s*PI/2,i?'#1c5459':'#762f47');
    sign('CRYSTAL MALL',15.68*s,4.4,z,7,1,s*PI/2);
@@ -58,7 +66,14 @@ export function wings({rings,group,box,cyl,solid,sign,light,seed}){
    }
   }
   for(let k=0;k<6;k++)box(s*(18+k*5),8.8,8,.18,.13,23,i?aqua:glow);
-  box(31.5*s,9.2,8,33,.32,24,color);
+  if(s<0)box(31.5*s,9.2,8,33,.32,24,color);
+  else{
+   for(const [z,d] of [[-.0,8],[17,6]])box(31.5,9.2,z,33,.32,d,color);
+   for(const [x,w] of [[19,8],[43,10]])box(x,9.2,8.5,w,.32,11, color);
+   box(30.5,9.38,8.5,15,.08,11,light(0xb9d9e7));
+   for(const x of [23,26,29,32,35,38])box(x,9.16,8.5,.16,.24,11,gold);
+   for(const z of [3,5.75,8.5,11.25,14])box(30.5,9.16,z,15,.22,.14,gold);
+  }
   box(55*s,8,10,14,.25,12,color);
   for(const z of [12,-20])for(let k=0;k<5;k++)box((17+k*1.6)*s,.044,z,.86,.035,.1,glow)
  }
@@ -74,7 +89,8 @@ export function wings({rings,group,box,cyl,solid,sign,light,seed}){
  for(let j=0;j<18;j++)box(-34.5,.04,18-j*1.2,.18,.04,.13,glow);
  const showPier=midway({rings,group,solid,box,cyl,sign,light,wall,post,glow,aqua});
  // Pool gallery and apartments.
- rect(31,8,31,23,0xd6ccb6);rect(29,6,16,14,0x147883,.033);
+ cutDeck(15.5,46.5,-3.5,19.5,0xd6ccb6,0,0);
+ buildTidalClub({box,cyl,solid,sign,light,wall});
  for(let x of [21,37])for(let z of [0,6,12]){
   post(x,z,.54,9,0x42799a);
   for(const h of [.19,.82,5.21,5.42,8.3])cyl(x,h,z,.61,.095,glow);
@@ -104,7 +120,6 @@ export function wings({rings,group,box,cyl,solid,sign,light,seed}){
   solid(new T.CylinderGeometry(.81,.81,.12,32),aqua,x,4.07,19.21,PI/2);
   for(let j=0;j<9;j++)box(x,3.8-j*.22,19.06,1.8-.13*j,.062,.08,j%2?glow:aqua)
  }
- for(let j=0;j<17;j++)box(21+j,.014,6,.045,.008,14,aqua);
  for(let j=0;j<7;j++)box(32,.026,15+j*.68,31,.02,.08,0x4e8895);
  rect(31.5,-16,32,23,0x97655d);
  rect(31.5,-20,32,4.6,wine,.045);
@@ -118,37 +133,33 @@ export function wings({rings,group,box,cyl,solid,sign,light,seed}){
   box(x,6.6,-20,1.6,.18,1.6,glow)
  }
  extensions({wall,rect,post,box,cyl,solid,glow,aqua,sign,walls});
- // One shared shader for both shallow water surfaces.
+ // Blend moving highlights over the tiled basin and its submerged steps.
  const water=new T.ShaderMaterial({
+  transparent:true, depthWrite:false, side:T.DoubleSide,
   uniforms:{clock:{value:0},waves:{value:rings}},
   vertexShader:`${ripples} varying vec3 place;
    void main(){place=(modelMatrix*vec4(position,1.)).xyz;
-    waterMotion(place);gl_Position=projectionMatrix*viewMatrix*vec4(place,1.);}`,
+    waterMotion(place);place.y=clamp(place.y,-.045,.032);
+    gl_Position=projectionMatrix*viewMatrix*vec4(place,1.);}`,
   fragmentShader:`varying vec3 wake,place; uniform float clock;
    void main(){
-    vec2 p=place.xz+clamp(wake.xy,vec2(-.3),vec2(.3))*.58;
-    if(p.x<0. && p.x> -48. && (abs(p.x+38.5)<3.5 || (abs(p.y+20.)<2.89)))discard;
-    float a=sin(p.x*2.+sin(p.y*2.4+clock)) + cos(p.y*3.7+sin(p.x*2.1-clock*.68));
-    float b=sin(p.y*13.+a*3.+clock)+cos(p.x*5.+clock*.62+a);
-    vec3 color=p.x<0.?vec3(.024,.092,.145):vec3(.012,.165,.245);
-    color+=vec3(.048,.17,.19)*(.4+.2*a)+vec3(.77,.88,.7)*pow(max(0.,b*.5),9.)*.62;
-    if(p.x>0.){
-     vec2 cell=fract(p*2.+.055*a);
-     float tile=smoothstep(.448,.49,max(abs(cell.x-.5),abs(cell.y-.5)));
-     float caustic=pow(max(0.,1.-abs(a*.63+b*.23)),5.);
-     vec3 ray=normalize(place-cameraPosition);
-     vec2 roof=p+3.5*wake.xy+ray.xz*8./max(.07,-ray.y)+vec2(.21*a,.29*b);
-     float strip=exp(-8.*abs(mod(roof.x+4.5,5.)-2.5));
-     color=color*vec3(.62,.84,.98)+vec3(.064,.228,.205)*caustic+.022*tile+vec3(.24,.42,.43)*strip;
-    }
-    color+=vec3(.21,.54,.53)*wake.z;gl_FragColor=vec4(color,1.);
+    vec2 p=place.xz+clamp(wake.xy,vec2(-.3),vec2(.3))*.55;
+    float ripple=sin(p.x*3.4+sin(p.y*2.4+clock))+cos(p.y*3.1-clock*.79);
+    float shimmer=pow(max(0.,.5+.5*sin(p.y*5.7+ripple*1.7+clock)),10.);
+    vec3 ray=normalize(place-cameraPosition);
+    float grazing=pow(1.-abs(ray.y),3.);
+    vec2 roof=p+ray.xz*8./max(.18,abs(ray.y));
+    float reflection=exp(-6.*abs(mod(roof.x-23.+1.5,3.)-1.5));
+    float tileGlow=.09*shimmer+.19*reflection*grazing;
+    vec3 color=mix(vec3(.021,.32,.34),vec3(.21,.55,.63),grazing);
+    color+=vec3(.46,.74,.68)*(tileGlow+.48*wake.z);
+    gl_FragColor=vec4(color,clamp(.24+.4*grazing+.13*shimmer+.27*wake.z,.24,.91));
     #include <colorspace_fragment>
    }`
  });
  const detailed=new T.PlaneGeometry(16,14,88,76),distant=new T.PlaneGeometry(16,14);
  const surface=new T.Mesh(distant,water);
- surface.rotation.x=-PI/2;surface.position.set(29,.061,6);group.add(surface)
- const pool=(x,z)=>x>21&&x<37&&z>-1&&z<13;
+ surface.rotation.x=-PI/2;surface.position.set(29,-.025,6);surface.renderOrder=2;group.add(surface)
  const sea=(x,z)=>x> -48&&x< -15.5&&z< -4.4&&!(abs(x+38.5)<3.5||abs(z+20)<2.89);
  function deck(x,z){
   if(x< -36&&x> -41&&z< -27.5)return .084+Math.min(.82,(-27.5-z)*.224);
@@ -159,6 +170,7 @@ export function wings({rings,group,box,cyl,solid,sign,light,seed}){
  function blocked(x,z,y,cam=false){
   const u=abs(x),pad=cam?.13:.34;
   if(u<=(cam?12.9:12.46))return false;
+  if(cam&&x>15.7&&z>-3.5&&z<19.5&&!insidePool(x,z)&&y<.06)return true;
   if(u<15.7&&(!arch(u,z)||y>(cam?3.52:2.2)))return true;
   if(x< -47.4&&z< -10){
    if(x< -69.42)return true;
@@ -190,5 +202,5 @@ export function wings({rings,group,box,cyl,solid,sign,light,seed}){
    d.gate.visible=!d.open
   }
  }
- return {deck,blocked,tick,doors,details,walls,names,sea,pool,pulse(t){flare=t}}
+ return {deck,blocked,tick,doors,details,walls,names,sea,poolFloor,pulse(t){flare=t}}
 }
