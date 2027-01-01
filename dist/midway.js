@@ -2,6 +2,7 @@ import {ripples} from './ripples.js?v=24';
 import * as T from 'three';
 import {mergeGeometries} from './BufferGeometryUtils.js';
 const {PI,sin,cos}=Math;
+export const pierWaterline=-1.38;
 export function midway({rings,group,solid,box,cyl,sign,light,wall,post,glow,aqua}){
  const ink=0x19334a, brass=0xc58948, cream=0xffe0b5, red=0xb53751;
  const coral=light(0xff6078), pearl=light(0xfff3c7);
@@ -104,10 +105,10 @@ export function midway({rings,group,solid,box,cyl,sign,light,wall,post,glow,aqua
   for(const dx of [-.36,.36])for(const dz of [-.36,.36])cyl(x+dx,1.11,z+dz,.055,.1,brass);
  }
  // Separate deck, joists and pile bents, with open water between the paths.
- const tide=-1.38, timber=0x472d24, wetWood=0x352e2b;
+ const timber=0x472d24, wetWood=0x352e2b;
  box(-31.8,-.11,-20,32.5,.29,6.04,timber);
  box(-38.5,-.105,-16,7,.29,23.3,timber);
- box(-31,-.14,-16.3,4.5,.28,3.5,timber);
+ box(-31,-.06,-16.3,4.5,.288,3.5,timber);
  for(const z of [-22.94,-17.06])box(-31.8,-.28,z,32.5,.5,.19,timber);
  for(const x of [-41.97,-35.03])box(x,-.28,-16,.18,.5,23.3,timber);
  function bent(x,z,width,acrossZ){
@@ -118,7 +119,7 @@ export function midway({rings,group,solid,box,cyl,sign,light,wall,post,glow,aqua
    const offset=side*width/2;
    const px=x+(acrossZ?0:offset),pz=z+(acrossZ?offset:0);
    piece(new T.CylinderGeometry(.245,.28,3.7,9),px,-1.95,pz,timber);
-   piece(new T.CylinderGeometry(.275,.282,.37,9),px,tide+.1,pz,wetWood);
+   piece(new T.CylinderGeometry(.275,.282,.37,9),px,pierWaterline+.1,pz,wetWood);
    const dy=.75;
    const brace=new T.BoxGeometry(Math.hypot(width,dy),.14,.13);
    brace.rotateZ(Math.atan2(side*dy,width));
@@ -318,7 +319,7 @@ export function midway({rings,group,solid,box,cyl,sign,light,wall,post,glow,aqua
     *(1.-smoothstep(14.,16.,abs(q.x+32.)))*(.62+.25*grain);
 
  `,true);
- sea.rotation.x=-PI/2;sea.position.set(-90,tide,-51.9);
+ sea.rotation.x=-PI/2;sea.position.set(-90,pierWaterline,-51.9);
  return (t,flare,p)=>{
   area.visible=p.x< -9&&p.z<3||p.x< 3&&Math.abs(p.z+20)<6;
   if(!area.visible)return;

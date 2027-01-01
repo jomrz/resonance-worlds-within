@@ -1,5 +1,5 @@
 import {ripples} from './ripples.js?v=24';
-import {midway} from './midway.js?v=97';
+import {midway,pierWaterline} from './midway.js?v=98';
 import {matinee} from './matinee.js?v=17';
 import {extensions} from './extensions.js?v=18';
 import * as T from 'three';
@@ -163,7 +163,7 @@ export function wings({rings,group,box,cyl,solid,sign,light,seed}){
  const detailed=new T.PlaneGeometry(16,14,88,76),distant=new T.PlaneGeometry(16,14);
  const surface=new T.Mesh(distant,water);
  surface.rotation.x=-PI/2;surface.position.set(29,-.025,6);surface.renderOrder=2;group.add(surface)
- const sea=(x,z)=>x> -48&&x< -15.5&&z< -4.4&&!(abs(x+38.5)<3.5||abs(z+20)<2.89);
+ const sea=(x,z)=>x> -48&&x< -15.5&&z< -4.4&&!(abs(x+38.5)<3.5||abs(z+20)<2.89||abs(x+31)<2.25&&abs(z+16.3)<1.75);
  function deck(x,z){
   if(x< -36&&x> -41&&z< -27.5)return .084+Math.min(.82,(-27.5-z)*.224);
   if(x< -48&&z< -10)return .084+Math.min(3,(-48-x)*.3);
@@ -205,5 +205,5 @@ export function wings({rings,group,box,cyl,solid,sign,light,seed}){
    d.gate.visible=!d.open
   }
  }
- return {deck,blocked,tick,doors,details,walls,names,sea,poolFloor,pulse(t){flare=t}}
+ return {deck,blocked,tick,doors,details,walls,names,sea,seaFloor:pierWaterline-.17,poolFloor,pulse(t){flare=t}}
 }
