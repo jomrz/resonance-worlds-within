@@ -62,6 +62,40 @@ export function buildTidalClub({box,cyl,solid,sign,light,wall}){
  }
  sign('TIDAL CLUB',29,5.77,19.09,6.7,.85,Math.PI,'#174453');
  for(const [x,z] of [[21.4,14.5],[36.6,14.5]])sign('1.6 M',x,.112,z,.86,.23,-Math.PI/2,'#204c5c');
+ // A warm arrival gallery, with a clear sightline to the water.
+ const warm=light(0xffd49b), cream=0xe2d1b8, walnut=0x68473d;
+ // Open portal, above the walkable entrance rather than across it.
+ for(const z of [9.35,14.65]){
+  wall(17.15,z,.38,.36,walnut,3.25);
+  box(17.15,1.65,z,.4,2.8,.07,brass);
+ }
+ box(17.15,3.42,12,.48,.38,5.7,walnut);
+ box(17.15,3.19,12,.43,.045,5.24,warm);
+ sign('SWIM  /  TIDAL CLUB',16.88,3.43,12,4.6,.29,-Math.PI/2,'#553b43');
+ // Inlaid wayfinding stays flush with the deck.
+ for(const z of [11.05,12.95])box(18.55,.019,z,2.7,.018,.075,warm);
+ for(const x of [18.15,19.65])box(x,.019,7.1,.075,.018,7.8,warm);
+ for(const z of [2.35,4.55])box(20.2,.019,z,1.05,.018,.075,warm);
+ sign('POOL STEPS',16.03,2.3,3.5,2.25,.4,Math.PI/2,'#174453');
+ // Changing alcove: lockers against the wall, a bench and towel cubbies.
+ wall(16.1,-.8,.62,3.8,walnut,2.32);
+ for(let i=0;i<7;i++){
+  const z=-2.36+i*.52;
+  for(let j=0;j<2;j++){
+   const y=.59+j*1.04;
+   box(16.43,y,z,.075,.98,.48,j?0x77918c:0x597c79);
+   box(16.48,y+.23,z,.025,.035,.21,brass);
+   box(16.48,y-.05,z+.15,.025,.14,.038,brass);
+   for(let k=0;k<3;k++)box(16.48,y+.34+k*.045,z,.026,.012,.25,dark);
+  }
+ }
+ box(16.1,2.4,-.8,.76,.14,3.92,cream);
+ sign('CHANGING',16.5,2.73,-.8,2.9,.42,Math.PI/2,'#174453');
+ wall(18.4,-2.45,2.6,.52,walnut,.43);
+ box(18.4,.49,-2.45,2.7,.13,.61,cream);
+ wall(19.85,-2.7,.24,1.35,rose,2.12);
+ box(19.85,2.19,-2.7,.3,.12,1.4,brass);
+ for(const z of [-2.25,-1.7])box(16.52,2.2,z,.09,.08,.32,warm);
  // A dry seating gallery along the arched back wall.
  for(const x of [23.5,29,34.5,40]){
   wall(x,17.55,2.55,.79,rose,.48);

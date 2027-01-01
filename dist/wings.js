@@ -3,7 +3,7 @@ import {midway} from './midway.js?v=24';
 import {matinee} from './matinee.js?v=17';
 import {extensions} from './extensions.js?v=18';
 import * as T from 'three';
-import {buildTidalClub, poolBounds, insidePool, poolFloor} from './tidalClub.js?v=93';
+import {buildTidalClub, poolBounds, insidePool, poolFloor} from './tidalClub.js?v=95';
 const {abs,PI,hypot,sin}=Math;
 const mint=0x89fff1, gold=0xffcd78, dark=0x222139, wine=0x803952;
 export function wings({rings,group,box,cyl,solid,sign,light,seed}){
