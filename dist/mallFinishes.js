@@ -90,7 +90,7 @@ export function finishes(scene,group,blocks){
      float grout=1.-smoothstep(.001,.009+min(.012,fwidth(edge)),edge);
      vec3 base=outgoingLight*(.51+fleck*.62)*(1.-.23*grout);
      base*=lux*1.035;
-     base+=shaft*vec3(.32,.265,.17)*lux;
+     base+=shaft*vec3(.39,.32,.23)*lux;
      vec2 skyHit=P.xz+R.xz*(12.9-P.y)/max(.05,R.y)+.34*(fleck.r-.7);
      float glass=(1.-smoothstep(3.4,5.,abs(skyHit.x)))*smoothstep(.0,.39,abs(mod(skyHit.y+1.6,3.2)-1.6));
      float store=exp(-abs(abs(P.x)-10.8)*.94)*(.5+.5*cos(.785*P.z+3.14));
@@ -99,7 +99,7 @@ export function finishes(scene,group,blocks){
      outgoingLight=mix(outgoingLight,base,atrium);
     }else{
      outgoingLight*=.83+.22*fleck;
-     outgoingLight*=mix(1.,.64+.48*lux.r+.28*shaft,atrium);
+     outgoingLight*=mix(1.,.64+.48*lux.r+.32*shaft,atrium);
      float foot=abs(P.y-6.*step(5.99,P.y));
      outgoingLight*=.77+.23*smoothstep(0.,.36,foot);
     }

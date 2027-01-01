@@ -1,11 +1,12 @@
 import {crowd} from './crowd.js?v=17';
 import {arcade} from './arcade.js?v=16';
-import {finishes} from './mallFinishes.js?v=89';
+import {finishes} from './mallFinishes.js?v=92';
+import {dressFoodCourt, coffeeCart} from './mallCourt.js?v=92';
 import {script} from './lettering.js?v=15';
 import {figure,pose} from './cast.js?v=26';
 import {wings} from './wings.js?v=24';
 import * as T from 'three';
-import {realMallDetails} from './mallDetails.js?v=1';
+import {realMallDetails} from './mallDetails.js?v=92';
 import {mergeGeometries} from './BufferGeometryUtils.js';
 const {sin,cos,abs,PI,hypot,min,max}=Math;
 const ivory=0xffebd3,rose=0xb56f72,brass=0xb88d4c,ink=0x25364a,sea=0x377e80;
@@ -13,7 +14,7 @@ export function mall(scene,seed,rings=Array.from({length:7},()=>new T.Vector4(0,
  const group=new T.Group(),people=[],blocks=[],r={group,i:0,x:0,y:0,tiers:1,strings:[]};
  scene.add(group);scene.background=new T.Color(0xe8bdb1);scene.fog=new T.FogExp2(0xe1bbaa,.017);
  scene.children.find(o=>o.isHemisphereLight).color.set(0xfff0dd);
- const batches=new Map(),mats=new Map(),plantBatches=new Map(),cafeBatches=new Map();
+ const batches=new Map(),mats=new Map(),plantBatches=new Map(),cafeBatches=new Map(),cartBatches=new Map();
  let activeBatches=batches; const plantSpots=[],cafeSpots=[];
  function mat(c){
   if(typeof c!=='number')return c;
@@ -27,6 +28,8 @@ export function mall(scene,seed,rings=Array.from({length:7},()=>new T.Vector4(0,
  }
  const box=(x,y,z,w,h,d,c,angle)=>solid(new T.BoxGeometry(w,h,d),c,x,y,z,angle);
  const cyl=(x,y,z,a,h,c,b=a)=>solid(new T.CylinderGeometry(a,b,h,16),c,x,y,z);
+ const mezzanine=0xaa697c;
+ const canopyGlass=[0xc0d9e0,0xcce2e8,0xd7e9ea].map(color=>light(color));
  const creamTrim=0xf8dd9e,letters=script(seed),occluders=[],panes=[];
  function sign(...args){group.add(letters.sign(...args))}
  box(0,-.22,0,28,.44,80,ivory);
@@ -46,7 +49,7 @@ export function mall(scene,seed,rings=Array.from({length:7},()=>new T.Vector4(0,
     if(z%5<0)for(let k=0;k<6;k++)box(s*11.4,y-.03,z+k*.088,1,.033,.04,ink)
    }
   }
-  box(9.5*s,5.75,0,9,.5,80,ivory);
+  box(9.5*s,5.75,0,9,.5,80,mezzanine);
   for(const y of [0,6]){
    for(const x of [5.3,5.55,12.4])box(x*s,y+.012,0,.11,.02,80,rose);
    for(let j=0;j<10;j++){
@@ -129,11 +132,16 @@ export function mall(scene,seed,rings=Array.from({length:7},()=>new T.Vector4(0,
   }
   box(s*9.6,12,0,10,.55,80,ivory);
   for(const x of [.06,2.4,4.6])box(s*x,12.8,0,.105,.18,80,brass);
-  box(s*2.4,13,0,5.4,.2,80,sky);
+  for(let bay=0;bay<25;bay++){
+   const z=-38.4+bay*3.2;
+   for(let lane=0;lane<2;lane++){
+    box(s*(1.21+lane*2.3),12.98,z,2.27,.08,3.14,canopyGlass[(bay+lane+2*(s>0))%3]);
+   }
+  }
   for(let z=-40;z<=40;z+=3.2)box(s*2.4,12.76,z,5.4,.22,.17,brass);
   box(s*4.65,12.3,0,.26,1.35,80,rose);
   box(0,6,s*40,29,13,.45,rose);
-  box(0,5.75,s*35.5,10,.5,9,ivory);
+  box(0,5.75,s*35.5,10,.5,9,mezzanine);
   for(const z of [-26,-18,4,16,29]){
    const x=s*8.6;blocks.push({x,z,radius:.86});plantSpots.push({x,z});activeBatches=plantBatches;
    cyl(x,.47,z,.85,.94,rose,.59);cyl(x,.95,z,.89,.1,brass);cyl(x,1.92,z,.095,2,brass);
@@ -149,12 +157,12 @@ export function mall(scene,seed,rings=Array.from({length:7},()=>new T.Vector4(0,
   }
  }
   activeBatches=batches;
-  box(0,5.75,-12,10,.5,6,ivory);
+  box(0,5.75,-12,10,.5,6,mezzanine);
  for(const z of [-15,-9,-31]){
   box(0,7,z,10,.11,.15,brass);for(let x=-4;x<=4;x++)box(x,6.5,z,.08,1,.08,brass)
  }
  for(let k=0;k<40;k++){
-  box(0,6-k*.15-.09,30.85-k*.3,3.8,.19,.32,ink);
+  box(0,6-k*.15-.09,30.85-k*.3,3.8,.19,.32,mezzanine);
   box(0,6-k*.15,30.71-k*.3,3.78,.025,.04,brass)
  }
  for(let s of [-1,1]){
@@ -175,16 +183,23 @@ export function mall(scene,seed,rings=Array.from({length:7},()=>new T.Vector4(0,
   }
  }
  for(const x of [-4,4])for(const z of [-21,-27,-33]){
-  blocks.push({x,z,radius:1.14});cafeSpots.push({x,z});activeBatches=cafeBatches;cyl(x,.48,z,.12,.96,brass);cyl(x,.99,z,.88,.11,ivory);
+  blocks.push({x,z,radius:1.14});cafeSpots.push({x,z,yaw:(x<0?Math.PI:0)+(z===-27?Math.PI/2:0)});activeBatches=cafeBatches;cyl(x,.48,z,.12,.96,brass);cyl(x,.99,z,.88,.11,ivory);
   for(const k of [-1,1])if(x+k!==3||z!==-21)cyl(x+k,.49,z,.38,.72,sea)
  }
   activeBatches=batches;
+ const cartFallback=new T.Group();
+ group.add(cartFallback);
+ dressFoodCourt({box,cyl,sign,blocks,cartBox(...args){
+  activeBatches=cartBatches;
+  box(...args);
+  activeBatches=batches;
+ }});
   const wing=wings({rings,group,box,cyl,solid,sign,light,seed});
  const moveDust=arcade(group,box,cyl,solid,lit,blocks);
  const finish=finishes(scene,group,blocks);
  group.add(new T.Mesh(mergeGeometries(panes),finish.windowMat));
  const plantFallback=new T.Group(),cafeFallback=new T.Group();group.add(plantFallback,cafeFallback);
-  for(const [batch,target] of [[batches,group],[plantBatches,plantFallback],[cafeBatches,cafeFallback]])for(const [c,gs] of batch){
+  for(const [batch,target] of [[batches,group],[plantBatches,plantFallback],[cafeBatches,cafeFallback],[cartBatches,cartFallback]])for(const [c,gs] of batch){
   const m=mat(c);
   if([0x254936,0x397455,0x779449].includes(c))m.side=T.DoubleSide;
   if(typeof c==='number')finish.dress(m,c===brass);
@@ -195,7 +210,7 @@ export function mall(scene,seed,rings=Array.from({length:7},()=>new T.Vector4(0,
   gs.forEach(g=>g.dispose())
  }
 
-  realMallDetails({group,plantSpots,cafeSpots,plantFallback,cafeFallback,occluders});
+  realMallDetails({group,plantSpots,cafeSpots,plantFallback,cafeFallback,cartFallback,coffeeCart,occluders});
   function person(role,x,y,z,color,tone){
   const actor=figure(group,role,color,people.length);
 
