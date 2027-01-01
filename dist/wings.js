@@ -1,5 +1,5 @@
 import {ripples} from './ripples.js?v=24';
-import {midway} from './midway.js?v=96';
+import {midway} from './midway.js?v=97';
 import {matinee} from './matinee.js?v=17';
 import {extensions} from './extensions.js?v=18';
 import * as T from 'three';
@@ -30,7 +30,10 @@ export function wings({rings,group,box,cyl,solid,sign,light,seed}){
  for(const [i,s] of [-1,1].entries()){
   const color=i?0x275865:0x553148;
   if(s>0)cutDeck(14,48,-28,20,color,.3,-.31);
-  else rect(31*s,-4,34,48,color,.3,-.31);
+  else{
+   rect(-31,7.8,34,24.4,color,.3,-.31);
+   rect(-14.75,-16.2,1.5,23.6,color,.3,-.31);
+  }
   for(const [j,z] of paths.entries()){
    sign(names[i][j],12.59*s,4.4,z,7,1.16,-s*PI/2,i?'#1c5459':'#762f47');
    sign('CRYSTAL MALL',15.68*s,4.4,z,7,1,s*PI/2);

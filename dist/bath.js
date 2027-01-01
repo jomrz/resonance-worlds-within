@@ -4,7 +4,7 @@ import {GLTFLoader} from './GLTFLoader.js';
 import {contacts} from './contacts.js?v=36';
 const $=id=>document.getElementById(id),V=T.Vector3,pi=Math.PI,tau=pi*2,{sin,cos,abs,max,min,hypot}=Math,clamp=T.MathUtils.clamp;
 const seed=clamp(Math.floor(+new URLSearchParams(location.search).get('seed')||Math.random()*899999+100000),1,999999);
-import {mall} from './mall.js?v=96';
+import {mall} from './mall.js?v=97';
 const shopping=new URLSearchParams(location.search).get('world')==='mall';
 const visit=(m,n)=>location.search='?world='+(m?'mall':'baths')+'&seed='+n+(location.search.includes('bubble=0')?'&bubble=0':'');
 $('switch').onclick=()=>visit(!shopping,seed);

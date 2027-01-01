@@ -103,15 +103,35 @@ export function midway({rings,group,solid,box,cyl,sign,light,wall,post,glow,aqua
   box(x,.98,z,1.1,.2,1.1,concrete);
   for(const dx of [-.36,.36])for(const dz of [-.36,.36])cyl(x+dx,1.11,z+dz,.055,.1,brass);
  }
- // Visible structural fascia and pilings beneath the public boardwalk.
- for(const z of [-22.94,-17.06]){
-  box(-31.8,-.18,z,32.5,.42,.19,steel);
-  for(let x=-18;x>=-47;x-=4.5)cyl(x,-1.65,z,.23,3.3,steel);
+ // Separate deck, joists and pile bents, with open water between the paths.
+ const tide=-1.38, timber=0x472d24, wetWood=0x352e2b;
+ box(-31.8,-.11,-20,32.5,.29,6.04,timber);
+ box(-38.5,-.105,-16,7,.29,23.3,timber);
+ box(-31,-.14,-16.3,4.5,.28,3.5,timber);
+ for(const z of [-22.94,-17.06])box(-31.8,-.28,z,32.5,.5,.19,timber);
+ for(const x of [-41.97,-35.03])box(x,-.28,-16,.18,.5,23.3,timber);
+ function bent(x,z,width,acrossZ){
+  const beam=new T.BoxGeometry(width+.58,.3,.28);
+  if(acrossZ)beam.rotateY(PI/2);
+  piece(beam,x,-.39,z,timber);
+  for(const side of [-1,1]){
+   const offset=side*width/2;
+   const px=x+(acrossZ?0:offset),pz=z+(acrossZ?offset:0);
+   piece(new T.CylinderGeometry(.245,.28,3.7,9),px,-1.95,pz,timber);
+   piece(new T.CylinderGeometry(.275,.282,.37,9),px,tide+.1,pz,wetWood);
+   const dy=.75;
+   const brace=new T.BoxGeometry(Math.hypot(width,dy),.14,.13);
+   brace.rotateZ(Math.atan2(side*dy,width));
+   if(acrossZ)brace.rotateY(PI/2);
+   piece(brace,x,-.93,z,steel);
+  }
  }
- for(const x of [-41.97,-35.03]){
-  box(x,-.17,-16,.18,.43,23.3,steel);
-  for(let z=-26;z<=-6;z+=5)cyl(x,-1.65,z,.26,3.3,steel);
- }
+ for(const x of [-18,-23,-28,-33,-44.6,-47.6])bent(x,-20,5.38,true);
+ for(const z of [-26.5,-23.6,-16.2,-11.4,-6.6])bent(-38.5,z,6.34,false);
+ bent(-31,-15.65,3.85,false);
+ for(const x of [-51,-55])bent(x,-20,5.24,true);
+ for(const x of [-60,-64,-68])bent(x,-20,13.4,true);
+ pack(area);
  // Guardrails along exposed approach edges, leaving the crossing open.
  for(const z of [-22.86,-17.14]){
   const spans=z<-20?[[-47,-42.2],[-34.8,-16]]:[[-47,-42.2],[-34.8,-16]];
@@ -214,16 +234,25 @@ export function midway({rings,group,solid,box,cyl,sign,light,wall,post,glow,aqua
   col=mix(col,vec3(.025,.033,.143),smoothstep(.25,.82,h));
   float sun=length(ray-normalize(vec3(-.69,.215,-1.)));
   col+=vec3(.42,.19,.046)*exp(-6.*sun)+vec3(1.,.74,.38)*(1.-smoothstep(.107,.109,sun));
-  float u=atan(ray.x,ray.z)*18.;
+  float azimuth=atan(ray.x,-ray.z);
+  float city=1.-smoothstep(.87,1.5,abs(azimuth+.67));
+  float shore=.009+.012*city+.004*sin(azimuth*14.);
+  col=mix(col,vec3(.13,.114,.19),1.-smoothstep(shore,shore+.009,h));
   for(int k=0;k<2;k++){
-   float x=u+float(k)*6.5;
-   float id=floor(x);
-   float top=.024+hash(id)*(.132-.071*float(k));
-   if(h<top){
-    col=k==0?vec3(.28,.096,.175):vec3(.064,.043,.108);
-    vec2 grid=vec2(x*5.,h*122.);
-    if(h>.004&&fract(grid.x)<.43&&fract(grid.y)<.49&&hash(floor(grid.x)+floor(grid.y)*71.)>.66)col+=vec3(.81,.35,.13);
-   }
+   float layer=float(k);
+   float x=azimuth*(26.+layer*10.)+layer*.57;
+   float id=floor(x),spread=abs(fract(x)-.5);
+   float lot=hash(id+layer*113.);
+   float width=.25+.22*hash(id*4.+9.);
+   float roof=shore+city*(.017+(.09-layer*.043)*lot*lot);
+   float stepRoof=(1.-step(width*.61,spread))*.015*city*step(.61,lot);
+   float silhouette=(1.-smoothstep(width,width+.016,spread))*(1.-smoothstep(roof+stepRoof,roof+stepRoof+.002,h));
+   float windows=0.;
+   vec2 grid=vec2(x*5.,(h-shore)*184.);
+   if(h>shore+.004&&h<roof-.005&&fract(grid.x)<.45&&fract(grid.y)<.38)
+    windows=step(.72,hash(floor(grid.x)+floor(grid.y)*71.));
+   vec3 facade=mix(vec3(.222,.15,.217),vec3(.072,.078,.131),layer);
+   col=mix(col,facade+vec3(.63,.33,.14)*windows*(.48+.4*layer),silhouette*city);
   }
   return col;
  }`;
@@ -252,20 +281,44 @@ export function midway({rings,group,solid,box,cyl,sign,light,wall,post,glow,aqua
  const sea=surface(grid,`
   if(p.x>-15.5||p.z> -4.4)discard;
   vec2 q=p.xz;
-  float wave=sin(q.x*3.+sin(q.y*5.+clock))+sin(q.y*7.2-clock*1.5+sin(q.x*2.2));
-  float ripple=wave*.026+sin(q.y*37.+wave*3.+clock)*.011;
-  vec3 r=normalize(vec3(ray.x+ripple+wake.x,-ray.y+ripple+.28*wake.y,ray.z+ripple*.4+wake.y));
-  vec3 light=mix(dusk(r),vec3(.23,.091,.17),smoothstep(9.,39.,distance(p,cameraPosition))*.94);
-  if(r.z<-.01&&p.z> -34.){
-   vec2 uv=p.xy+r.xy*(-34.-p.z)/r.z-vec2(-35.,10.8);
-   float rad=length(uv);
-   light+=vec3(1.,.52,.17)*(1.+pulse)*exp(-2.6*abs(rad-8.));
-   light+=vec3(.1,.72,.71)*exp(-3.*abs(rad-7.3));
+  float swell=sin(q.x*1.7+q.y*.63+clock*1.05);
+  float chop=sin(q.x*.92-q.y*4.8-clock*1.56);
+  float grain=sin(q.y*25.+chop*1.9+clock*2.2);
+  vec2 slope=vec2(swell*.025+chop*.012,chop*.031+grain*.008)+wake.xy;
+  vec3 r=reflect(ray,normalize(vec3(slope.x,1.,slope.y)));
+  float nearHorizon=smoothstep(0.,.25,r.y);
+  vec3 reflected=mix(vec3(.19,.12,.19),dusk(r),.74+.26*nearHorizon);
+
+  // Intersect the reflected view with the wheel's tilted plane.
+  vec3 hub=vec3(-35.,10.8,-34.);
+  vec3 axis=vec3(-.13954,0.,.99022);
+  float face=dot(r,axis);
+  float reach=dot(hub-p,axis)/(face<0.?min(face,-.002):max(face,.002));
+  if(reach>0.&&reach<48.&&r.y>0.){
+   vec3 hit=p+r*reach-hub;
+   vec2 wheel=vec2(dot(hit,vec3(.99022,0.,.13954)),hit.y);
+   float rad=length(wheel);
+   float falloff=1.-smoothstep(9.,48.,reach);
+   reflected+=falloff*(vec3(.94,.39,.095)*(1.+pulse)*exp(-2.9*abs(rad-8.))
+                     +vec3(.08,.47,.43)*exp(-3.6*abs(rad-7.38)));
   }
-  vec3 color=mix(vec3(.009,.068,.112),light,.12+.65*pow(1.-clamp(-ray.y,0.,1.),4.));
-  color+=vec3(.018,.05,.062)*(.5+wave*.23)+vec3(.27,.43,.45)*wake.z;
+  float fresnel=.047+.74*pow(1.-clamp(abs(ray.y),0.,1.),3.3);
+  vec3 color=mix(vec3(.012,.072,.101),reflected,fresnel);
+  color+=vec3(.012,.039,.051)*(.53+.29*chop+.12*grain)+vec3(.21,.35,.39)*wake.z;
+
+  // Shadows and a faint line of reflected festoon lights ground the deck.
+  vec2 path=abs(q-vec2(-31.8,-20.))-vec2(16.25,3.02);
+  vec2 branch=abs(q-vec2(-38.5,-16.))-vec2(3.5,11.65);
+  vec2 ride=abs(q-vec2(-35.,-34.))-vec2(9.5,4.4);
+  float pier=min(min(max(path.x,path.y),max(branch.x,branch.y)),max(ride.x,ride.y));
+  color*=mix(.49,1.,smoothstep(-.25,1.8,pier));
+  float lampLine=min(abs(q.y+22.94),abs(q.y+17.06));
+  float pools=pow(.5+.5*cos((q.x+17.)*1.05+swell*.34),6.);
+  color+=vec3(.39,.17,.049)*pools*exp(-1.18*lampLine)
+    *(1.-smoothstep(14.,16.,abs(q.x+32.)))*(.62+.25*grain);
+
  `,true);
- sea.rotation.x=-PI/2;sea.position.set(-90,.038,-51.9);
+ sea.rotation.x=-PI/2;sea.position.set(-90,tide,-51.9);
  return (t,flare,p)=>{
   area.visible=p.x< -9&&p.z<3||p.x< 3&&Math.abs(p.z+20)<6;
   if(!area.visible)return;
