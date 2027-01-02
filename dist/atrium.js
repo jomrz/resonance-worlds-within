@@ -95,17 +95,132 @@ function curve(y){
  for(let j=0;j<24;j++){
   const a=((j+.5)/24-.5)*pi
   if(k)glass(-14-6*Math.cos(a),y,6*Math.sin(a),.786,a-pi/2)
-  if((k||Math.abs(a)>.21)&&Math.abs(Math.abs(a)-.655)>.19){
+  if(k||Math.abs(a)>.21){
    glass(-14-10*Math.cos(a),y,10*Math.sin(a),1.31,a-pi/2,3.63)
    const b=a+pi/48
    box(-14-10*Math.cos(b),y+1.8,10*Math.sin(b),.063,3.6,.063,wood)
   }
  }
 }
-const H=4,pi=Math.PI,corners=[[-26,6],[-36,6],[-36,16],[-26,16]]
-function ramp(i,u,wing=1){
- const j=i%4,[x,z]=corners[j],a=pi+j*pi/2
- return [x+Math.cos(a)*u,i+T.MathUtils.clamp((u-1.25)/7.5,0,1),wing*(z-Math.sin(a)*u)]
+const H=4,pi=Math.PI
+// Each enclosed wing has two opposing flights and a full-width turning landing.
+const S={west:-13.9,start:-11.2,end:-5.4,east:-3.25,inner:10.17,split:12.91,outer:15.68,gap:.18,steps:12}
+const run=S.end-S.start,midX=(S.start+S.end)/2
+const lanes=[
+ {lo:S.inner,hi:S.split-S.gap,rise:1},
+ {lo:S.split+S.gap,hi:S.outer,rise:-1}
+].map(l=>({...l,z:(l.lo+l.hi)/2,width:l.hi-l.lo}))
+const floorY=(n)=>n*H
+const inside=(x,a,b)=>x>=a&&x<=b
+function stairHeight(x,z,prev){
+ const u=Math.abs(z),n=Math.round(prev/H),y=floorY(n),pad=.22
+ if(n>=0&&n<=3&&Math.abs(prev-y)<.17){
+  // The portal connects the side mezzanine to the west landing.
+  if(inside(x,S.west+pad,S.start-pad)&&inside(u,8.95,S.outer-pad))return y
+  if(inside(x,S.west+pad,S.start+.065)&&inside(u,S.inner+pad,S.outer-pad))return y
+ }
+ if(!inside(u,S.inner+pad,S.outer-pad))return
+ for(let k=0;k<3;k++){
+  const base=floorY(k),mid=base+H/2
+  if(inside(x,S.end-.065,S.east-pad)&&Math.abs(prev-mid)<.17)return mid
+  if(!inside(x,S.start-.065,S.end+.065))continue
+  const f=T.MathUtils.clamp((x-S.start)/run,0,1)
+  for(const lane of lanes){
+   if(!inside(u,lane.lo+pad,lane.hi-pad))continue
+   const h=lane.rise===1?base+f*H/2:base+H-f*H/2
+   if(Math.abs(h-prev)<.17)return h
+  }
+ }
+}
+function addStairs(y,wing){
+ const midZ=(S.inner+S.outer)/2*wing,width=S.outer-S.inner
+ const westWidth=S.start-S.west,eastWidth=S.east-S.end
+ // Level landing and portal threshold are one continuous slab.
+ box((S.west+S.start)/2,y-.18,wing*(10+S.outer)/2,westWidth,.36,S.outer-10,stone)
+ box((S.west+S.start)/2,y-.025,wing*(10+S.outer)/2,westWidth,.05,S.outer-10,rose)
+ box((S.west+S.start)/2,y+.008,wing*10.05,westWidth-.16,.016,.05,brass)
+ if(k===3)return
+ box((S.east+S.end)/2,y+H/2-.19,midZ,eastWidth,.38,width,stone)
+ box((S.east+S.end)/2,y+H/2-.024,midZ,eastWidth,.048,width,rose)
+ const slope=Math.atan(H/2/run),step=run/S.steps
+ for(const lane of lanes){
+  const ascending=lane.rise===1,base=y+(ascending?0:H/2),z=wing*lane.z
+  for(let j=0;j<S.steps;j++){
+   const f=(j+.5)/S.steps,x=S.start+(j+.5)*step
+   const h=base+(ascending?f:1-f)*H/2
+   box(x,h-.15,z,step+.009,.30,lane.width,stone)
+   box(x,h-.023,z,step+.01,.046,lane.width,rose)
+   box(x+(ascending?-.5:.5)*step,h+.008,z,.044,.016,lane.width-.05,brass)
+  }
+  for(const edge of [lane.lo+.055,lane.hi-.055]){
+   const ez=wing*edge,angle=slope*lane.rise
+   const length=Math.hypot(run,H/2)
+   box(midX,base+H/4-.28,ez,length,.30,.14,wood,0,angle)
+   box(midX,base+H/4+1.01,ez,length,.095,.115,wood,0,angle)
+   box(midX,base+H/4+.47,ez,length,.043,.045,brass,0,angle)
+   for(let j=0;j<=6;j++){
+    const f=j/6,x=S.start+run*f,h=base+(ascending?f:1-f)*H/2
+    box(x,h+.52,ez,.055,1.04,.066,brass)
+   }
+  }
+ }
+ // The two flights share a knee-wall at the center, with the turn open at each end.
+ const ez=wing*S.split
+ for(const end of [S.start,S.end]){
+  const top=end===S.start?y+H:y+H/2
+  box(end,top+.55,ez,.09,1.10,.12,wood)
+ }
+}
+function wingShell(y,wing){
+ const w=S.east-S.west,center=(S.east+S.west)/2,z=wing*(S.inner+S.outer)/2
+ const exterior=wing*(S.outer+.12),depth=S.outer-10
+ const limestone=0xd5c6b0,frame=0x8b775f
+ for(const x of [S.west-.08,S.east+.09]){
+  box(x,y+2,wing*(10+S.outer)/2,.18,4,depth+.22,limestone)
+  for(const h of [.12,3.72])box(x,y+h,wing*(10+S.outer)/2,.23,.20,depth+.25,stone)
+ }
+ // Deep window bays on the outside wall, with solid jambs and lintels.
+ const bays=3,bw=w/bays
+ box(center,y+.51,exterior,w+.37,1.02,.24,limestone)
+ box(center,y+3.65,exterior,w+.37,.70,.24,limestone)
+ for(let j=0;j<=bays;j++){
+  const x=S.west+j*bw
+  box(x,y+2,exterior,.33,4,.28,limestone)
+  box(x,y+1.0,exterior,.49,.14,.35,stone)
+  if(j===bays)continue
+  const mid=x+bw/2
+  glass(mid,y+1.02,exterior,bw-.34,0,2.26)
+  box(mid,y+1.0,exterior,bw-.28,.12,.40,stone)
+  box(mid,y+3.31,exterior,bw-.28,.13,.30,stone)
+  box(mid,y+2.15,exterior,.065,2.25,.09,frame)
+  box(mid,y+2.15,exterior,bw-.34,.065,.09,frame)
+ }
+ // Stone portal and the wing roof anchor the added volume to the main building.
+ for(const x of [S.west,S.start])box(x,y+1.70,wing*10,.15,3.4,.33,wood)
+ box((S.west+S.start)/2,y+3.42,wing*10,S.start-S.west+.22,.24,.34,wood)
+ box((S.west+S.start)/2,y+3.64,wing*10,S.start-S.west+.42,.16,.41,brass)
+ if(k===3){
+  box(center,16.09,wing*(10+S.outer)/2,w+.43,.24,depth+.48,ink)
+  box(center,16.36,exterior,w+.48,.55,.25,stone)
+  for(const x of [S.west-.19,S.east+.19])box(x,16.36,wing*(10+S.outer)/2,.22,.55,depth+.46,stone)
+ }
+}
+const guestPath=[]
+for(let k=0;k<3;k++){
+ const y=k*H,xw=S.start-.70,xe=S.end+.9,z0=lanes[0].z,z1=lanes[1].z
+ guestPath.push([xw,y,z0],[S.start,y,z0],[S.end,y+2,z0],[xe,y+2,z0],[xe,y+2,z1],[S.end,y+2,z1],[S.start,y+4,z1],[xw,y+4,z1],[xw,y+4,z0])
+}
+const guestSegments=[]
+let guestLength=0
+for(let i=1;i<guestPath.length;i++){
+ const a=guestPath[i-1],b=guestPath[i],d=Math.hypot(b[0]-a[0],b[2]-a[2])
+ if(d>.001){guestSegments.push({a,b,start:guestLength,d});guestLength+=d}
+}
+function stairGuest(t,wing,phase){
+ const cycle=(t*1.18+phase)%(2*guestLength),reverse=cycle>guestLength,q=Math.min(guestLength-.0001,reverse?2*guestLength-cycle:cycle)
+ const seg=guestSegments.find(o=>q<o.start+o.d),u=(q-seg.start)/seg.d
+ const p=seg.a.map((v,i)=>T.MathUtils.lerp(v,seg.b[i],u));p[2]*=wing
+ return {p,yaw:Math.atan2(seg.b[0]-seg.a[0],wing*(seg.b[2]-seg.a[2]))+(reverse?pi:0)}
 }
 const seated=[]
 function gathering(){
@@ -215,7 +330,7 @@ for(k=0;k<4;k++){
   const x=s===1?11:-18,z=-1.9*s
   if(s===1)wall(x,y,z,2.45,3.5,.32,wood)
   if(s===1)for(let i=0;i<12;i++)box(x-1.14+i*.2,y+1.75,z,.09,3.5,.45,stone)
-  if(s===1)for(let i=-2;i<=2;i++){
+  if(s===1)for(let i=-1;i<=2;i++){
    box(i*5,y+1.47,-9.72,4.65,2.94,.28,wood)
    box(i*5,y+1.32,-9.53,4.18,2.6,.12,ink)
    for(let j=0;j<14;j++)box(i*5,y+.16+j*.177,-9.45,4.15,.025,.035,stone)
@@ -249,53 +364,17 @@ for(k=0;k<4;k++){
    box(9.58,y+.93+j*.066,7.64,.35,.034,.014,cream,.07*j)
   }
  }
- for(const wing of [-1,1]){
- const z0=6*wing
- box(-26,y-.16,z0,2.5,.24,2.5,stone)
- box(-26,y-.02,z0,2.5,.04,2.5,rose)
- box(-22.45,y-.16,z0,4.6,.24,2.5,stone)
- box(-22.45,y-.024,z0,4.6,.04,2.5,rose)
- for(const edge of [-1,1])rail(-23.1,y,z0+1.23*edge,3.3,0)
- for(const X of [-26,-36])for(const Z of [6,16]){
-  if(k<3){
-   const px=X+(X===-26?1.15:-1.15),pz=(Z+(Z===6?-1.15:1.15))*wing
-   const rise=X===-26?(Z===6?0:3):(Z===6?1:2)
-   const top=y+rise-.28,base=k?y+rise-4:0
-   if(top>base){
-    box(px,(base+top)/2,pz,.18,top-base,.18,0x96857b)
-    for(const h of [base+.08,top-.08])box(px,h,pz,.235,.13,.235,brass)
-   }
-   if(k===2&&!rise)box(px,y+1.86,pz,.18,3.72,.18,0x96857b)
-  }
- }
- 
- if(k<3)for(let j=0;j<4;j++){
-  const i=4*k+j,a=pi+wing*j*pi/2
-  const gap=[1,4,6,9,11].includes(i)
-  const [x,,z]=ramp(i,0,wing)
-  if(j){
-   box(x,i-.16,z,2.5,.24,2.5,stone)
-   box(x,i-.02,z,2.5,.04,2.5,rose)
-  }
-  for(const [l,r] of gap?[[1.25,3.3],[6.7,8.75]]:[[1.25,8.75]]){
-   const [u,h,v]=ramp(i,(l+r)/2,wing)
-   const angle=Math.atan(1/7.5),run=(r-l)/Math.cos(angle)
-   box(u,h-.16,v,run,.24,2.5,stone,a,angle)
-   box(u,h-.02,v,run,.04,2.5,rose,a,angle)
-   for(let side of [-1,1]){
-    const dx=Math.sin(a)*side*1.17,dz=Math.cos(a)*side*1.17
-    glass(u+dx,h,v+dz,(r-l)*1.009,a,1,Math.atan(1/7.5))
-   }
-  }
- }
- }
+ for(const wing of [-1,1])addStairs(y,wing)
  group=new T.Group();scene.add(group);shell.push(group)
  for(const s of [-1,1]){
-  box(0,y+2,10*s,28,4,.16,cream)
+  box((S.start+14)/2,y+2,10*s,14-S.start,4,.16,cream)
+  box((S.west-14)/2,y+2,10*s,S.west+14,4,.16,cream)
+  box((S.west+S.start)/2,y+3.71,10*s,S.start-S.west,.58,.16,cream)
+  wingShell(y,s)
  }
  if(k===3)bow(16.2,0,10,.2,ink)
  box(13.96,y+2,0,.12,4,20,wood)
- if(k<2)for(let i=0;i<10;i++){
+ if(k<2)for(let i=1;i<10;i++){
   box(-12.6+i*2.8,y+1.86,9.89,2.58,3.3,.08,k?0xdad9c9:0xfff8d8,0,0,true)
   box(-12.6+i*2.8,y+2.83,9.81,2.61,.06,.08,wood)
  }
@@ -443,17 +522,8 @@ const pos=new T.Vector3(),keys=new Set()
 let mode=0,level=0,yaw=0,pitch=0,orbit=.39,elevation=.63,zoom=1,dx=0,dz=0,turn,stick,ctx,gain,filter
 function height(x,z,prev){
  const n=Math.round(prev/4),az=Math.abs(z)
- if(x<=-20&&x>=-25.99&&Math.abs(az-6)<=1.04&&Math.abs(prev-4*n)<.15)return n*4
- if(x<=-24.95&&az>=4.95){
-  for(let i=Math.max(0,Math.floor(prev)-1);i<Math.min(12,Math.floor(prev)+2);i++){
-   const [u,,v]=ramp(i,0),a=pi+i*pi/2
-   const t=(x-u)*Math.cos(a)-(az-v)*Math.sin(a)
-   if(t< -1.04||t>11.04||Math.abs((x-u)*Math.sin(a)+(az-v)*Math.cos(a))>1.04)continue
-   const h=ramp(i,t)[1]
-   if(Math.abs(h-prev)<.15)return h
-  }
-  return
- }
+ const stair=stairHeight(x,z,prev)
+ if(stair!=null)return stair
  if(x< -14){
   if(Math.abs(x+14)<.56&&Math.abs(Math.abs(z)-6)<.56)return
   const r=Math.hypot(x+14,z)
@@ -477,11 +547,11 @@ let plan=false
 function select(m,l){
  if(plan)zoom=1;plan=false;$('plan').setAttribute('aria-pressed',false)
  daylightFX.visible=m===1;mode=m;level=l;mark('modes',m);mark('levels',l)
- pos.set(-23.5,l*4,6);yaw=l===3?-pi/2:pi/2;pitch=-.17
+ pos.set(-12.55,l*4,8.4);yaw=0;pitch=-.17
  floors.forEach((g,i)=>g.visible=m===1||(m===2?i===l:i<=l))
  shell.forEach(g=>g.visible=m===1)
  $('pad').hidden=m!==1;$('zoom').hidden=m===1
- $('hint').textContent=m===1?'Drag to look · Joystick or WASD to walk · Follow the ramp':m===2?'Drag to orbit · Choose a floor to isolate':'Drag to orbit · Select the highest visible floor'
+ $('hint').textContent=m===1?'Drag to look · Joystick or WASD to walk · Use the side stairwells':m===2?'Drag to orbit · Choose a floor to isolate':'Drag to orbit · Select the highest visible floor'
  scene.fog=m===1?new T.FogExp2(0x574940,.031):null
 }
 Array.from($('modes').children).forEach((b,i)=>b.onclick=()=>select(i,i===0?3:mode===0?0:level))
@@ -566,7 +636,7 @@ function frame(ms){
   const light=T.MathUtils.smootherstep(-pos.x,13,29)*(1-.68*T.MathUtils.smoothstep(pos.y,3,12))
   scene.background.copy(daylight)
   scene.fog.density=.027-light*.014
-  if(pos.x> -23&&$('hint').textContent.startsWith('Follow the concrete'))$('hint').textContent='Ramps · Both sides of the entrance'
+  if(pos.x> -23&&$('hint').textContent.startsWith('Follow the concrete'))$('hint').textContent='Stairwells · Both sides of the building'
   scene.fog.color.set(0x58473c).lerp(new T.Color(0x17151e),pos.y/12).lerp(daylight,light)
  }else{
   scene.background.copy(interior)
@@ -600,9 +670,8 @@ function frame(ms){
    p.set(7*Math.sin(t*.16+i),4*(i-4),7.2)
    a.root.rotation.y=Math.sign(Math.cos(t*.16+i))*pi/2;stride=.32*Math.sin(t*6+i)
   }else{
-   const cycle=(t*1.24+(i-7)*68+4)%160,q=Math.min(79.999,cycle,160-cycle)
-   p.set(...ramp(Math.floor(q/10),q%10,i===7?1:-1))
-   a.root.rotation.y=-pi/2+(i===7?1:-1)*Math.floor(q/10)*pi/2+(cycle>80?pi:0);stride=.39*Math.sin(t*7+i)
+   const guest=stairGuest(t,i===7?1:-1,(i-7)*guestLength*.68+4)
+   p.set(...guest.p);a.root.rotation.y=guest.yaw;stride=.39*Math.sin(t*7+i)
   }
   a.root.visible=mode===1||floors[Math.floor(p.y/4)].visible
   pose(a,t,stride,false,false,false,0,cam.position)
