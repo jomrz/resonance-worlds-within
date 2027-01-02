@@ -1,5 +1,6 @@
 import {shafts,pools} from './air.js?v=90'
 import {garden} from './grove.js?v=88'
+import {pavilionPlants} from './pavilion-plants.js?v=106'
 import * as T from 'three'
 import {figure,pose} from './cast.js?v=16'
 const $=id=>document.getElementById(id), scene=new T.Scene(), cam=new T.PerspectiveCamera(54,1,.04,450)
@@ -332,6 +333,84 @@ function gathering(){
   }
  })
 }
+// Furniture is arranged against the perimeter, leaving a continuous gallery aisle.
+const cushionGeo=new T.BoxGeometry(1,1,1,6,6,6)
+const cushionPos=cushionGeo.attributes.position
+for(let i=0;i<cushionPos.count;i++){
+ const p=new T.Vector3().fromBufferAttribute(cushionPos,i),core=p.clone().clampScalar(-.365,.365)
+ p.sub(core).normalize().multiplyScalar(.135).add(core);cushionPos.setXYZ(i,p.x,p.y,p.z)
+}
+cushionGeo.computeVertexNormals()
+const potGeo=new T.CylinderGeometry(.48,.35,1,24)
+const cylinderGeo=new T.CylinderGeometry(1,1,1,24)
+function furnish(y){
+ const upholstered=[],vessels=[],rounds=[],plants=[]
+ const add=(list,x,Y,z,w,h,d,c)=>{
+  const m=new T.Matrix4().makeScale(w,h,d).setPosition(x,Y,z);list.push([m,new T.Color(c)])
+ }
+ const soft=(x,Y,z,w,h,d,c)=>add(upholstered,x,Y,z,w,h,d,c)
+ const disk=(x,Y,z,r,h,c)=>add(rounds,x,Y,z,r,h,r,c)
+ const block=(x,z,w,d)=>blocks.push({k,x,z,w,d})
+ const shades=[0xc4ad92,0x7e9580,0x9d735f]
+ function planter(x,z,size=1,kind='broad'){
+  const h=.57*size,r=.37*size,c=0x9f8975
+  add(vessels,x,y+h/2,z,r*2,h,r*2,c)
+  disk(x,y+h+.008,z,r*.93,.018,0x54463a)
+  plants.push([x,y+h,z,size*.94,kind])
+  block(x,z,r*2,r*2)
+ }
+ function couch(x,z,side,c){
+  const w=1.92,d=.82
+  box(x,y+.17,z,w-.14,.13,d-.08,wood)
+  for(const dx of [-.78,.78])for(const dz of [-.28,.28])box(x+dx,y+.09,z+dz,.05,.18,.05,brass)
+  soft(x,y+.31,z,w,.23,d,c)
+  for(const dx of [-.43,.43])soft(x+dx,y+.46,z-.07*side,.80,.18,.64,c)
+  soft(x,y+.70,z+.29*side,w,.68,.23,c)
+  for(const dx of [-.89,.89])soft(x+dx,y+.57,z,.19,.37,.77,c)
+  soft(x-.50,y+.79,z+.14*side,.34,.31,.16,0xdacdba)
+  soft(x+.56,y+.79,z+.14*side,.33,.30,.15,0xa17e63)
+  block(x,z,w,d)
+ }
+ function chair(x,z,side,c){
+  for(const dx of [-.26,.26])for(const dz of [-.24,.24])box(x+dx,y+.17,z+dz,.048,.34,.048,wood)
+  soft(x,y+.43,z,.72,.20,.68,c)
+  soft(x,y+.75,z+.28*side,.72,.56,.19,c)
+  for(const dx of [-.33,.33])soft(x+dx,y+.59,z,.10,.22,.55,c)
+  block(x,z,.75,.72)
+ }
+ function table(x,z){
+  disk(x,y+.055,z,.245,.075,wood);disk(x,y+.255,z,.065,.38,brass)
+  disk(x,y+.475,z,.37,.069,wood);disk(x,y+.517,z,.36,.022,0xe1cdb4)
+  box(x+.08,y+.55,z-.065,.20,.045,.14,0x777f6c)
+  disk(x-.12,y+.59,z+.10,.07,.13,0xd9d2b9)
+  block(x,z,.73,.73)
+ }
+ function set(x,side,index){
+  // Rugs are tucked under the furniture, not across the circulation lane.
+  const z=side*8.84,c=shades[(k+index)%shades.length]
+  box(x+.62,y+.012,z,3.57,.022,1.45,0x926c65)
+  box(x+.62,y+.026,z,3.43,.01,1.31,0xbda08c)
+  couch(x-.32,z,side,c);table(x+1.05,z);chair(x+1.94,z,side,c)
+ }
+ if(k===0){
+  for(const [x,z] of [[-3.25,8.95],[6.9,8.9],[-7.4,-8.9],[7.4,-8.9]])planter(x,z,1.23,'broad')
+ }else{
+  for(const side of [-1,1]){
+   if(k<3){
+    set(-6.8,side,0);set(2.4,side,1)
+    planter(-2.55,side*8.91,1.12,'broad');planter(6.25,side*8.95,1,'fern')
+   }else{
+    set(2.6,side,1);planter(-1.9,side*8.93,.93,'broad');planter(6.4,side*8.94,1.07,'fern')
+   }
+  }
+ }
+ for(const [list,geo] of [[upholstered,cushionGeo],[vessels,potGeo],[rounds,cylinderGeo]]){
+  if(!list.length)continue
+  const mesh=new T.InstancedMesh(geo,new T.MeshLambertMaterial(),list.length)
+  list.forEach(([m,c],i)=>{mesh.setMatrixAt(i,m);mesh.setColorAt(i,c)});group.add(mesh)
+ }
+ if(plants.length)pavilionPlants(group,plants,514+k*39)
+}
 for(k=0;k<4;k++){
  const y=k*H
  group=new T.Group();scene.add(group);floors.push(group)
@@ -391,6 +470,7 @@ for(k=0;k<4;k++){
    box(9.58,y+.93+j*.066,7.64,.35,.034,.014,cream,.07*j)
   }
  }
+ furnish(y)
  for(const wing of [-1,1])addStairs(y,wing)
  group=new T.Group();scene.add(group);shell.push(group)
  for(const s of [-1,1]){
@@ -492,11 +572,28 @@ concrete.onBeforeCompile=s=>{
  diffuseColor.rgb=vec3(.74,.69,.59)*(.87+.15*grain)*(.51+.49*bars*bands)*(.79+.21*smoothstep(-1.52,0.,P.y));`)
 }
 group.add(new T.Mesh(geo,concrete))
+// Broadleaf canopy, palms, understory and flowering beds, staggered away from the concrete path.
 garden(group,[
- [-51,7,5.6],[-48,-8,6.8],[-43,5.45,6.9],[-41,-5.55,5],[-31,11,9.3],[-31,-11,7.8],
- [-19,14,6.4],[-20,-14,7.4],[-46,5.8,0],[-39,4.1,0],[-42,-3.5,0],[-41,5.3,0],[-40,4.8,0],[-52,-5,0],[-40,5,0],[-44,-6,0],
- [-32,9,0],[-30,-12,0],[-26,10,0],[-22,-9,0]
+ [-48,-8,7.1],[-31,11,8.3],[-19,14,6.5],
+ [-46,5.8,0],[-39,4.1,0],[-41,5.3,0],[-44,-6,0],[-22,-9,0]
 ])
+const treeSites=[[-51,0,7,6.5,'tree'],[-42,0,-10.4,7.2,'tree'],[-36,0,8.8,5.9,'tree'],[-27,0,-12.5,7.7,'tree'],[-20,0,-14,6.1,'tree']]
+const gardenPlants=[...treeSites]
+const bedGeometry=new T.CircleGeometry(1,32),bedMat=new T.MeshLambertMaterial({color:0x6a5640})
+const bedSites=[[-51,7,2.4,2.1],[-42,-10.4,2.7,2.0],[-36,8.8,2.45,2.1],[-27,-12.5,2.65,2.3],[-20,-14,2.0,2.1],[-48,-8,2.0,1.7],[-31,11,2.2,1.9],[-19,14,1.9,1.5],[-46,4.9,1.55,.91],[-39,-5.2,1.65,.95],[-32,5.3,1.6,1.05],[-26,5.4,1.45,.95]]
+const beds=new T.InstancedMesh(bedGeometry,bedMat,bedSites.length)
+bedSites.forEach(([x,z,rx,rz],i)=>{
+ beds.setMatrixAt(i,new T.Matrix4().makeRotationX(-pi/2).scale(new T.Vector3(rx,rz,1)).setPosition(x,.006,z))
+ for(let j=0;j<8;j++){
+  const a=j*2.399+i,rr=.53+.34*((j*7%9)/9)
+  const px=x+Math.cos(a)*rx*rr,pz=z+Math.sin(a)*rz*rr
+  const type=['fern','shrub','broad','grass','flower'][j%5],h=type==='shrub'?.66:type==='grass'?.51:type==='flower'?.68:.88
+  gardenPlants.push([px,.016,pz,h*(.84+.13*(i%3)),type])
+ }
+})
+group.add(beds)
+pavilionPlants(group,gardenPlants,93271)
+
 group=new T.Group();scene.add(group);shell.push(group)
 const frameColor=0x83908b
 for(const side of [-1,1]){
@@ -655,7 +752,11 @@ $('sound').onclick=async()=>{
 }
 onresize=()=>{cam.aspect=innerWidth/innerHeight;renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.setSize(innerWidth,innerHeight)}
 onresize();entrance()
-if(new URLSearchParams(location.search).has('stairs'))showStairs()
+if(new URLSearchParams(location.search).has('lounge')){
+ select(1,1);pos.set(-10,4,7.3);yaw=-pi/2-.115;pitch=-.015
+ $('hint').textContent='Mezzanine lounge · Walk along the gallery'
+}
+else if(new URLSearchParams(location.search).has('stairs'))showStairs()
 else if(new URLSearchParams(location.search).has('hall')){
  pos.set(-14.8,0,.65);yaw=-pi/2+.09;pitch=-.005
  $('hint').textContent='Drag to look · Joystick or WASD to walk'
