@@ -139,7 +139,12 @@ function addStairs(y,wing){
  box((S.west+S.start)/2,y-.18,wing*(10+S.outer)/2,westWidth,.36,S.outer-10,stone)
  box((S.west+S.start)/2,y-.025,wing*(10+S.outer)/2,westWidth,.05,S.outer-10,rose)
  box((S.west+S.start)/2,y+.008,wing*10.05,westWidth-.16,.016,.05,brass)
- if(k===3)return
+ if(k===3){
+  const lane=lanes[0]
+  glass(S.start,y,wing*lane.z,lane.width,pi/2,1.05)
+  box(S.start,y+1.07,wing*lane.z,.065,.055,lane.width,0xb5aa98)
+  return
+ }
  box((S.east+S.end)/2,y+H/2-.19,midZ,eastWidth,.38,width,stone)
  box((S.east+S.end)/2,y+H/2-.024,midZ,eastWidth,.048,width,rose)
  const slope=Math.atan(H/2/run),step=run/S.steps
@@ -156,11 +161,21 @@ function addStairs(y,wing){
    const ez=wing*edge,angle=slope*lane.rise
    const length=Math.hypot(run,H/2)
    box(midX,base+H/4-.28,ez,length,.30,.14,wood,0,angle)
-   box(midX,base+H/4+1.01,ez,length,.095,.115,wood,0,angle)
-   box(midX,base+H/4+.47,ez,length,.043,.045,brass,0,angle)
-   for(let j=0;j<=6;j++){
-    const f=j/6,x=S.start+run*f,h=base+(ascending?f:1-f)*H/2
-    box(x,h+.52,ez,.055,1.04,.066,brass)
+   // Vertical-edged glass panes follow the pitch of the staircase.
+   for(let j=0;j<4;j++){
+    const f0=j/4,f1=(j+1)/4,x0=S.start+run*f0+.015,x1=S.start+run*f1-.015
+    const h0=base+(ascending?(x0-S.start)/run:1-(x0-S.start)/run)*H/2
+    const h1=base+(ascending?(x1-S.start)/run:1-(x1-S.start)/run)*H/2
+    const geo=new T.BufferGeometry()
+    geo.setAttribute('position',new T.Float32BufferAttribute([x0,h0+.075,ez,x1,h1+.075,ez,x1,h1+1.03,ez,x0,h0+1.03,ez],3))
+    geo.setIndex([0,1,2,0,2,3]);geo.computeVertexNormals()
+    const pane=new T.Mesh(geo,new T.MeshPhongMaterial({color:0xb2d7de,transparent:true,opacity:.23,depthWrite:false,side:T.DoubleSide,shininess:90,specular:0xffffff}))
+    group.add(pane)
+   }
+   box(midX,base+H/4+1.065,ez,length,.048,.065,0xbcae96,0,angle)
+   for(let j=0;j<=4;j++){
+    const f=j/4,x=S.start+run*f,h=base+(ascending?f:1-f)*H/2
+    box(x,h+.53,ez,.033,1.06,.045,0x96978f)
    }
   }
  }
@@ -168,37 +183,49 @@ function addStairs(y,wing){
  const ez=wing*S.split
  for(const end of [S.start,S.end]){
   const top=end===S.start?y+H:y+H/2
-  box(end,top+.55,ez,.09,1.10,.12,wood)
+  box(end,top+.55,ez,.055,1.10,.065,0x96978f)
  }
+}
+// Wayfinding on the hall-facing side of each stairwell portal.
+function stairSigns(y,wing){
+ const canvas=document.createElement('canvas');canvas.width=512;canvas.height=96
+ const ctx=canvas.getContext('2d')
+ ctx.fillStyle='#4e3b32';ctx.fillRect(0,0,512,96)
+ ctx.strokeStyle='#c5a775';ctx.lineWidth=5;ctx.strokeRect(4,4,504,88)
+ ctx.fillStyle='#f3e4c7';ctx.textAlign='center';ctx.textBaseline='middle'
+ ctx.font='600 43px Georgia';ctx.fillText('STAIRWELL',256,48)
+ const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace
+ const sign=new T.Mesh(new T.PlaneGeometry(1.75,.328),new T.MeshBasicMaterial({map:tex}))
+ sign.position.set((S.west+S.start)/2,y+3.42,wing*9.87)
+ sign.rotation.y=wing===1?pi:0
+ group.add(sign)
 }
 function wingShell(y,wing){
  const w=S.east-S.west,center=(S.east+S.west)/2,z=wing*(S.inner+S.outer)/2
  const exterior=wing*(S.outer+.12),depth=S.outer-10
- const limestone=0xd5c6b0,frame=0x8b775f
+ const frame=0x9ca19c
+ // Full-height curtain wall glazing on all three exterior sides.
  for(const x of [S.west-.08,S.east+.09]){
-  box(x,y+2,wing*(10+S.outer)/2,.18,4,depth+.22,limestone)
-  for(const h of [.12,3.72])box(x,y+h,wing*(10+S.outer)/2,.23,.20,depth+.25,stone)
+  for(let j=0;j<3;j++){
+   const z0=wing*(10+(j+.5)*depth/3)
+   glass(x,y+.14,z0,depth/3-.07,pi/2,3.71)
+   box(x,y+2,wing*(10+j*depth/3),.10,4,.095,frame)
+  }
+  box(x,y+2,wing*S.outer,.10,4,.095,frame)
+  for(const h of [.10,3.91])box(x,y+h,wing*(10+S.outer)/2,.13,.14,depth+.20,frame)
  }
- // Deep window bays on the outside wall, with solid jambs and lintels.
- const bays=3,bw=w/bays
- box(center,y+.51,exterior,w+.37,1.02,.24,limestone)
- box(center,y+3.65,exterior,w+.37,.70,.24,limestone)
- for(let j=0;j<=bays;j++){
-  const x=S.west+j*bw
-  box(x,y+2,exterior,.33,4,.28,limestone)
-  box(x,y+1.0,exterior,.49,.14,.35,stone)
-  if(j===bays)continue
-  const mid=x+bw/2
-  glass(mid,y+1.02,exterior,bw-.34,0,2.26)
-  box(mid,y+1.0,exterior,bw-.28,.12,.40,stone)
-  box(mid,y+3.31,exterior,bw-.28,.13,.30,stone)
-  box(mid,y+2.15,exterior,.065,2.25,.09,frame)
-  box(mid,y+2.15,exterior,bw-.34,.065,.09,frame)
+ const bays=4,bw=w/bays
+ for(let j=0;j<bays;j++){
+  const x=S.west+(j+.5)*bw
+  glass(x,y+.14,exterior,bw-.075,0,3.71)
+  box(S.west+j*bw,y+2,exterior,.085,4,.13,frame)
  }
- // Stone portal and the wing roof anchor the added volume to the main building.
- for(const x of [S.west,S.start])box(x,y+1.70,wing*10,.15,3.4,.33,wood)
- box((S.west+S.start)/2,y+3.42,wing*10,S.start-S.west+.22,.24,.34,wood)
- box((S.west+S.start)/2,y+3.64,wing*10,S.start-S.west+.42,.16,.41,brass)
+ box(S.east,y+2,exterior,.085,4,.13,frame)
+ for(const h of [.10,3.91])box(center,y+h,exterior,w+.20,.14,.13,frame)
+ // Slim metal portal posts leave the connection into the hall open.
+ for(const x of [S.west,S.start])box(x,y+1.70,wing*10,.085,3.4,.12,frame)
+ box((S.west+S.start)/2,y+3.42,wing*10,S.start-S.west+.12,.09,.15,frame)
+ glass((S.west+S.start)/2,y+3.48,wing*10,S.start-S.west-.06,0,.43)
  if(k===3){
   box(center,16.09,wing*(10+S.outer)/2,w+.43,.24,depth+.48,ink)
   box(center,16.36,exterior,w+.48,.55,.25,stone)
@@ -330,7 +357,7 @@ for(k=0;k<4;k++){
   const x=s===1?11:-18,z=-1.9*s
   if(s===1)wall(x,y,z,2.45,3.5,.32,wood)
   if(s===1)for(let i=0;i<12;i++)box(x-1.14+i*.2,y+1.75,z,.09,3.5,.45,stone)
-  if(s===1)for(let i=-1;i<=2;i++){
+  if(s===1)for(let i=0;i<=2;i++){
    box(i*5,y+1.47,-9.72,4.65,2.94,.28,wood)
    box(i*5,y+1.32,-9.53,4.18,2.6,.12,ink)
    for(let j=0;j<14;j++)box(i*5,y+.16+j*.177,-9.45,4.15,.025,.035,stone)
@@ -367,14 +394,21 @@ for(k=0;k<4;k++){
  for(const wing of [-1,1])addStairs(y,wing)
  group=new T.Group();scene.add(group);shell.push(group)
  for(const s of [-1,1]){
-  box((S.start+14)/2,y+2,10*s,14-S.start,4,.16,cream)
+  box((S.east+14)/2,y+2,10*s,14-S.east,4,.16,cream)
   box((S.west-14)/2,y+2,10*s,S.west+14,4,.16,cream)
-  box((S.west+S.start)/2,y+3.71,10*s,S.start-S.west,.58,.16,cream)
+  const bw=(S.east-S.start)/3
+  for(let j=0;j<3;j++){
+   glass(S.start+(j+.5)*bw,y+.1,10*s,bw-.07,0,3.76)
+   box(S.start+j*bw,y+2,10*s,.075,4,.10,0x9ca19c)
+  }
+  box(S.east,y+2,10*s,.075,4,.10,0x9ca19c)
   wingShell(y,s)
+  stairSigns(y,s)
  }
  if(k===3)bow(16.2,0,10,.2,ink)
  box(13.96,y+2,0,.12,4,20,wood)
  if(k<2)for(let i=1;i<10;i++){
+  if(-12.6+i*2.8<S.east+1.3)continue
   box(-12.6+i*2.8,y+1.86,9.89,2.58,3.3,.08,k?0xdad9c9:0xfff8d8,0,0,true)
   box(-12.6+i*2.8,y+2.83,9.81,2.61,.06,.08,wood)
  }
@@ -562,6 +596,13 @@ function entrance(){
  $('hint').textContent='Follow the concrete path · Drag to look'
 }
 $('entrance').onclick=entrance
+function showStairs(){
+ select(1,0)
+ pos.set(S.start-.95,0,lanes[0].z);yaw=-pi/2;pitch=.08
+ $('hint').textContent='Side stairwell · Walk up the steps and turn at the landing'
+}
+$('stairs').onclick=showStairs
+
 $('plan').onclick=()=>{
  select(2,0);plan=true;zoom=1;mark('modes',-1)
  $('plan').setAttribute('aria-pressed',true)
@@ -614,7 +655,8 @@ $('sound').onclick=async()=>{
 }
 onresize=()=>{cam.aspect=innerWidth/innerHeight;renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.setSize(innerWidth,innerHeight)}
 onresize();entrance()
-if(new URLSearchParams(location.search).has('hall')){
+if(new URLSearchParams(location.search).has('stairs'))showStairs()
+else if(new URLSearchParams(location.search).has('hall')){
  pos.set(-14.8,0,.65);yaw=-pi/2+.09;pitch=-.005
  $('hint').textContent='Drag to look · Joystick or WASD to walk'
 }
