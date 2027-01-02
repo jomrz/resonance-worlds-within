@@ -9,13 +9,23 @@ export function terrace(){
  scene.background=new T.Color(0xffe9c9)
  scene.fog=new T.FogExp2(0xffe4be,.026)
  const pieces=[],stone=0xe6caa0,brass=0xb57b39,teak=0x79462a,blue=0x197677
+ const maroon=0xa5687f,maroonDark=0x744a63,frame=0x435c58
+ function piece(g,color){
+  const rgb=new T.Color(color),values=new Float32Array(g.attributes.position.count*3)
+  for(let i=0;i<values.length;i+=3)rgb.toArray(values,i)
+  g.setAttribute('color',new T.BufferAttribute(values,3))
+  pieces.push(g)
+ }
  function box(x,y,z,w,h,d,color,angle=0){
   const g=new T.BoxGeometry(w,h,d)
-  g.rotateY(angle);g.translate(x,y,z)
-  const rgb=new T.Color(color),values=[]
-  for(let i=0;i<24;i++)values.push(rgb.r,rgb.g,rgb.b)
-  g.setAttribute('color',new T.Float32BufferAttribute(values,3))
-  pieces.push(g)
+  g.rotateY(angle);g.translate(x,y,z);piece(g,color)
+ }
+ function beam(a,b,w,d,color=frame){
+  const start=new T.Vector3(...a),end=new T.Vector3(...b)
+  const v=end.clone().sub(start),g=new T.BoxGeometry(w,v.length(),d)
+  g.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),v.normalize()))
+  const center=start.add(end).multiplyScalar(.5)
+  g.translate(center.x,center.y,center.z);piece(g,color)
  }
  function sign(label,x,y,z,width,angle=0){
   const c=document.createElement('canvas')
@@ -77,7 +87,7 @@ export function terrace(){
   }
  }
  box(0,5.76,9,20,.48,6,stone)
- box(0,5.76,-9,21,.48,6,stone)
+ box(0,5.76,-9,21,.48,6,maroon)
  for(let i=0;i<12;i++){
   if([2,3,6,7,8].includes(i))continue
   box(0,5.88,5.5-i,2.9,.24,.97,0xffe7b9)
@@ -86,23 +96,108 @@ export function terrace(){
    box(side*1.4,6.91,5.5-i,.065,.065,1,teak)
   }
  }
- for(let side of [-1,1]){
+ // The two stairways descend beneath the glass roof from the same landing.
+ for(const side of [-1,1]){
   const x=side*8
   for(let i=0;i<24;i++){
-   const y=6-(i+1)*.25
-   box(x,y-.095,-12.2-i*.4,3,.19,.4,stone)
-   for(let edge of [-1,1]){
-    box(x+edge*1.45,y+.48,-12.2-i*.4,.055,.96,.055,brass)
-    box(x+edge*1.45,y+.96,-12.2-i*.4,.09,.08,.41,teak)
+   const z=-12.2-i*.4,y=(z+21.6)*.625
+   box(x,y-.10,z,3,.20,.4,maroon)
+   box(x,y+.01,z-.172,2.94,.024,.064,brass)
+   box(x,y-.12,z-.185,2.94,.16,.035,maroonDark)
+   if(i%3===0)for(const edge of [-1,1])box(x+edge*1.45,y+.51,z,.065,1.02,.065,frame)
+  }
+  for(const edge of [-1,1]){
+   const u=x+edge*1.45
+   for(const h of [.35,1.0])beam([u,6+h,-12],[u,h,-21.6],.085,.09,h>0.5?brass:frame)
+   beam([u,5.72,-12],[u,-.28,-21.6],.24,.35,maroonDark)
+  }
+  for(const z of [-14.4,-17.8,-20.6]){
+   const y=(z+21.6)*.625
+   for(const edge of [-1,1]){
+    const u=x+edge*1.12
+    box(u,(y-1.25)/2-.12,z,.28,y+1.26,.32,frame)
+    box(u,-1.15,z,.52,.29,.55,stone)
    }
   }
   sign(side===1?'CRYSTAL MALL':'BATHS  /  SERVICE',x,7.75,-11.85,3.7)
   box(x,8.22,-12,4,.24,.54,teak)
-  for(let j of [-1,1])box(x+1.83*j,7.06,-12,.15,2.2,.15,teak)
+  for(const j of [-1,1])box(x+1.83*j,7.06,-12,.15,2.2,.15,teak)
+ }
+ for(const [a,b] of [[-10.5,-9.5],[-6.5,6.5],[9.5,10.5]]){
+  box((a+b)/2,7,-11.97,b-a,.1,.1,brass)
+  box((a+b)/2,6.40,-11.97,b-a,.065,.07,frame)
+  for(let x=a+.08;x<b;x+=1.08)box(x,6.5,-11.97,.065,1,.065,frame)
+ }
+ // A glazed conservatory around the stair hall. The roof and its trusses span both stairs.
+ const span=14.65,eave=11.9,ridge=15.6,front=-27.48,back=-6,roofY=x=>ridge-(ridge-eave)*Math.abs(x)/span
+ const panes=[],roofAngle=Math.atan((ridge-eave)/span)
+ function pane(g,x,y,z){g.translate(x,y,z);panes.push(g)}
+ const bays=7,depth=(back-front)/bays
+ for(const side of [-1,1]){
+  for(let i=0;i<=bays;i++){
+   const z=front+i*depth
+   beam([side*span,-1.25,z],[side*span,eave,z],.23,.27)
+   beam([side*span,eave,z],[0,ridge,z],.18,.22)
+   beam([side*span,eave-.65,z],[side*1.1,ridge-.86,z],.09,.11,brass)
+   if(i<bays){
+    const center=z+depth*.5
+    for(let y=2.3;y<eave;y+=3.1){
+     const h=Math.min(3.02,eave-(y-1.51))
+     if(h>.05){const g=new T.PlaneGeometry(depth-.09,h);g.rotateY(Math.PI/2);pane(g,side*span,y-1.51+h*.5,center)}
+    }
+   }
+  }
+  for(const y of [.8,3.9,7,10.1,11.9])beam([side*span,y,front],[side*span,y,back],.11,.12)
+  for(let i=0;i<7;i++){
+   const x=side*i*span/7
+   beam([x,roofY(x),front],[x,roofY(x),back],.105,.12)
+   const mid=side*(i+.5)*span/7
+   for(let j=0;j<bays;j++){
+    const g=new T.PlaneGeometry(Math.hypot(span/7,(ridge-eave)/7)-.08,depth-.08)
+    g.rotateX(-Math.PI/2);g.rotateZ(-side*roofAngle);pane(g,mid,roofY(mid),front+(j+.5)*depth)
+   }
+  }
+ }
+ beam([0,ridge,front],[0,ridge,back],.21,.22)
+ // Tall glazed façade above the existing destination doors.
+ for(let i=0;i<=14;i++){
+  const x=-span+i*span/7
+  beam([x,4.25,front],[x,roofY(x),front],.13,.18)
+  if(i<14){
+   const mid=x+span/14,w=span/7-.10
+   for(let y=4.25;y<11.55;y+=2.44){
+    const h=Math.min(2.36,11.8-y)
+    pane(new T.PlaneGeometry(w,h),mid,y+h/2,front)
+   }
+   const h=Math.min(roofY(x),roofY(x+span/7))-11.85
+   if(h>.05)pane(new T.PlaneGeometry(w,h),mid,11.85+h/2,front)
+  }
+ }
+ for(const y of [4.25,6.69,9.13,11.8])box(0,y,front,span*2,.14,.23,frame)
+ const glass=new T.Mesh(mergeGeometries(panes),new T.MeshStandardMaterial({
+  color:0xb6dadd,transparent:true,opacity:.23,depthWrite:false,side:T.DoubleSide,roughness:.25,metalness:.18
+ }))
+ scene.add(glass);panes.forEach(g=>g.dispose())
+ const reflectingBasin=new T.Mesh(new T.PlaneGeometry(28.8,10.2,72,30),water.material)
+ reflectingBasin.rotation.x=-Math.PI/2;reflectingBasin.position.set(0,-.76,-16.9);scene.add(reflectingBasin)
+ // Planting islands occupy the open water between the two flights.
+ for(const side of [-1,1]){
+  const x=side*3.25,z=-17.2
+  box(x,-.43,z,2.6,.70,2.8,stone)
+  box(x,-.065,z,2.33,.12,2.53,0x5e5035)
+  const trunk=new T.CylinderGeometry(.12,.24,6.8,12)
+  trunk.translate(x,3.4,z);piece(trunk,teak)
+  for(let j=0;j<14;j++){
+   const a=j*2.4
+   const leaf=new T.SphereGeometry(1,12,7)
+   leaf.scale(.46,.095,2.1);leaf.rotateX(.32*Math.sin(j));leaf.rotateY(a)
+   leaf.translate(x+Math.sin(a)*1.4,6.66+.37*Math.sin(j*2),z+Math.cos(a)*1.4)
+   piece(leaf,j%3===0?0x719854:j%2?0x42734b:0x27594a)
+  }
  }
  box(0,-.16,-24.5,30,.32,6,stone)
  for(let i=-14;i<=14;i++)box(i,.002,-24.5,.014,.006,6,brass)
- box(0,2.6,-27.5,31,5.4,.24,teak)
+ box(0,2.13,-27.5,31,4.26,.24,teak)
  for(let x of [-12,12]){
   box(x,1.65,-27.3,3.8,3.3,.14,blue)
   box(x,1.65,-27.17,.07,3.3,.08,brass)
@@ -150,7 +245,7 @@ export function terrace(){
   if(z> -6)return a<1.4-r
   if(z>=-12)return a<10.5-r
   if(z> -21.6)return Math.abs(a-8)<1.45-r
-  return z> -27.1+r&&a<15-r
+  return z> -27.1+r&&a<14.48-r
  }
  function height(z){return T.MathUtils.clamp((z+21.6)*.625,0,6)}
  function action(s){
