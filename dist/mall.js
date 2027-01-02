@@ -1,10 +1,11 @@
 import {crowd} from './crowd.js?v=17';
 import {arcade} from './arcade.js?v=16';
-import {finishes} from './mallFinishes.js?v=92';
+import {finishes} from './mallFinishes.js?v=100';
 import {dressFoodCourt, coffeeCart} from './mallCourt.js?v=92';
 import {script} from './lettering.js?v=15';
 import {figure,pose} from './cast.js?v=26';
 import {wings} from './wings.js?v=99';
+import {buildAtrium,atriumFloor,atriumBlocked,atriumSpawn} from './mallAtrium.js?v=100';
 import * as T from 'three';
 import {realMallDetails} from './mallDetails.js?v=92';
 import {mergeGeometries} from './BufferGeometryUtils.js';
@@ -125,23 +126,22 @@ export function mall(scene,seed,rings=Array.from({length:7},()=>new T.Vector4(0,
    for(const h of [.23,5.35,6.23,11.65])cyl(s*5.4,h,z,.49,.27,brass)
   }
   for(let j=-39;j<40;j++){
-   if(abs(j)>31||abs(j+12)<3)continue;
+   if(j< -31||abs(j+12)<3||j>=18&&j<=21)continue;
    box(s*5,6.53,j,.07,1.06,.07,brass);
    box(s*5,7.05,j,.14,.1,1.04,brass);
    box(s*5,5.72,j,.11,.21,1.04,rose)
   }
-  box(s*9.6,12,0,10,.55,80,ivory);
-  for(const x of [.06,2.4,4.6])box(s*x,12.8,0,.105,.18,80,brass);
-  for(let bay=0;bay<25;bay++){
+  box(s*9.6,12,-10.8,10,.55,58.4,ivory);
+  for(const x of [.06,2.4,4.6])box(s*x,12.8,-10.8,.105,.18,58.4,brass);
+  for(let bay=0;bay<18;bay++){
    const z=-38.4+bay*3.2;
    for(let lane=0;lane<2;lane++){
     box(s*(1.21+lane*2.3),12.98,z,2.27,.08,3.14,canopyGlass[(bay+lane+2*(s>0))%3]);
    }
   }
-  for(let z=-40;z<=40;z+=3.2)box(s*2.4,12.76,z,5.4,.22,.17,brass);
-  box(s*4.65,12.3,0,.26,1.35,80,rose);
-  box(0,6,s*40,29,13,.45,rose);
-  box(0,5.75,s*35.5,10,.5,9,mezzanine);
+  for(let z=-40;z<=18.4;z+=3.2)box(s*2.4,12.76,z,5.4,.22,.17,brass);
+  box(s*4.65,12.3,-10.8,.26,1.35,58.4,rose);
+  if(s<0){box(0,6,-40,29,13,.45,rose);box(0,5.75,-35.5,10,.5,9,mezzanine);}
   for(const z of [-26,-18,4,16,29]){
    const x=s*8.6;blocks.push({x,z,radius:.86});plantSpots.push({x,z});activeBatches=plantBatches;
    cyl(x,.47,z,.85,.94,rose,.59);cyl(x,.95,z,.89,.1,brass);cyl(x,1.92,z,.095,2,brass);
@@ -161,16 +161,7 @@ export function mall(scene,seed,rings=Array.from({length:7},()=>new T.Vector4(0,
  for(const z of [-15,-9,-31]){
   box(0,7,z,10,.11,.15,brass);for(let x=-4;x<=4;x++)box(x,6.5,z,.08,1,.08,brass)
  }
- for(let k=0;k<40;k++){
-  box(0,6-k*.15-.09,30.85-k*.3,3.8,.19,.32,mezzanine);
-  box(0,6-k*.15,30.71-k*.3,3.78,.025,.04,brass)
- }
- for(let s of [-1,1]){
-  box(s*1.95,3.39,25,.2,1.02,13.42,rose,-Math.atan(.5));
-  box(s*1.95,4,25,.24,.14,13.42,ink,-Math.atan(.5));
-  for(let x=2;x<=5;x++)box(s*x,6.52,31,.08,1,.08,brass);
-  box(s*3.5,7,31,3,.1,.12,brass)
- }
+ buildAtrium({group,box,cyl,solid,sign,light,blocks});
  sign('CRYSTAL   MALL',0,9.5,-39.7,13,2);
  sign('FOOD COURT',0,4.89,-8.94,6.1,1);
  sign('THE SUNKEN BATHS',0,4.28,-39.6,7.8,1.2,0,'#175368');
@@ -315,21 +306,23 @@ export function mall(scene,seed,rings=Array.from({length:7},()=>new T.Vector4(0,
  }
  const room=()=>r;
  function floor(x,z,feet=0){
+  const entrance=atriumFloor(x,z,feet);
+  if(entrance)return {r,...entrance,swim:false};
   if(abs(x)>12.46){
    const pool=wing.poolFloor(x,z);
    if(pool)return {r,...pool};
    const wade=wing.sea(x,z);
    return {r,y:wade?wing.seaFloor:wing.deck(x,z),wade,swim:false,stair:x< -48&&z< -10}
   }
-  const ramp=abs(x)<1.95&&z>=19&&z<31;
-  const upper=abs(x)>=5||abs(z)>=31||abs(z+12)<=3;
-  return {r,y:ramp&&feet>=(z-19)*.5-.7?(z-19)*.5:upper&&feet>5.3?6:0,swim:false,stair:ramp}
+  const upper=abs(x)>=5||z<=-31||abs(z+12)<=3;
+  return {r,y:upper&&feet>5.3?6:0,swim:false,stair:false}
  }
  function blocked(x,z,y){
-  if(abs(x)>12.46)return wing.blocked(x,z,y);
-  if(abs(z)>39.1)return true;
-  if(z>31&&z<31.6&&abs(x)>1.58&&abs(x)<2.28&&y>5.3)return true;
-  if(abs(x)>1.58&&abs(x)<2.28&&z>19&&z<31)return true;
+  if(atriumBlocked(x,z,y))return true;
+  if(z>39.1&&z<40.3&&abs(x)>1.78)return true;
+  if(z<39.1&&abs(x)>12.46)return wing.blocked(x,z,y);
+  if(z< -39.1)return true;
+  if(y>5.4&&y<7.12&&z>21.9&&z<40&&abs(abs(x)-5)<.30)return true;
   if(blocks.some(q=>(q.upper?y>=5.4&&y<7.1:y<4)&&hypot(x-q.x,z-q.z)<q.radius+.32))return true;
   return abs(abs(x)-5.4)<.72&&abs(z-8*Math.round(z/8))<.72&&abs(z)<33
  }
@@ -349,12 +342,15 @@ export function mall(scene,seed,rings=Array.from({length:7},()=>new T.Vector4(0,
    const x=p.x-sin(yaw)*k*cos(tilt),z=p.z+cos(yaw)*k*cos(tilt);
    const eyeY=p.y+1.32+k*sin(tilt);
    if(eyeY>6&&eyeY<8.15&&abs(abs(x)-7.21)<.85&&[27,11,-5,-21].some(c=>abs(c-z)<.85))return k-.15;
+   if(atriumBlocked(x,z,eyeY,true))return k-.15;
+   if(z>40.25)continue;
    if(abs(x)>12.9){
     if(wing.blocked(x,z,eyeY,true))return k-.15;
     continue
    }
-   if(eyeY>(abs(x)>4.35?11.48:12.64)||abs(x)>12.9||abs(z)>39.45||(p.y<4.1&&eyeY>5.3&&(abs(x)>5||abs(z)>31||abs(z+12)<3)))return k-.15
+   const ceiling=z>18.4?15.9-abs(x)*.25:abs(x)>4.35?11.48:12.64;
+   if(eyeY>ceiling||z< -39.45||(p.y<4.1&&eyeY>5.3&&(abs(x)>5||z< -31||abs(z+12)<3)))return k-.15
   }return d
  }
- return {clearView,letters,occluders,finish,wing,people,blocks,pulse,update,body:{floor,move,carry(){},cameraDistance},room,first:r,last:r,rooms:[r],pads:[],bells:[],solids:[],lamps:[],spray:[],drift(){}}
+ return {spawn:atriumSpawn,clearView,letters,occluders,finish,wing,people,blocks,pulse,update,body:{floor,move,carry(){},cameraDistance},room,first:r,last:r,rooms:[r],pads:[],bells:[],solids:[],lamps:[],spray:[],drift(){}}
 }
