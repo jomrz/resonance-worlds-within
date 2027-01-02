@@ -4,7 +4,7 @@ import {GLTFLoader} from './GLTFLoader.js';
 import {contacts} from './contacts.js?v=36';
 const $=id=>document.getElementById(id),V=T.Vector3,pi=Math.PI,tau=pi*2,{sin,cos,abs,max,min,hypot}=Math,clamp=T.MathUtils.clamp;
 const seed=clamp(Math.floor(+new URLSearchParams(location.search).get('seed')||Math.random()*899999+100000),1,999999);
-import {mall} from './mall.js?v=100';
+import {mall} from './mall.js?v=101';
 const shopping=new URLSearchParams(location.search).get('world')==='mall';
 const visit=(m,n)=>location.search='?world='+(m?'mall':'baths')+'&seed='+n+(location.search.includes('bubble=0')?'&bubble=0':'');
 $('switch').onclick=()=>visit(!shopping,seed);
@@ -222,9 +222,9 @@ function home(){
  resetInput();
  fallDistance=0;fronts.forEach(v=>v.w=-99);animateBlue?.reset?.()
  bubble?.reset();coast=0
- liftView=0;boom=6;follow.reset(shopping?world.spawn[1]:.44);
+ liftView=0;boom=6;follow.reset(shopping?6:.44);
  ready=true;rising=null;lift=null;sheet.stop();catchUntil=-1;held=null;
- if(shopping)pos.set(...world.spawn);else pos.set(first.x,.44,11);if(deepBath){pos.set(...world.spawn);world.level=0;follow.reset(0);hint(bubble&&navigator.maxTouchPoints?"Left stick to move / Drag to look / Tap Bubble to fly":bubble?"Space: bubble or burst / Look + W: fly / Click: mend":"Deep Spiral - Follow the gold steps to the wall walk",6)}yaw=deepBath?1.89:0;tilt=shopping?.31:deepBath?.32:.145;blue.rotation.y=pi-yaw;move.set(0,0);vel.set(0,0);air=false;vy=0;launch=null;swim=false}
+ pos.set(first.x,shopping?6:.44,shopping?34:11);if(deepBath){pos.set(...world.spawn);world.level=0;follow.reset(0);hint(bubble&&navigator.maxTouchPoints?"Left stick to move / Drag to look / Tap Bubble to fly":bubble?"Space: bubble or burst / Look + W: fly / Click: mend":"Deep Spiral - Follow the gold steps to the wall walk",6)}yaw=deepBath?1.89:0;tilt=shopping?.31:deepBath?.32:.145;blue.rotation.y=pi-yaw;move.set(0,0);vel.set(0,0);air=false;vy=0;launch=null;swim=false}
 home();$('home').onclick=()=>{home();if(map)setMap(false);$('menu').close()};
 function wave(x,z,power=1){
  const slot=ringIndex++%rings.length;water.uniforms.heights.value[slot]=surface(z);rings[slot].set(x,z,time,power);
@@ -596,8 +596,6 @@ function loop(){
   else if(u>48)area=s?'The Archive':'The Museum';
   else if(u>39&&abs(pos.z-10)<6)area=door.open?'The doormen remember your note':map?'Tune until the two rings brighten':'Observe the two doormen';
   else if(u>15.6)area=world.wing.names[s][pos.z< -4?1:0];
-  else if(pos.z>40)area='Entrance Terrace';
-  else if(pos.z>20&&u<12.8)area='Glass Atrium';
   else if(pos.y<2&&abs(pos.z-12)<3)area='← Luna Cinema   ·   Tidal Club →';
   else if(pos.y<2&&abs(pos.z+20)<3)area='← West Pier   ·   Residences →';
   if(area!==world.area){world.area=area;if(area)hint(area,3.8)}

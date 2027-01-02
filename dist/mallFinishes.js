@@ -52,7 +52,7 @@ function bake(upper,blocks){
   }
   for(const b of blocks)if(!!b.upper===upper){pool(b.x,b.z,b.radius*2.1,b.radius*2.1,'#201521bd');pool(b.x,b.z,b.radius*1.2,b.radius*1.2,'#170c1ce5')}
   if(!upper){
-   for(const s of [-1,1])for(let z=20;z<36;z+=1.5)pool(s*3.6,z,1.8,2.05,'#26142080');
+   for(let z=19;z<31;z+=1.5)pool(0,z,3.5,2.75,'#180e1e91');
    pool(0,-12,8,5,'#31253699')
   }
  })
@@ -82,12 +82,7 @@ export function finishes(scene,group,blocks){
     vec3 lux=mix(texture2D(lightLow,luxUV).rgb,texture2D(lightHigh,luxUV).rgb,step(5.93,P.y));
     vec2 sunUV=P.xz+vec2(.32,.43)*(12.8-P.y);
     float shaft=(1.-smoothstep(3.95,4.77,abs(sunUV.x)))*smoothstep(.06,.26,abs(mod(sunUV.y+1.6,3.2)-1.6))*smoothstep(.05,.2,abs(sunUV.x));
-    shaft*=1.-smoothstep(38.,41.,abs(P.z));
-    if(P.z>18.4){
-     float mullion=smoothstep(.045,.16,abs(mod(sunUV.x+1.,2.)-1.));
-     float transom=smoothstep(.05,.18,abs(mod(sunUV.y-18.4+1.55,3.1)-1.55));
-     shaft=max(shaft,.75*mullion*transom*(1.-smoothstep(12.7,14.,abs(P.x))));
-    }
+    shaft*=1.-smoothstep(31.,36.,abs(P.z));
     if(P.y<5.5)shaft*=smoothstep(2.7,3.9,abs(P.z+12.));
     if(floorPlane&&atrium>.0){
      vec2 seam=abs(fract(P.xz+.5)-.5);
