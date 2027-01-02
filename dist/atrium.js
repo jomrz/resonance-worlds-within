@@ -2,23 +2,39 @@ import {shafts,pools} from './air.js?v=90'
 import {garden} from './grove.js?v=88'
 import {pavilionPlants} from './pavilion-plants.js?v=106'
 import * as T from 'three'
+import {pavilionEnvironment,pavilionSurface,pavilionGlass,surfaceKind} from './pavilion-materials.js?v=107'
 import {figure,pose} from './cast.js?v=16'
 const $=id=>document.getElementById(id), scene=new T.Scene(), cam=new T.PerspectiveCamera(54,1,.04,450)
 const renderer=new T.WebGLRenderer({antialias:true})
 document.body.prepend(renderer.domElement)
+renderer.toneMapping=T.ACESFilmicToneMapping
+renderer.toneMappingExposure=1.00
+renderer.shadowMap.enabled=true
+renderer.shadowMap.type=T.PCFSoftShadowMap
+renderer.shadowMap.autoUpdate=false
+renderer.shadowMap.needsUpdate=true
+pavilionEnvironment(renderer,scene)
 scene.background=new T.Color(0x22282b)
-scene.add(new T.HemisphereLight(0xfff4de,0xad9998,1.56))
-const sun=new T.DirectionalLight(0xffe0b3,1.92)
-sun.position.set(-9,17,8);scene.add(sun)
+scene.add(new T.HemisphereLight(0xe3edff,0xa18b78,.66))
+const sun=new T.DirectionalLight(0xffe3bc,2.25)
+sun.position.set(-48,46,33);sun.target.position.set(-20,0,0);scene.add(sun,sun.target)
+sun.castShadow=true
+sun.shadow.camera.left=-42;sun.shadow.camera.right=42
+sun.shadow.camera.top=39;sun.shadow.camera.bottom=-39
+sun.shadow.camera.near=1;sun.shadow.camera.far=112
+sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.00016;sun.shadow.normalBias=.045
+const bounce=new T.DirectionalLight(0xe1ebff,.30)
+bounce.position.set(6,12,-12);bounce.target.position.set(-9,4,0);scene.add(bounce,bounce.target)
 const floors=[],shell=[],people=[],blocks=[],deck=[],batches=new Map()
 const brass=0xb28b55,cream=0xdccab1,wood=0x664335,ink=0x302d33,stone=0xb7a691
-const tint=[1,.71,.42,.155]
-const ivory=0xeeeef0,rose=0xa64c70
+const tint=[1,.95,.88,.80]
+const ivory=0xeeeef0,rose=0x823d58
 const floorFinish=[ivory,rose,rose,rose]
 let group,k
 function box(x,y,z,w,h,d,c,angle=0,slope=0,lit=false){
- const key=group.id+':'+lit
- if(!batches.has(key))batches.set(key,{group,lit,items:[]})
+ const kind=lit?'':surfaceKind(c)
+ const key=group.id+':'+lit+':'+kind
+ if(!batches.has(key))batches.set(key,{group,lit,kind,items:[]})
  const m=new T.Matrix4().makeRotationY(angle).multiply(new T.Matrix4().makeRotationZ(slope))
  m.scale(new T.Vector3(w,h,d));m.setPosition(x,y,z)
  batches.get(key).items.push([m,new T.Color(c).multiplyScalar(lit?1:tint[k])])
@@ -37,55 +53,14 @@ function rail(x,y,z,len,a){
 }
 // The gallery is a half annulus, concentric with the curved entrance.
 // Keep stone seams continuous across the round lobby and straight hall.
-function pavilionFinish(material){
- material.onBeforeCompile=shader=>{
-  shader.vertexShader='varying vec3 roomP;\n'+shader.vertexShader.replace('#include <project_vertex>',`
-   vec4 localP=vec4(transformed,1.);
-   #ifdef USE_INSTANCING
-   localP=instanceMatrix*localP;
-   #endif
-   roomP=(modelMatrix*localP).xyz;
-   #include <project_vertex>`)
-  shader.fragmentShader='varying vec3 roomP;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
-   vec3 P=roomP;
-   vec2 cell=fract(P.xz/1.28);
-    if(P.y<.01&&P.x> -24.&&abs(P.z)<10.){
-     float cover=max(abs(P.z)/6.,P.x/8.);
-     float roof=smoothstep(.72,1.17,cover);
-     float rim=1.-smoothstep(0.,2.8,10.-P.z);
-     outgoingLight*=1.-.32*roof+.23*rim;
-     float sunstripe=smoothstep(.08,.17,abs(sin((P.x-P.z*.23)*1.122)));
-     outgoingLight+=vec3(.21,.155,.066)*sunstripe*smoothstep(3.,8.,P.z);
-    }
-   float seam=min(min(cell.x,1.-cell.x),min(cell.y,1.-cell.y));
-   float grain=fract(sin(dot(floor(P.xz*128.),vec2(12.23,43.79)))*3841.);
-   if(abs(P.y)<.003&&P.x> -24.01&&diffuseColor.g>.42){
-    float vein=sin(P.x*2.+sin(P.z*2.3)+sin(P.x*.9+P.z*1.7)+.08*grain);
-    outgoingLight*=.93+.055*grain-.085*pow(abs(vein),22.);
-    outgoingLight*=.84+.16*smoothstep(.001,.006,seam);
-    vec3 ray=normalize(P-cameraPosition);
-    vec2 image=P.xz+ray.xz*6.65/max(.04,-ray.y);
-    float ring=abs(length(image-vec2(3.4,-1.15))-2.82);
-    outgoingLight+=vec3(.38,.24,.09)*exp(-ring*3.);
-    outgoingLight*=.81+.19*smoothstep(0.,1.2,abs(P.z-9.9));
-   }else if(P.y>=-.005&&diffuseColor.r>diffuseColor.g*2.6){
-    float weave=cos(P.z*110.)*sin(P.x*90.);
-    float fade=1.-smoothstep(.02,.08,length(fwidth(P.xz)));
-    outgoingLight*=.953+fade*(.085*grain+.033*weave)+.027*sin(3.*P.z+P.x);
-   }
-   #include <opaque_fragment>`)
- }
- material.customProgramCacheKey=()=> 'pavilion-stone-89'
- return material
-}
 function bow(y,inner,outer,h,c){
  const shape=new T.Shape()
  shape.absarc(0,0,outer,Math.PI/2,3*Math.PI/2,false)
  if(inner)shape.absarc(0,0,inner,3*Math.PI/2,Math.PI/2,true)
  shape.closePath()
  const geo=new T.ExtrudeGeometry(shape,{depth:h,bevelEnabled:false,curveSegments:30})
- const mesh=new T.Mesh(geo,new T.MeshLambertMaterial({color:new T.Color(c).multiplyScalar(tint[k])}))
- pavilionFinish(mesh.material)
+ const mesh=new T.Mesh(geo,pavilionSurface(surfaceKind(c),{color:new T.Color(c).multiplyScalar(tint[k])}))
+ mesh.castShadow=true;mesh.receiveShadow=true
  mesh.rotation.x=-Math.PI/2;mesh.position.set(-14,y-h,0);group.add(mesh)
 }
 function curve(y){
@@ -170,7 +145,7 @@ function addStairs(y,wing){
     const geo=new T.BufferGeometry()
     geo.setAttribute('position',new T.Float32BufferAttribute([x0,h0+.075,ez,x1,h1+.075,ez,x1,h1+1.03,ez,x0,h0+1.03,ez],3))
     geo.setIndex([0,1,2,0,2,3]);geo.computeVertexNormals()
-    const pane=new T.Mesh(geo,new T.MeshPhongMaterial({color:0xb2d7de,transparent:true,opacity:.23,depthWrite:false,side:T.DoubleSide,shininess:90,specular:0xffffff}))
+    const pane=new T.Mesh(geo,pavilionGlass({side:T.DoubleSide}))
     group.add(pane)
    }
    box(midX,base+H/4+1.065,ez,length,.048,.065,0xbcae96,0,angle)
@@ -250,12 +225,17 @@ function stairGuest(t,wing,phase){
  const p=seg.a.map((v,i)=>T.MathUtils.lerp(v,seg.b[i],u));p[2]*=wing
  return {p,yaw:Math.atan2(seg.b[0]-seg.a[0],wing*(seg.b[2]-seg.a[2]))+(reverse?pi:0)}
 }
+const contactCanvas=document.createElement('canvas');contactCanvas.width=contactCanvas.height=96
+const contactCtx=contactCanvas.getContext('2d'),contactGrad=contactCtx.createRadialGradient(48,48,2,48,48,46)
+contactGrad.addColorStop(0,'#211916a8');contactGrad.addColorStop(.45,'#21191665');contactGrad.addColorStop(1,'#21191600')
+contactCtx.fillStyle=contactGrad;contactCtx.fillRect(0,0,96,96)
+const contactTexture=new T.CanvasTexture(contactCanvas)
 const seated=[]
 function gathering(){
  // Round furniture and the stage share cylinder geometry in each material batch.
  function drum(x,y,z,r,h,c,lit=false){
-  const key='round'+lit
-  if(!batches.has(key))batches.set(key,{group,lit,round:true,items:[]})
+  const kind=surfaceKind(c),key=group.id+':round:'+lit+':'+kind
+  if(!batches.has(key))batches.set(key,{group,lit,kind,round:true,items:[]})
   const m=new T.Matrix4().makeScale(r,h,r).setPosition(x,y,z)
   batches.get(key).items.push([m,new T.Color(c)])
  }
@@ -302,7 +282,7 @@ function gathering(){
  }
  const light=new T.PointLight(0xffc075,32,8)
  light.position.set(2.25,3.25,sz);group.add(light)
- const shadow=new T.MeshBasicMaterial({color:0x2e1716,transparent:true,opacity:.16,depthWrite:false})
+ const shadow=new T.MeshBasicMaterial({map:contactTexture,transparent:true,opacity:.72,depthWrite:false})
  const disk=new T.CircleGeometry(1,32)
  function shade(x,z,r){
   const m=new T.Mesh(disk,shadow);m.rotation.x=-pi/2;m.scale.set(r,r*.84,1);m.position.set(x,.023,z);group.add(m)
@@ -344,13 +324,13 @@ cushionGeo.computeVertexNormals()
 const potGeo=new T.CylinderGeometry(.48,.35,1,24)
 const cylinderGeo=new T.CylinderGeometry(1,1,1,24)
 function furnish(y){
- const upholstered=[],vessels=[],rounds=[],plants=[]
+ const upholstered=[],vessels=[],rounds=[],plants=[],contacts=[]
  const add=(list,x,Y,z,w,h,d,c)=>{
   const m=new T.Matrix4().makeScale(w,h,d).setPosition(x,Y,z);list.push([m,new T.Color(c)])
  }
  const soft=(x,Y,z,w,h,d,c)=>add(upholstered,x,Y,z,w,h,d,c)
  const disk=(x,Y,z,r,h,c)=>add(rounds,x,Y,z,r,h,r,c)
- const block=(x,z,w,d)=>blocks.push({k,x,z,w,d})
+ const block=(x,z,w,d)=>{blocks.push({k,x,z,w,d});contacts.push([x,z,w+.46,d+.41])}
  const shades=[0xc4ad92,0x7e9580,0x9d735f]
  function planter(x,z,size=1,kind='broad'){
   const h=.57*size,r=.37*size,c=0x9f8975
@@ -406,8 +386,13 @@ function furnish(y){
  }
  for(const [list,geo] of [[upholstered,cushionGeo],[vessels,potGeo],[rounds,cylinderGeo]]){
   if(!list.length)continue
-  const mesh=new T.InstancedMesh(geo,new T.MeshLambertMaterial(),list.length)
-  list.forEach(([m,c],i)=>{mesh.setMatrixAt(i,m);mesh.setColorAt(i,c)});group.add(mesh)
+  const mesh=new T.InstancedMesh(geo,pavilionSurface(geo===cushionGeo?'fabric':geo===potGeo?'ceramic':'general'),list.length)
+  list.forEach(([m,c],i)=>{mesh.setMatrixAt(i,m);mesh.setColorAt(i,c)});mesh.castShadow=true;mesh.receiveShadow=true;group.add(mesh)
+ }
+ if(contacts.length){
+ const shadows=new T.InstancedMesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map:contactTexture,transparent:true,opacity:.72,depthWrite:false}),contacts.length)
+ contacts.forEach(([x,z,w,d],i)=>shadows.setMatrixAt(i,new T.Matrix4().makeRotationX(-Math.PI/2).scale(new T.Vector3(w,d,1)).setPosition(x,y+.037,z)))
+ group.add(shadows)
  }
  if(plants.length)pavilionPlants(group,plants,514+k*39)
 }
@@ -425,6 +410,9 @@ for(k=0;k<4;k++){
    slab(0,s*8,28,4);if(s===1)slab(11,0,6,12)
    rail(-3,y,s*6,22,0);if(s===1)rail(s*8,y,0,12,pi/2)
    for(let side of [-1,1])box(0,y+.006,s*8+side*1.42,28,.01,.06,brass)
+   // Thin continuous inset warm light channel under the balcony lip.
+   box(-3,y-.34,s*6.03,21.7,.045,.065,wood)
+   box(-3,y-.368,s*6.03,21.5,.019,.037,0xffd7a2,0,0,true)
   }
  }
  for(let x of [-14,-4,8])for(let z of [-6,6]){
@@ -525,7 +513,7 @@ turf.onBeforeCompile=s=>{
  diffuseColor.rgb*=(.62+.41*fleck)*(.59+.41*beam)*(1.-.62*shade);`)
 }
 function lawn(x,z,w,d){
- const patch=new T.Mesh(new T.BoxGeometry(w,.065,d),turf)
+ const patch=new T.Mesh(new T.BoxGeometry(w,.065,d),turf);patch.receiveShadow=true
  patch.position.set(x,-.051,z);group.add(patch)
 }
 for(const [i,{a,b,lo,hi}] of sections.entries()){
@@ -557,12 +545,12 @@ shoulder.absarc(-14,0,10,Math.PI,Math.PI/2,true)
 shoulder.lineTo(-14,20.25);shoulder.lineTo(-24,20.25);shoulder.closePath()
 for(const side of [-1,1]){
  const wing=new T.Mesh(new T.ShapeGeometry(shoulder,48),turf)
- wing.rotation.x=-Math.PI/2;wing.scale.y=side;wing.position.y=-.015
+ wing.rotation.x=-Math.PI/2;wing.scale.y=side;wing.position.y=-.015;wing.receiveShadow=true
  group.add(wing)
 }
 const geo=new T.BufferGeometry()
-geo.setAttribute('position',new T.Float32BufferAttribute(pts,3));geo.setIndex(ix)
-const concrete=new T.MeshBasicMaterial({side:T.DoubleSide})
+geo.setAttribute('position',new T.Float32BufferAttribute(pts,3));geo.setIndex(ix);geo.computeVertexNormals()
+const concrete=new T.MeshStandardMaterial({side:T.DoubleSide,roughness:.79,envMapIntensity:.24})
 concrete.onBeforeCompile=s=>{
  s.vertexShader='varying vec3 P;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n P=position;')
  s.fragmentShader='varying vec3 P;\n'+s.fragmentShader.replace('#include <color_fragment>',`
@@ -571,7 +559,7 @@ concrete.onBeforeCompile=s=>{
  float bands=smoothstep(.01,.035,abs(fract((P.z-.12*P.x)/3.)-.5));
  diffuseColor.rgb=vec3(.74,.69,.59)*(.87+.15*grain)*(.51+.49*bars*bands)*(.79+.21*smoothstep(-1.52,0.,P.y));`)
 }
-group.add(new T.Mesh(geo,concrete))
+const pathMesh=new T.Mesh(geo,concrete);pathMesh.receiveShadow=true;group.add(pathMesh)
 // Broadleaf canopy, palms, understory and flowering beds, staggered away from the concrete path.
 garden(group,[
  [-48,-8,7.1],[-31,11,8.3],[-19,14,6.5],
@@ -591,8 +579,9 @@ bedSites.forEach(([x,z,rx,rz],i)=>{
   gardenPlants.push([px,.016,pz,h*(.84+.13*(i%3)),type])
  }
 })
-group.add(beds)
+beds.receiveShadow=true;group.add(beds)
 pavilionPlants(group,gardenPlants,93271)
+for(const o of group.children)if(o.isMesh&&!o.material.transparent){o.castShadow=true;o.receiveShadow=true}
 
 group=new T.Group();scene.add(group);shell.push(group)
 const frameColor=0x83908b
@@ -618,9 +607,9 @@ for(let i=0;i<=10;i++){
 for(let i=0;i<5;i++)for(let s of [-1,1])box(-36,i*3,s*20.25,40,.09,.1,frameColor)
 for(let i=0;i<15;i++)glass(-56,0,-18.9+i*2.7,2.7,pi/2,20)
 
-for(const {group,lit,items,round} of batches.values()){
- const mesh=new T.InstancedMesh(round?new T.CylinderGeometry(1,1,1,32):new T.BoxGeometry(),lit==='glass'?new T.MeshPhongMaterial({transparent:true,opacity:.215,depthWrite:false,specular:0xffffff,shininess:75}):lit?new T.MeshBasicMaterial():new T.MeshLambertMaterial(),items.length)
- if(!lit&&!round)pavilionFinish(mesh.material)
+for(const {group,lit,kind,items,round} of batches.values()){
+ const mesh=new T.InstancedMesh(round?new T.CylinderGeometry(1,1,1,32):new T.BoxGeometry(),lit==='glass'?pavilionGlass({color:0xffffff}):lit?new T.MeshBasicMaterial():pavilionSurface(kind||'general'),items.length)
+ if(!lit){mesh.castShadow=true;mesh.receiveShadow=true}
  items.forEach(([m,c],i)=>{mesh.setMatrixAt(i,m);mesh.setColorAt(i,c)})
  group.add(mesh)
 }
@@ -630,10 +619,10 @@ const daylightFX=new T.Group();scene.add(daylightFX)
 const bays=[],windows=[],footings=[]
 for(let i=0;i<6;i++){
  const x=-50+i*5
- bays.push([[x+4,19,-9],[x,-1,3],.65,2.35,.074])
+ bays.push([[x+4,19,-9],[x,-1,3],.65,2.35,.027])
 }
 for(let x=-12;x<=12;x+=2.8){
- windows.push([[x,3.37,9.8],[x-1.25,-.1,4.4],.67,1.21,.088])
+ windows.push([[x,3.37,9.8],[x-1.25,-.1,4.4],.67,1.21,.029])
 }
 for(const x of [-14,-4,8])for(const z of [-6,6])footings.push([x-.21,.029,z-.31,2.36,2.47,.48])
 shafts(daylightFX,bays,0xfff1cd);shafts(daylightFX,windows,0xffe3ac)
@@ -641,8 +630,11 @@ pools(daylightFX,footings,0x2f1b19)
 shafts(daylightFX,[[[3.4,6.6,-1.15],[2.38,.63,-1.15],.22,2.19,.104]],0xffce85)
 const wash=new T.PointLight(0xffe4b8,7,12)
 wash.position.set(-26,4,0);scene.add(wash)
-const sky=new T.PointLight(0xfff4da,65,15)
+const sky=new T.PointLight(0xfff4da,38,19)
 sky.position.set(-3,3,8);scene.add(sky)
+for(const [x,y,z] of [[-8,3.2,-7.7],[3,3.2,7.7],[-7,7.2,7.8],[3,7.2,-7.8],[-4,11.2,7.8]]){
+ const l=new T.PointLight(0xffdfb5,5.5,6.5,2);l.position.set(x,y,z);scene.add(l)
+}
 for(let i=0;i<9+seated.length;i++){
  const role=i>=9?'familiar':i%2?'resident':'dreamer'
  const guest=figure(scene,role,[0x8a4936,0x326b69,0xc08d52,0x434668,0x663549][i%5],i+1)
@@ -681,6 +673,7 @@ function select(m,l){
  pos.set(-12.55,l*4,8.4);yaw=0;pitch=-.17
  floors.forEach((g,i)=>g.visible=m===1||(m===2?i===l:i<=l))
  shell.forEach(g=>g.visible=m===1)
+ renderer.shadowMap.needsUpdate=true
  $('pad').hidden=m!==1;$('zoom').hidden=m===1
  $('hint').textContent=m===1?'Drag to look · Joystick or WASD to walk · Use the side stairwells':m===2?'Drag to orbit · Choose a floor to isolate':'Drag to orbit · Select the highest visible floor'
  scene.fog=m===1?new T.FogExp2(0x574940,.031):null
@@ -778,9 +771,9 @@ function frame(ms){
   cam.rotation.set(pitch,yaw,0,'YXZ');cam.fov=73+12*T.MathUtils.smootherstep(-pos.x,25,46)
   const light=T.MathUtils.smootherstep(-pos.x,13,29)*(1-.68*T.MathUtils.smoothstep(pos.y,3,12))
   scene.background.copy(daylight)
-  scene.fog.density=.027-light*.014
+  scene.fog.density=.011-light*.006
   if(pos.x> -23&&$('hint').textContent.startsWith('Follow the concrete'))$('hint').textContent='Stairwells · Both sides of the building'
-  scene.fog.color.set(0x58473c).lerp(new T.Color(0x17151e),pos.y/12).lerp(daylight,light)
+  scene.fog.color.set(0xb9b5ac).lerp(new T.Color(0x8c8885),pos.y/12).lerp(daylight,light)
  }else{
   scene.background.copy(interior)
   const wide=mode===0||level===0,cx=wide?-21:-11,d=Math.max(wide?65:51,(wide?86:66)/cam.aspect)/zoom,cy=level*(mode===2?4:2)
