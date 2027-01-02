@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {lesson} from './lesson.js?v=102'
+import {lesson} from './lesson.js?v=103'
 const {sin,cos,min,max,hypot,PI,exp}=Math,clamp=T.MathUtils.clamp
 const $=id=>document.getElementById(id),touch=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0
 if(touch)document.documentElement.classList.add('touch')
